@@ -7787,11 +7787,11 @@ const Chat = (() => {
 body.title #chat,body.title #chatp,body:has(#bag[style*="flex"]) :is(#chat,#chatp),body:has(#chest[style*="block"]) :is(#chat,#chatp),body:has(#firemenu[style*="block"]) :is(#chat,#chatp),body.crafting :is(#chat,#chatp),body.building :is(#chat,#chatp){display:none!important}`;
   document.head.appendChild(css);
   const E = [], MAX = 300; let tab = 'chat', openP = false, dirty = false;
-  try { const old = JSON.parse(localStorage.getItem('iv_logs') || '[]'); if (Array.isArray(old)) { for (const e of old.slice(-120)) if (Date.now() - e.t < 1800000) E.push(e); E.push({ t: Date.now(), k: 'info', m: '— jogo reiniciado —' }); } } catch (e) {}
+  try { const old = JSON.parse(localStorage.getItem('iv_logs') || '[]'); if (Array.isArray(old)) { for (const e of old.slice(-300)) if (Date.now() - e.t < 10800000) E.push(e); E.push({ t: Date.now(), k: 'info', m: '— jogo reiniciado —' }); } } catch (e) {}
   const pos = () => { try { const p = Player.p; return Math.round(p.x) + ',' + Math.round(p.y); } catch (e) { return '?'; } };
   const nome = () => { try { return (JSON.parse(localStorage.getItem('iv_char') || '{}').nome || '').trim() || 'Sobrevivente'; } catch (e) { return 'Sobrevivente'; } };
   const hm = t => { const d = new Date(t); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); };
-  const prune = () => { const lim = Date.now() - 1800000; let j = 0; for (let i = 0; i < E.length; i++) if (E[i].t >= lim) E[j++] = E[i]; if (j !== E.length) { E.length = j; return true; } return false; };   /* mensagens com mais de 30 min somem: antigas demais para o teste */
+  const prune = () => { const lim = Date.now() - 10800000; let j = 0; for (let i = 0; i < E.length; i++) if (E[i].t >= lim) E[j++] = E[i]; if (j !== E.length) { E.length = j; return true; } return false; };   /* mensagens com mais de 30 min somem: antigas demais para o teste */
   setInterval(() => { if (prune()) { dirty = true; paint(); } }, 60000);
   function log(k, m, xy) { const e = { t: Date.now(), k, m: String(m) }; if (xy) e.xy = typeof xy === 'string' ? xy : pos(); E.push(e); if (E.length > MAX) E.shift(); dirty = true; paint(); }
   const box = document.createElement('div'); box.id = 'chat'; box.innerHTML = '<div class="cl"></div>'; document.body.appendChild(box);
@@ -7895,7 +7895,7 @@ body.title #chat,body.title #chatp,body:has(#bag[style*="flex"]) :is(#chat,#chat
   const rep0 = window.reportErr; window.reportErr = function (tag, e) { try { log('err', tag + ': ' + (e && e.message || e), true); } catch (x) {} if (rep0) return rep0.apply(this, arguments); };
   window.__logFlash = m => { m = String(m); if (/^\+\d/.test(m) || /Salvo|Atalho pronto|Atalho removido/.test(m)) return; log(/^⚠|erro|Falta o arquivo/i.test(m) ? 'warn' : 'info', m); };
   setInterval(() => { watch(); }, 300); setInterval(() => { watchBuild(); }, 1500); setInterval(() => { watchAni(); }, 1000); setInterval(() => { fpsCheck(); head(); paint(); }, 1000);
-  setInterval(() => { if (dirty) { dirty = false; try { localStorage.setItem('iv_logs', JSON.stringify(E.filter(e => e.k !== 'chat').slice(-160))); } catch (e) {} } }, 5000);
+  const saveLogs = () => { if (dirty) { dirty = false; try { localStorage.setItem('iv_logs', JSON.stringify(E.filter(e => e.k !== 'chat').slice(-300))); } catch (e) {} } }; setInterval(saveLogs, 3000); document.addEventListener('visibilitychange', saveLogs); window.addEventListener('pagehide', saveLogs);   /* ao sair do jogo (ir para o chat) o log é salvo na hora e volta quando você retorna; fica 3 h */
   paint(); return { log, open: () => setOpen(true), close: () => setOpen(false), entries: () => E };
 })();
 </script>
