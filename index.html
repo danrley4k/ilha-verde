@@ -1734,7 +1734,7 @@ const World = (() => {
     }
     let sK0 = 0, sF = 0;
     if (seaOn) {   /* todos os pedaços do mar usam a MESMA fase da onda: se algum ainda não ficou pronto, a água inteira segura o último quadro completo (sem quadrados de fase diferente) */
-      const ph8 = tm * 1.5; let k = (Math.floor(ph8) % 8) * 2, f = ph8 - Math.floor(ph8), ok = true; if (window.__fps && window.__fps < 55) f = 0;   /* FPS baixo: sem mistura de 2 quadros do mar (metade das camadas grandes) */
+      const lite = !!(window.__fps && window.__fps < 55), ph8 = tm * (lite ? 3 : 1.5); let k = (Math.floor(ph8) % 8) * 2, f = ph8 - Math.floor(ph8), ok = true; if (lite) f = 0;   /* modo leve: 3 quadros por segundo no lugar da mistura de 2 quadros */   /* FPS baixo: sem mistura de 2 quadros do mar (metade das camadas grandes) */
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { const rf = chunkCanvas(cx, cy), i0 = (cy * 1000 + cx) * 16; seaChunkB(cx, cy, rf, k); if (f > .04) seaChunkB(cx, cy, rf, (k + 2) % 16);
         const a = SEAC.get(i0 + k); if (!(a && a.ref === rf)) ok = false; if (f > .04) { const b = SEAC.get(i0 + ((k + 2) % 16)); if (!(b && b.ref === rf)) ok = false; } }
       if (ok) window.__seaH = [k, f]; else if (window.__seaH) { k = window.__seaH[0]; f = window.__seaH[1]; }
