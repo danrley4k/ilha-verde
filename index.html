@@ -6762,7 +6762,9 @@ const Travel = (() => {
   /* tela de carregamento (a mesma usada na chegada) */
   let lgen = 0;   /* cada carregamento novo cancela o esconder pendente do anterior */
   function load(txt, ms, ic, pct) { lgen++; { const pc = document.getElementById('tlpc'), tp = document.getElementById('tltip'); if (pc) pc.textContent = ''; if (tp) tp.textContent = ''; const st = document.getElementById('tlst'); if (st) st.textContent = ''; } const d = document.getElementById('tload'), b = document.getElementById('tlbar'); document.getElementById('tltx').textContent = txt; document.getElementById('tlic').textContent = ic || '⛵'; d.style.opacity = 1; d.style.display = 'flex'; b.style.transition = 'none'; b.style.width = '0'; void b.offsetWidth; b.style.transition = 'width ' + ms + 'ms ease'; b.style.width = (pct || 100) + '%'; return new Promise(r => setTimeout(r, ms + 80)); }
-  function hideLoad() { const d = document.getElementById('tload'), b = document.getElementById('tlbar'), g = lgen; if (d.style.display === 'none') return; b.style.transition = 'width .25s'; b.style.width = '100%'; setTimeout(() => { if (g !== lgen) return; d.style.opacity = 0; setTimeout(() => { if (g !== lgen) return; d.style.display = 'none'; d.style.opacity = 1; }, 420); }, 280); }
+  function hideLoad() { const d0 = document.getElementById('tload'); if (!d0 || d0.style.display === 'none') return; if (window.__hlW) return; window.__hlW = 1; const t0 = performance.now(), f0 = window.__fps | 0; window.__fps = 0;   /* a tela de carregamento fica até o jogo atrás dela estabilizar (o travamento da 1ª tela acontece escondido) */
+    const wait = () => { const el = performance.now() - t0, f = window.__fps | 0; if (el < 2400 && !(f >= 38 && el > 900)) { setTimeout(wait, 100); return; } window.__hlW = 0; hideLoad2(); }; setTimeout(wait, 400); }
+  function hideLoad2() { const d = document.getElementById('tload'), b = document.getElementById('tlbar'), g = lgen; if (d.style.display === 'none') return; b.style.transition = 'width .25s'; b.style.width = '100%'; setTimeout(() => { if (g !== lgen) return; d.style.opacity = 0; setTimeout(() => { if (g !== lgen) return; d.style.display = 'none'; d.style.opacity = 1; }, 420); }, 280); }
   /* "Ir embora" na jangada: o jogo pausa, carrega e abre o mapa com os destinos */
   function leave(raft) { window.TRAVEL_LOCK = true; Sfx.pause(true); Save.save(true); load('Saindo de ' + LOCS[LOC].name + '...', 1300).then(() => { openMap(raft); hideLoad(); }); }
   /* mapa de viagem (arte do mapa e das prévias feita a partir da imagem de referência): toque num local para ver os detalhes e entrar */
@@ -7588,7 +7590,7 @@ const Title = (() => {
       try { localStorage.setItem('iv_char', JSON.stringify({ nome, sexo: sx })); localStorage.setItem('iv_nome', nome); } catch (e) {}
       window.SKIN = sx === 'f' ? 'hf' : 'hm'; clearInterval(tm); box.classList.remove('on'); done(); };
   }
-  function play() {
+  function play() { try { log('warn', '▶ Entrou no jogo', true); } catch (e) {}
     try { if (localStorage.getItem('iv_fs') === '1') goFull(true); } catch (e) {}   // tela cheia (+ trava na horizontal)
     if (!T.active) return; T.active = false; endScene(); document.body.classList.remove('title'); el('tpanel').classList.remove('on');
     const P = Player.p; P.x = home.x; P.y = home.y; P.dir = home.dir; Weather.setTod(tod0);
