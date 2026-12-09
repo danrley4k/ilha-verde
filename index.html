@@ -476,6 +476,7 @@ const LOCKEY = l => l === 'floresta' ? 'ilhaverde_save_v1' : l === 'alvorada' ? 
 // Carrega os atlas de sprites (VÁRIAS páginas, agrupadas) + tilesets. EMBED (gerado pelo build.py) traz tudo dentro do HTML; sem ele, lê da pasta assets/.
 // Grupos 'eager' (jogador, objetos) carregam na abertura. Grupos sob demanda (lobo, cervo, coelho, e as espécies futuras) carregam quando um bicho do grupo
 // chega perto (Assets.touch) e são descarregados depois de TTL sem uso, para a memória de vídeo não crescer com o número de animações.
+window.FREEHZ = (() => { try { return localStorage.getItem('iv_free') === '1'; } catch (e) { return false; } })();
 window.FPS30 = (() => { try { return localStorage.getItem('iv_fps30') === '1'; } catch (e) { return false; } })();   /* 30 FPS travado: mais estável e frio em celular fraco */
 window.AUTO30 = (() => { try { localStorage.removeItem('iv_auto30'); } catch (e) {} return false; })();   /* celular fraco: o jogo travou em 30 FPS sozinho numa sessão anterior */
 window.AUTO45 = (() => { try { localStorage.removeItem('iv_auto45'); } catch (e) {} return false; })();   /* trava automática de 30/45 FPS desligada: o FPS sobe e desce livre (só vale o botão 30 FPS das configurações) */
@@ -7534,7 +7535,7 @@ const Title = (() => {
  go('tmulti', () => { if (Net.enabled && Net.start()) play(); else toast('🌐 Multiplayer em breve!'); }); go('tmp', () => { if (Net.active) Net.stop(); else Net.start(); sync(); }); go('tset', () => el('tpanel').classList.add('on')); go('tclose', () => { el('tpanel').classList.remove('on'); document.body.classList.remove('inset'); });
     document.addEventListener('pointerdown', e => { const pn = el('tpanel'); if (!pn.classList.contains('on')) return; const t = e.target; if (!t || !t.closest || t.closest('#tpanel,#gear')) return; e.preventDefault(); e.stopPropagation(); const g = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', g, true); setTimeout(() => document.removeEventListener('click', g, true), 500); pn.classList.remove('on'); document.body.classList.remove('inset'); }, true);
     { const g = el('gear'); let gt = 0; const gh = e => { e.preventDefault(); e.stopPropagation(); if (performance.now() - gt < 350) return; gt = performance.now(); if (T.active) return; document.body.classList.add('inset'); el('tpanel').classList.add('on'); fsShow(); }; g.addEventListener('touchstart', gh, { passive: false }); g.addEventListener('click', gh); }
-    go('tfps', () => { window.FPS30 = !window.FPS30; try { localStorage.setItem('iv_fps30', window.FPS30 ? '1' : '0'); } catch (e) {} sync(); });   /* 60 <-> 30 FPS, na hora */
+    go('tfps', () => { if (window.FREEHZ) { window.FREEHZ = false; window.FPS30 = false; } else if (window.FPS30) { window.FPS30 = false; window.FREEHZ = true; } else window.FPS30 = true; try { localStorage.setItem('iv_fps30', window.FPS30 ? '1' : '0'); localStorage.setItem('iv_free', window.FREEHZ ? '1' : '0'); } catch (e) {} sync(); });   /* FPS: 60 → 30 → Livre (acompanha a tela, 90/120 Hz) */   /* 60 <-> 30 FPS, na hora */
     go('tq', () => { try { localStorage.setItem('iv_gl2', window.GLMODE ? 'off' : 'on'); } catch (e) {} try { Save.save(true); } catch (e) {} el('tq').textContent = '...'; setTimeout(() => location.reload(), 150); });   /* troca o motor de desenho e recarrega */
     go('twx', () => { const st = Weather.state; Weather.set(st === 'rain' ? 'clear' : 'rain'); if (st !== 'rain') Weather.thunder(); el('twx').textContent = st === 'rain' ? 'Chuva agora' : 'Parar chuva'; });
     go('tsiu', () => { el('tpanel').classList.remove('on'); document.body.classList.remove('inset'); setTimeout(() => { try { Entities.siuAct(); } catch (e) {} }, 80); });
@@ -7577,7 +7578,7 @@ const Title = (() => {
   }
   function fsShow() { const b = el('tfs'); if (b) b.textContent = document.fullscreenElement ? 'Ligada' : 'Desligada'; }
   document.addEventListener('fullscreenchange', fsShow);
-  function sync() { el('tmp').textContent = Net.active ? 'Ligado · sair' : 'Desligado'; el('tq').textContent = window.GLMODE ? 'WebGL' : (() => { try { return localStorage.getItem('iv_gl2') === 'auto' ? 'Normal (auto)' : 'Normal'; } catch (e) { return 'Normal'; } })(); el('tfps').textContent = window.FPS30 ? '30 (estável)' : '60'; }
+  function sync() { el('tmp').textContent = Net.active ? 'Ligado · sair' : 'Desligado'; el('tq').textContent = window.GLMODE ? 'WebGL' : (() => { try { return localStorage.getItem('iv_gl2') === 'auto' ? 'Normal (auto)' : 'Normal'; } catch (e) { return 'Normal'; } })(); el('tfps').textContent = window.FREEHZ ? 'Livre (tela)' : window.FPS30 ? '30 (estável)' : '60'; }
   let tt = 0; function toast(m) { const t = el('ttoast'); t.textContent = m; t.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => t.style.opacity = 0, 1800); }
   /* tela do personagem (jogo novo): nome + masculino/feminino, com o boneco girando nas 8 direções */
   function openChar(done) {
@@ -7722,7 +7723,7 @@ const Title = (() => {
   function frame0(now) {
     /* taxa da tela medida o tempo todo (antes era só nos primeiros quadros, durante o carregamento, e errava: celular de 120 Hz aparecia como 45 e ficava sem limite) */
     if (prevT) { const d = now - prevT; if (d > 2 && d < 100) { ivs.push(d); if (ivs.length > 90) ivs.shift(); } } prevT = now;
-    if (ivs.length >= 30 && now - hzT > 500) { hzT = now; const s = ivs.slice().sort((a, b) => a - b), p = s[Math.floor(s.length * .2)]; hz = Math.round(1000 / p); cap = p < 14 ? 1 : 0; }   /* tela de 90/120 Hz: o jogo fica em 60 FPS fixos (antes ia 55–90 variando), economiza bateria e não esquenta */
+    if (ivs.length >= 30 && now - hzT > 500) { hzT = now; const s = ivs.slice().sort((a, b) => a - b), p = s[Math.floor(s.length * .2)]; hz = Math.round(1000 / p); cap = p < 14 && !window.FREEHZ ? 1 : 0; }   /* tela de 90/120 Hz: o jogo fica em 60 FPS fixos (antes ia 55–90 variando), economiza bateria e não esquenta */
     { const _ui = !window.BENCH && !Title.active && (document.body.classList.contains('crafting') || (_bagEl && _bagEl.style.display === 'flex') || (_chestEl && _chestEl.style.display === 'block')) && /Mali|PowerVR|Adreno[^0-9]*[2-6]\d\d\b/i.test(String(ctx.gpu || '')); window.__uiThr = _ui; const cm = _ui ? 1000 / 20 : window.BENCH ? 0 : (window.FPS30 || window.AUTO30) ? 1000 / 30 : cap ? 1000 / (window.AUTO45 ? 45 : 60) : 0;   /* com bancada/mochila/baú abertos o mundo atrás roda a 20 quadros: sobra processador para o menu rolar suave em celular fraco */ if (cm) { if (now < nextT - 2) { requestAnimationFrame(frame); return; } nextT = Math.max(nextT + cm, now + cm * .5); } }   /* ritmo fixo: em 90 Hz desenha 2 de cada 3 telas = 60 FPS */
     if (window.TRAVEL_LOCK) { last = now; requestAnimationFrame(frame); return; }   /* saiu do local (mapa de viagem / carregando): o mapa atual fica desligado, sem atualizar nem desenhar */
     const dtRaw = (now - last) / 1000; last = now; const dt = Math.min(dtRaw, .05); Assets.tick(now);
@@ -7829,10 +7830,10 @@ body.title #chat,body.title #chatp,body:has(#bag[style*="flex"]) :is(#chat,#chat
   { const st = document.createElement('style'); st.textContent = 'body.nohud>*:not(#game):not(#dark):not(#chatp):not(#fps):not(#ttoast):not(#benchres){visibility:hidden!important}body.h-card :is(#pcard,#clk,#gear),body.h-btn :is(#atk,#swapb,#sk0,#sk1,.qs,#autob,#craftbtn,#buildbtn,#bagbtn,#sneak,#ctxb,#use,#band),body.h-qbar #qbar,body.h-stick :is(#stick,#chat){visibility:hidden!important}'; document.head.appendChild(st); }
   let benchOn = false;
   async function bench() {
-    if (benchOn) return; benchOn = true; setOpen(false); window.BENCH = 1; const F30b = window.FPS30; window.FPS30 = false;   /* o teste mede o custo cheio: sem trava de FPS e sem os modos leves automáticos */
+    if (benchOn) return; benchOn = true; setOpen(false); window.BENCH = 1; const F30b = window.FPS30, FHb = window.FREEHZ; window.FPS30 = false; window.FREEHZ = true;   /* o teste mede o custo cheio: sem trava de FPS e sem os modos leves automáticos */
     const fpsTx = (document.getElementById('fps') || {}).textContent || '', RS0 = window.RS, info = {};
     info.gpu = ((fpsTx.split('\n')[3] || '').split(' · ')[0] || '?'); { const m = fpsTx.match(/(\d+)Hz/); info.hz = m ? m[1] : '?'; }
-    info.cap = window.FPS30 ? '30 (escolhido)' : window.AUTO30 ? '30 (automático)' : window.AUTO45 ? '45 (automático)' : '60'; info.lite = [window.LOWFX ? 'efeitos reduzidos' : '', (window.MATOTHIN | 0) ? 'menos mato' : '', (RS0 || 1) < 1 ? 'resolução ' + Math.round((RS0 || 1) * 100) + '%' : ''].filter(Boolean).join(', ') || 'nenhum';
+    info.cap = window.FREEHZ ? 'livre (tela)' : window.FPS30 ? '30 (escolhido)' : window.AUTO30 ? '30 (automático)' : window.AUTO45 ? '45 (automático)' : '60'; info.lite = [window.LOWFX ? 'efeitos reduzidos' : '', (window.MATOTHIN | 0) ? 'menos mato' : '', (RS0 || 1) < 1 ? 'resolução ' + Math.round((RS0 || 1) * 100) + '%' : ''].filter(Boolean).join(', ') || 'nenhum';
     info.mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : '?'; info.chg = '?'; try { if (navigator.getBattery) { const bt = await navigator.getBattery(); info.chg = (bt.charging ? 'sim' : 'não') + ' (' + Math.round(bt.level * 100) + '%)'; } } catch (e) {}
     const cvs = document.getElementById('game'); info.px = (cvs ? cvs.width + 'x' + cvs.height : '?') + ' · tela ' + innerWidth + 'x' + innerHeight + ' ×' + (window.devicePixelRatio || 1);
     try { Save.flash('⏱️ Teste de FPS: o personagem anda sozinho por ~1 min. Fique em local seguro.'); } catch (e) {}
@@ -7847,7 +7848,7 @@ body.title #chat,body.title #chatp,body:has(#bag[style*="flex"]) :is(#chat,#chat
       const sorted = r.slice().sort((x, y) => x - y), n = r.length, tot = r.reduce((x, y) => x + y, 0), p99 = sorted[Math.min(n - 1, Math.floor(n * .99))] || 1;
       if (i > 0) rows.push({ nm, fps: Math.round(n / (tot / 1000)), low: Math.round(1000 / p99), slow: Math.round(r.filter(x => x > 25).length / n * 100), worst: Math.round(sorted[n - 1] || 0) }); }
     } catch (e) { rows.push({ nm: 'erro: ' + e, fps: 0, low: 0, slow: 0, worst: 0 }); }
-    clearInterval(walk); window.BENCH_AX = null; window.NOL = null; window.BENCH = 0; window.FPS30 = F30b; for (const c of ['nohud', 'h-card', 'h-btn', 'h-qbar', 'h-stick']) document.body.classList.remove(c); if ((window.RS || 1) !== (RS0 || 1)) { window.RS = RS0; if (window.__resize) window.__resize(); } benchOn = false;
+    clearInterval(walk); window.BENCH_AX = null; window.NOL = null; window.BENCH = 0; window.FPS30 = F30b; window.FREEHZ = FHb; for (const c of ['nohud', 'h-card', 'h-btn', 'h-qbar', 'h-stick']) document.body.classList.remove(c); if ((window.RS || 1) !== (RS0 || 1)) { window.RS = RS0; if (window.__resize) window.__resize(); } benchOn = false;
     /* relatório */
     const R = n => rows.find(r => r.nm === n) || { fps: 0, low: 0, slow: 0 }, first = rows[0], rep = rows[rows.length - 1], base = { fps: Math.round((first.fps + rep.fps) / 2), low: Math.round((first.low + rep.low) / 2), slow: Math.round((first.slow + rep.slow) / 2) }, d = (v, b) => (v - b >= 0 ? '+' : '') + (v - b), pad = (t, n) => String(t).padEnd(n).slice(0, n);
     const L = []; const hmN = new Date(); L.push('TESTE DE FPS ' + hm(hmN.getTime()) + ' em ' + pos());
