@@ -362,6 +362,9 @@ body:has(#bag[style*="flex"]) :is(.skl,#sk0,#sk1,#swapb,#autob,#buildbtn,#craftb
 body.crafting #edbtn{display:none!important}#craft.cg .cgf{flex:none;font:10px system-ui;opacity:.7;text-align:center;margin-top:3px}#craft.cg .cq{flex:none;margin:0 0 5px!important;max-height:70px!important}
 @media (orientation:portrait){#craft.cg{height:min(92dvh,760px)}#craft.cg .cgb{flex-direction:column}#craft.cg .cgt{flex-direction:row;overflow-x:auto;overflow-y:hidden}#craft.cg .cgt span{width:44px;height:40px;font-size:18px}#craft.cg .cgg{grid-template-columns:repeat(3,1fr);flex:1 1 0}#craft.cg .cgd{width:auto;flex:none;max-height:42%}#craft.cg .cgp{width:64px;height:64px}#craft.cg .cgp canvas{width:48px;height:48px}}
 @media (max-height:440px) and (orientation:landscape){#craft.cg{height:calc(100dvh - 10px);padding:6px 8px 4px!important}#craft.cg .cgh b{font-size:16px}#craft.cg .cgt span{width:40px;height:38px;font-size:17px}#craft.cg .cd{min-height:70px}#craft.cg .cd canvas{width:36px;height:36px}#craft.cg .cgd{width:200px;padding:6px;gap:4px}#craft.cg .cgp{width:56px;height:56px}#craft.cg .cgp canvas{width:44px;height:44px}#craft.cg .cgf{display:none}#craft.cg .cgk button{padding:7px 4px;font-size:14px}}
+
+/* interface em camadas próprias da GPU: o navegador não redesenha o cartão, o relógio e os botões a cada quadro do jogo */
+#pcard,#clk,#atk,#ctxb,#swapb,#qbar,#autob,#craftbtn,#buildbtn,#gear,#wx{will-change:transform}
 </style></head><body>
 <style id="tlcss">
 @font-face{font-family:IVT;src:url(assets/ilhaverde_titulo.ttf) format("truetype");font-display:block}
