@@ -507,7 +507,7 @@ class GL2D {
     const pc = document.createElement('canvas'); pc.width = pc.height = 1; this.pg = pc.getContext('2d', { willReadFrequently: true });
     this.s = { m: [1, 0, 0, 1, 0, 0], ga: 1, fs: '#000', ss: '#000', lw: 1, clip: null, dash: null, font: '10px sans-serif', ta: 'start', tb: 'alphabetic' }; this.st = []; this.spP = []; this.spN = 0; this.cur = null; this.sc = null;
     this.imageSmoothingEnabled = false; this.lineJoin = 'miter'; this.lineCap = 'butt'; this.globalCompositeOperation = 'source-over';
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); cv.addEventListener('webglcontextrestored', () => location.reload());
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; (window.__ev = window.__ev || []).push([performance.now(), 'GPU perdeu o contexto (WebGL)']); }); cv.addEventListener('webglcontextrestored', () => location.reload());
   }
   // ---- estado
   get fillStyle() { return this.s.fs; } set fillStyle(v) { this.s.fs = v; }
