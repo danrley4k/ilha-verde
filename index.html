@@ -1267,12 +1267,12 @@ const World = (() => {
     return null; }
   const LAYS = { glint: true, shore: true, spark: false, streak: true, ripple: false, foam: false };   /* camadas do mar: base (profundidade) fica sempre; riscos e marolas voltam depois, uma de cada vez */
   /* orçamento: no máximo ~6 ms por quadro construindo mar; o que faltar usa um quadro vizinho já pronto (sem engasgo) */
-  let SEAF = 0, SEAU = 0; function seaChunkB(cx, cy, ref, k) { k = k & 15; const id0 = (cy * 1000 + cx) * 16; let e = SEAC.get(id0 + k); if (e && e.ref === ref) return e;
+  let SEAF = 0, SEAU = 0; function seaChunkB(cx, cy, ref, k) { k = k & 15; const id0 = (cy * 1000 + cx) * 16; let e = SEAC.get(id0 + k); if (e && e.ref === ref) { e.ut = performance.now(); return e; }
     const nw = performance.now();   /* montar um quadro de mar custa 20-100 ms: no máximo 1 a cada 180 ms; no meio tempo usa o quadro vizinho já pronto (a água anda um pouco menos suave, mas o jogo não engasga) */
-    if (nw - SEAF < 120) { for (let d = 2; d < 16; d += 2) { const o = SEAC.get(id0 + ((k + 16 - d) & 15)); if (o && o.ref === ref) return o; } for (let d = 2; d < 16; d += 2) { const o = SEAC.get(id0 + ((k + d) & 15)); if (o && o.ref === ref) return o; } }
-    const r = seaChunk(cx, cy, ref, k); SEAF = performance.now(); return r; }
+    if (nw - SEAF < 120) { for (let d = 2; d < 16; d += 2) { const o = SEAC.get(id0 + ((k + 16 - d) & 15)); if (o && o.ref === ref) { o.ut = nw; return o; } } for (let d = 2; d < 16; d += 2) { const o = SEAC.get(id0 + ((k + d) & 15)); if (o && o.ref === ref) { o.ut = nw; return o; } } }
+    const r = seaChunk(cx, cy, ref, k); SEAF = performance.now(); if (r) r.ut = SEAF; return r; }
   function seaChunk(cx, cy, ref, K8) {   /* mar do pedaço: degradê de cor (estático, 1 canvas) + lista dos tiles de água p/ as ondas */
-    K8 = K8 | 0; const c2k = cy * 1000 + cx, useC = !LAYS.foam && C2S.has(c2k) && C2S.get(c2k).ref === ref; const CAND = useC ? C2S.get(c2k).cand : []; const PH = K8 / 16 * Math.PI * 2, CO = Math.cos(PH), SI = Math.sin(PH), id = (cy * 1000 + cx) * 16 + K8; let e = SEAC.get(id); if (e && e.ref === ref) return e; if (SEAC.size > 420) SEAC.clear();
+    K8 = K8 | 0; const c2k = cy * 1000 + cx, useC = !LAYS.foam && C2S.has(c2k) && C2S.get(c2k).ref === ref; const CAND = useC ? C2S.get(c2k).cand : []; const PH = K8 / 16 * Math.PI * 2, CO = Math.cos(PH), SI = Math.sin(PH), id = (cy * 1000 + cx) * 16 + K8; let e = SEAC.get(id); if (e && e.ref === ref) return e; if (SEAC.size > 420) { const nw0 = performance.now(); let n0 = 0; for (const [k0, v0] of SEAC) { if (n0 >= 40) break; if (nw0 - (v0.ut || 0) < 3000) continue; SEAC.delete(k0); n0++; for (const q0 of [v0.c, v0.c2, v0.c3, v0.cg]) if (q0 && q0.width) { q0.width = q0.height = 0; } } }   /* solta o mar velho aos poucos e libera a memória na hora (antes limpava tudo de uma vez e o coletor de lixo travava ~1 s) */
     const S2 = CH * 32, c = document.createElement('canvas'); c.width = c.height = S2; const g = c.getContext('2d', { willReadFrequently: true }), imd = g.createImageData(S2, S2), dt = imd.data, wl = [], sdl = []; let dt2 = null;
     for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) { let tx = cx * CH + i, ty = cy * CH + j; const ux = tx, uy = ty; if (tx < 0 || ty < 0 || tx >= W || ty >= H) { tx = Math.min(W - 1, Math.max(0, tx)); ty = Math.min(H - 1, Math.max(0, ty)); }   /* fora do mapa: continua o degradê da borda (antes pegava uma água fixa mais clara e fazia uma faixa) */
       const pt = pickTile(tx, ty);
@@ -1377,7 +1377,7 @@ const World = (() => {
       /* borda da areia removida (como no GIF) */   /* areia molhada (fica no chão) */
     }
   }
-  function chunkPut(id, c) { cache.set(id, c); if (cache.size > CONFIG.CACHE_CHUNKS) cache.delete(cache.keys().next().value); }
+  function chunkPut(id, c) { cache.set(id, c); if (cache.size > CONFIG.CACHE_CHUNKS) { const k1 = cache.keys().next().value, o1 = cache.get(k1); cache.delete(k1); if (o1 && o1.width && o1 !== c) { try { o1.width = o1.height = 0; } catch (e) {} } } }   /* libera o pedaço velho na hora */
   function chunkCanvas(cx, cy) {
     const id = cy * 1000 + cx, hit = cache.get(id); if (hit) { cache.delete(id); cache.set(id, hit); return hit; } chunkMade = true;
     if (pend && pend.id === id) { const q = pend; pend = null; chunkRows(q.g, cx, cy, q.j, CH); chunkPut(id, q.c); return q.c; }
