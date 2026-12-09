@@ -1273,7 +1273,7 @@ const World = (() => {
     const r = seaChunk(cx, cy, ref, k); SEAF = performance.now(); return r; }
   function seaChunk(cx, cy, ref, K8) {   /* mar do pedaço: degradê de cor (estático, 1 canvas) + lista dos tiles de água p/ as ondas */
     K8 = K8 | 0; const c2k = cy * 1000 + cx, useC = !LAYS.foam && C2S.has(c2k) && C2S.get(c2k).ref === ref; const CAND = useC ? C2S.get(c2k).cand : []; const PH = K8 / 16 * Math.PI * 2, CO = Math.cos(PH), SI = Math.sin(PH), id = (cy * 1000 + cx) * 16 + K8; let e = SEAC.get(id); if (e && e.ref === ref) return e; if (SEAC.size > 420) SEAC.clear();
-    const S2 = CH * 32, c = document.createElement('canvas'); c.width = c.height = S2; const g = c.getContext('2d'), imd = g.createImageData(S2, S2), dt = imd.data, wl = [], sdl = []; let dt2 = null;
+    const S2 = CH * 32, c = document.createElement('canvas'); c.width = c.height = S2; const g = c.getContext('2d', { willReadFrequently: true }), imd = g.createImageData(S2, S2), dt = imd.data, wl = [], sdl = []; let dt2 = null;
     for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) { let tx = cx * CH + i, ty = cy * CH + j; const ux = tx, uy = ty; if (tx < 0 || ty < 0 || tx >= W || ty >= H) { tx = Math.min(W - 1, Math.max(0, tx)); ty = Math.min(H - 1, Math.max(0, ty)); }   /* fora do mapa: continua o degradê da borda (antes pegava uma água fixa mais clara e fazia uma faixa) */
       const pt = pickTile(tx, ty);
       if (pt[0] !== Assets.tiles.sand_shallow || pt[1] !== DPOS[0] || pt[2] !== DPOS[1]) {   /* espuma que sobe na areia e volta: campo suave de 'quanta água há por perto' (sem blocos) */
@@ -1381,7 +1381,7 @@ const World = (() => {
   function chunkCanvas(cx, cy) {
     const id = cy * 1000 + cx, hit = cache.get(id); if (hit) { cache.delete(id); cache.set(id, hit); return hit; } chunkMade = true;
     if (pend && pend.id === id) { const q = pend; pend = null; chunkRows(q.g, cx, cy, q.j, CH); chunkPut(id, q.c); return q.c; }
-    const c = document.createElement('canvas'); c.width = c.height = CH * T; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = c.height = CH * T; const g = c.getContext('2d', { willReadFrequently: true });
     chunkRows(g, cx, cy, 0, CH); chunkPut(id, c);
     return c;
   }
@@ -1753,7 +1753,7 @@ const World = (() => {
       if (pend) {   /* monta 2 linhas por quadro; no quadro seguinte só envia para a GPU: o custo fica espalhado e não dá queda */
         if (pend.j < CH) { chunkRows(pend.g, pend.cx, pend.cy, pend.j, pend.j + 2); pend.j += 2; }
         else { const q = pend; pend = null; if (!cache.has(q.id)) { chunkPut(q.id, q.c); if (ctx.tex) ctx.tex(q.c); } } }
-      else outer: for (let cy = ay0; cy <= ay1; cy++) for (let cx = ax0; cx <= ax1; cx++) if (!cache.has(cy * 1000 + cx)) { const c = document.createElement('canvas'); c.width = c.height = cs; pend = { id: cy * 1000 + cx, cx, cy, c, g: c.getContext('2d'), j: 0 }; break outer; } }
+      else outer: for (let cy = ay0; cy <= ay1; cy++) for (let cx = ax0; cx <= ax1; cx++) if (!cache.has(cy * 1000 + cx)) { const c = document.createElement('canvas'); c.width = c.height = cs; pend = { id: cy * 1000 + cx, cx, cy, c, g: c.getContext('2d', { willReadFrequently: true }), j: 0 }; break outer; } }
     // ondas animadas sobre a água aberta (só onde os 4 cantos são água): fase diferente por casa
     if (false && Assets.hasAnim('water_wave', 'wave')) { const tx0 = Math.max(0, Math.floor(camX / T)), tx1 = Math.min(W - 1, Math.floor((camX + vw) / T)), ty0 = Math.max(0, Math.floor(camY / T)), ty1 = Math.min(H - 1, Math.floor((camY + vh) / T)), nf = Assets.frames('water_wave', 'wave', '_'), tm = performance.now() / 1000;
       ctx.globalAlpha = .75; for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) { if (lvl[ty * VW + tx] !== 0 || lvl[ty * VW + tx + 1] !== 0 || lvl[(ty + 1) * VW + tx] !== 0 || lvl[(ty + 1) * VW + tx + 1] !== 0) continue; const h = (Math.imul(tx, 73856093) ^ Math.imul(ty, 19349663)) >>> 0;
