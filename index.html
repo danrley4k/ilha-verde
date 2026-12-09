@@ -3727,14 +3727,14 @@ const Entities = (() => {
     const wanderPick = () => { for (let k = 0; k < 10; k++) { const an = Math.random() * 6.283, r = 60 + Math.random() * 260, x = a.hx + Math.cos(an) * r, y = a.hy + Math.sin(an) * r; if (World.walkable(x, y) && !World.waterNear(x, y, 90)) { a.tx = x; a.ty = y; return; } } a.tx = a.hx; a.ty = a.hy; };
     if (a.hp0 === undefined) a.hp0 = a.hp;
     if (a.hp < a.hp0) {
-      a.hp0 = a.hp; a.rage = 12; a.tgt = P; a.hitAt = World.clock;
+      a.hp0 = a.hp; a.rage = 12; a.tgt = P; a.hitAt = World.clock; a.agro = World.clock + 14;
       if (false) { set('flee'); a.fleeT = 7; }
       else if (a.mode === 'rest' || a.mode === 'lie' || a.mode === 'wake' || a.mode === 'wander' || a.mode === 'idle' || a.mode === 'stalk' || a.mode === 'roar' || a.mode === 'eat' || a.mode === 'drink' || a.mode === 'drinkgo' || a.mode === 'sit' || a.mode === 'lick') set('hurt');
     }
     a.hp0 = Math.min(a.hp0, a.hp);
     switch (a.mode) {
       case 'lie':   /* deita para dormir */
-        if (sees(a.rage > 0 ? 260 : 190)) { a.tgt = P; set('roar'); break; }
+        if (sees(a.rage > 0 ? 260 : 190)) { a.tgt = P; set(a.agro > World.clock ? 'chase' : 'roar'); break; }
         if (a.mt >= 1) set('rest');
         break;
       case 'wake': {   /* acorda e se levanta; depois faz o que ia fazer */
@@ -3747,20 +3747,20 @@ const Entities = (() => {
         a.restT -= dt; if (a.restT <= 0) { a.tgt = null; a.after = 'wander'; set('wake'); }
         break;
       case 'idle':
-        a.wait -= dt; if (sees(a.rage > 0 ? 260 : 190)) { a.tgt = P; set('roar'); break; }
+        a.wait -= dt; if (sees(a.rage > 0 ? 260 : 190)) { a.tgt = P; set(a.agro > World.clock ? 'chase' : 'roar'); break; }
         { const p2 = prey(); if (p2) { a.tgt = p2; set('stalk'); break; } }
         if (a.thirst > 35) { const w = findWater(); if (w) { a.wx = w.x; a.wy = w.y; a.wd = w.d; set('drinkgo'); break; } a.thirst -= 15; }
         if (a.wait <= 0) { if (a.kind === 'lion' && Math.random() < .7) { a.sitT = 16 + Math.random() * 24; set('sit'); } else if (Math.random() < .35 + .4 * (1 - Weather.night())) { a.restT = 15 + Math.random() * 25; set('lie'); } else { wanderPick(); set('wander'); } }
         break;
       case 'wander': {
-        if (sees(a.rage > 0 ? 260 : 190)) { a.tgt = P; set('roar'); break; }
+        if (sees(a.rage > 0 ? 260 : 190)) { a.tgt = P; set(a.agro > World.clock ? 'chase' : 'roar'); break; }
         { const p2 = prey(); if (p2) { a.tgt = p2; set('stalk'); break; } }
         const d = Math.hypot(a.tx - a.x, a.ty - a.y);
         if (d < 14 || a.mt > 12 || !go(a.tx, a.ty, K.walk)) { set('idle'); a.wait = 2 + Math.random() * 5; }
         break; }
       case 'roar': {   /* aviso: ruge de longe antes de atacar (dá tempo de recuar) */
         const T = a.tgt || P; a.dir = dirOf(T.x - a.x, T.y - a.y);
-        if (a.mt >= 1.0) { const d = Math.hypot(T.x - a.x, T.y - a.y); if (T === P && !sees(280) && a.rage <= 0) { a.tgt = null; set('idle'); a.wait = 3; } else if (d < 110) set('chase'); else set('stalk'); }
+        if (a.mt >= 1.0) { const d = Math.hypot(T.x - a.x, T.y - a.y); if (T === P && !sees(280) && a.rage <= 0) { a.tgt = null; set('idle'); a.wait = 3; } else if (d < 110 || a.agro > World.clock) set('chase'); else set('stalk'); }
         break; }
       case 'stalk': {   /* esgueira rente ao chão até chegar perto, então salta */
         const T = a.tgt; if (!T || T.dead || T.far || (T === P && (P.swim || P.hidden))) { a.tgt = null; set('idle'); a.wait = 3; break; }
@@ -3775,7 +3775,7 @@ const Entities = (() => {
         if (a.mt > .42 && !a.hitDone) {
           a.hitDone = true;
           if (T && !T.dead && Math.hypot(T.x - a.x, T.y - a.y) < 74) {
-            if (T === P) { Player.hurt(20, true); bleed(P.x, P.y, false); } else { T.hp -= 45; T.hitAt = World.clock; bleed(T.x, T.y, false); if (T.hp <= 0) { killAnimal(T, a.kind === 'lion' ? 'Leão' : 'Onça'); a.hunger = 0; if (a.kind === 'lion') a.meal = { x: T.x, y: T.y }; } else T.spooked = 3; }
+            if (T === P) { Player.hurt(20, true); bleed(P.x, P.y, false); a.agro = World.clock + 14; } else { T.hp -= 45; T.hitAt = World.clock; bleed(T.x, T.y, false); if (T.hp <= 0) { killAnimal(T, a.kind === 'lion' ? 'Leão' : 'Onça'); a.hunger = 0; if (a.kind === 'lion') a.meal = { x: T.x, y: T.y }; } else T.spooked = 3; }
           }
         }
         if (a.mt > .7 && a.meal) { a.cd = 3; a.tgt = null; a.dir = dirOf(a.meal.x - a.x, a.meal.y - a.y); set('eat'); break; }
@@ -3785,38 +3785,38 @@ const Entities = (() => {
         const T = a.tgt || P; if (T.dead || T.far) { a.tgt = null; set('idle'); a.wait = 3; break; }
         const d = Math.hypot(T.x - a.x, T.y - a.y); a.running = true;
         if (d < 54 && a.cd <= 0) { a.dir = dirOf(T.x - a.x, T.y - a.y); a.hitDone = false; set('attack'); break; }
-        const ok = go(T.x, T.y, K.run * .95); a.running = ok;
-        if (a.mt > (a.rage > 0 ? 14 : 8) || d > (a.rage > 0 ? 700 : 380)) { a.tgt = null; a.cd = 6; a.rage = 0; set('idle'); a.wait = 3; }
+        let ok = false; if (d > 46) ok = go(T.x, T.y, K.run * .95); a.running = ok;   /* colada no alvo esperando a recarga: fica parada em vez de empurrar/tremer */
+        if (a.mt > (a.agro > World.clock ? 30 : a.rage > 0 ? 14 : 8) || d > (a.rage > 0 || a.agro > World.clock ? 700 : 380)) { a.tgt = null; a.cd = 6; a.rage = 0; set('idle'); a.wait = 3; }
         break; }
       case 'attack': {
         const T = a.tgt || P; a.dir = dirOf(T.x - a.x, T.y - a.y);
-        if (a.mt > .36 && !a.hitDone) { a.hitDone = true; if (!T.dead && Math.hypot(T.x - a.x, T.y - a.y) < 68) { if (T === P) { Player.hurt(12, true); bleed(P.x, P.y, false); } else { T.hp -= 35; T.hitAt = World.clock; bleed(T.x, T.y, false); if (T.hp <= 0) { killAnimal(T, a.kind === 'lion' ? 'Leão' : 'Onça'); a.hunger = 0; if (a.kind === 'lion') a.meal = { x: T.x, y: T.y }; } } } }
+        if (a.mt > .36 && !a.hitDone) { a.hitDone = true; if (!T.dead && Math.hypot(T.x - a.x, T.y - a.y) < 68) { if (T === P) { Player.hurt(12, true); bleed(P.x, P.y, false); a.agro = World.clock + 14; } else { T.hp -= 35; T.hitAt = World.clock; bleed(T.x, T.y, false); if (T.hp <= 0) { killAnimal(T, a.kind === 'lion' ? 'Leão' : 'Onça'); a.hunger = 0; if (a.kind === 'lion') a.meal = { x: T.x, y: T.y }; } } } }
         if (a.mt > .7 && a.meal) { a.cd = 2; a.tgt = null; a.dir = dirOf(a.meal.x - a.x, a.meal.y - a.y); set('eat'); break; }
         if (a.mt > .7) { a.cd = 2; if (a.tgt && !a.tgt.dead) set('chase'); else { a.tgt = null; set('idle'); a.wait = 3; } }
         break; }
       case 'lick':   /* sentado, lambe as patas */
-        if (sees(a.rage > 0 ? 260 : 170)) { a.tgt = P; set('roar'); break; }
+        if (sees(a.rage > 0 ? 260 : 170)) { a.tgt = P; set(a.agro > World.clock ? 'chase' : 'roar'); break; }
         if (a.mt > 9) { a.sitT = 8 + Math.random() * 8; set('sit'); }
         break;
       case 'sit':   /* sem nada para fazer: fica sentado um bom tempo */
-        if (sees(a.rage > 0 ? 260 : 170)) { a.tgt = P; set('roar'); break; }
+        if (sees(a.rage > 0 ? 260 : 170)) { a.tgt = P; set(a.agro > World.clock ? 'chase' : 'roar'); break; }
         { const p2 = prey(); if (p2) { a.tgt = p2; set('stalk'); break; } }
         if (a.thirst > 55) { const w = findWater(); if (w) { a.wx = w.x; a.wy = w.y; a.wd = w.d; set('drinkgo'); break; } a.thirst -= 15; }
         if (a.mt > (a.sitT || 18)) { set('idle'); a.wait = 1 + Math.random() * 2; }
         break;
       case 'eat':   /* come a presa (cabeça baixa); se te vê, ruge */
-        if (sees(a.rage > 0 ? 260 : 150)) { a.meal = null; a.tgt = P; set('roar'); break; }
+        if (sees(a.rage > 0 ? 260 : 150)) { a.meal = null; a.tgt = P; set(a.agro > World.clock ? 'chase' : 'roar'); break; }
         if (a.mt > 9) { a.meal = null; a.hunger = 0; set('lick'); }   /* depois de comer: senta e lambe as patas */
         break;
       case 'drinkgo':   /* vai até a beira da água */
-        if (sees(a.rage > 0 ? 260 : 170)) { a.tgt = P; set('roar'); break; }
+        if (sees(a.rage > 0 ? 260 : 170)) { a.tgt = P; set(a.agro > World.clock ? 'chase' : 'roar'); break; }
         if (Math.hypot(a.wx - a.x, a.wy - a.y) < 16) { a.dir = a.wd; a.bd = undefined; a.dtry = 0; set('drink'); break; }
         { const dd = Math.hypot(a.wx - a.x, a.wy - a.y); if (a.bd === undefined || dd < a.bd - 12) { a.bd = dd; a.bt = 0; } else a.bt += dt;
           if (a.bt > 2.5) { a.bd = undefined; a.dtry = (a.dtry || 0) + 1; const w2 = a.dtry < 3 ? findWater() : null; if (w2) { a.wx = w2.x; a.wy = w2.y; a.wd = w2.d; a.mt = 0; } else { a.dtry = 0; a.thirst = 20; set('idle'); a.wait = 3; break; } } }
         if (a.mt > 34 || !go(a.wx, a.wy, K.walk)) { a.thirst = 0; set('idle'); a.wait = 3; }
         break;
       case 'drink':   /* bebe água */
-        a.dir = a.wd; if (sees(a.rage > 0 ? 260 : 150)) { a.tgt = P; set('roar'); break; }
+        a.dir = a.wd; if (sees(a.rage > 0 ? 260 : 150)) { a.tgt = P; set(a.agro > World.clock ? 'chase' : 'roar'); break; }
         if (a.mt > 6) { a.thirst = 0; set('idle'); a.wait = 3; }
         break;
       case 'hurt':
