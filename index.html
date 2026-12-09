@@ -7590,7 +7590,7 @@ const Title = (() => {
       try { localStorage.setItem('iv_char', JSON.stringify({ nome, sexo: sx })); localStorage.setItem('iv_nome', nome); } catch (e) {}
       window.SKIN = sx === 'f' ? 'hf' : 'hm'; clearInterval(tm); box.classList.remove('on'); done(); };
   }
-  function play() { try { log('warn', '▶ Entrou no jogo', true); } catch (e) {}
+  function play() { try { Chat.log('warn', '▶ Entrou no jogo', true); } catch (e) {}
     try { if (localStorage.getItem('iv_fs') === '1') goFull(true); } catch (e) {}   // tela cheia (+ trava na horizontal)
     if (!T.active) return; T.active = false; endScene(); document.body.classList.remove('title'); el('tpanel').classList.remove('on');
     const P = Player.p; P.x = home.x; P.y = home.y; P.dir = home.dir; Weather.setTod(tod0);
