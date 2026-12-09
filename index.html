@@ -6476,7 +6476,7 @@ window.litDraw = (ctx, name, anim, dir, frame, x, y, sc, wx, wy, self, tall) => 
 window.__shM = new Map();
 window.castSh = (ctx, sx, sy, wx, wy, maxLen, hh, ign, fn) => {   /* sombra real: o próprio sprite em preto, inclinado no chão. Fogo (até 2 fontes) à noite e sol de dia; entra e sai suave */
   if (window.NOSH || !fn) return; const nt = Weather.night(), M = window.__shM, bk = (ign ? -7 : Math.round(wx) * 20011 + Math.round(wy)) * 4, S = window.__lfs, t = performance.now() / 1000;
-  let b1 = 0, b2 = 0, c1 = null, c2 = null;
+  let b1 = 0, b2 = 0, c1 = null, c2 = null; const lite = !!(window.__fps && window.__fps < 50);   /* FPS baixo: só 1 fonte de sombra e 1 camada por sprite */
   if (nt >= .02 && S) for (let i = 0; i < S.a.length; i++) { const q = S.a[i], dx = q[0] - wx, dy = q[1] + 6 - wy, d = Math.hypot(dx, dy); if (d < 4 || d > (q[3] ? 190 : 300)) continue;   /* a tocha na mão ilumina menos longe: menos árvores com sombra */
     let w = Math.min(1, (1 - d / 300) * 1.4), ml = maxLen; if (q[3]) { w = .6; ml = Math.min(ml, 34); } if (w > b1) { b2 = b1; c2 = c1; b1 = w; c1 = [-dx / d, -dy / d, w, q[2], ml, 0, q[3] ? 1 : 0]; } else if (w > b2) { b2 = w; c2 = [-dx / d, -dy / d, w, q[2], ml, 0, q[3] ? 1 : 0]; } }
   let sun = null; if (nt < .9) { const td = Weather.tod(), u = Math.max(-1, Math.min(1, (td < .5 ? td : td - 1) / .22)), dayK = (1 - Math.min(1, nt * 2)) * (Weather.state === 'rain' ? .35 : 1); if (dayK > .05) sun = [u * .95, .38, dayK * .5, 0, maxLen, .1 + .5 * u * u]; }
@@ -6487,10 +6487,10 @@ window.castSh = (ctx, sx, sy, wx, wy, maxLen, hh, ign, fn) => {   /* sombra real
     const k = e.k, fl = slot === 2 ? 1 : .94 + .06 * fireFl(t, e.ph); let Lf = Math.min((slot === 2 ? (e.f || .2) : .22 + .78 * Math.min(1, k * 1.2)) * fl, e.ml / hh); if (Lf < .05) return;
     const A = (window.SHA || 1) * .5 * Math.min(1, (slot === 2 ? 1 : nt * 1.5)) * Math.min(1, k * 1.6) * (slot === 1 ? .7 : 1);
     ctx.save(); ctx.translate(Math.round(sx), Math.round(sy));
-    for (let L = 0; L < (slot === 2 || k < .45 || e.tq ? 1 : 2); L++) { const lf = L ? Lf * .5 : Lf; let dd = -lf * e.uy * .6; if (Math.abs(dd) < .2) dd = dd < 0 ? -.2 : .2;   /* só inclina (não gira) e nunca vira linha fina */
+    for (let L = 0; L < (slot === 2 || k < .45 || e.tq || lite ? 1 : 2); L++) { const lf = L ? Lf * .5 : Lf; let dd = -lf * e.uy * .6; if (Math.abs(dd) < .2) dd = dd < 0 ? -.2 : .2;   /* só inclina (não gira) e nunca vira linha fina */
       ctx.save(); ctx.transform(1, 0, -lf * e.ux, dd, 0, 0); ctx.globalAlpha = slot === 2 ? A : A * (L ? .5 : .62); ctx.sil = 1; try { fn(0, 0); } catch (er) {} ctx.sil = 0; ctx.restore(); }   /* 2 camadas: base mais escura, ponta mais clara */
     ctx.restore(); };
-  one(0, c1); one(1, c2 && c2[2] > .4 ? c2 : null); one(2, sun);
+  one(0, c1); one(1, !lite && c2 && c2[2] > .4 ? c2 : null); one(2, sun);
 };
 window.glowSprite = () => { if (window.__glowC) return window.__glowC; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,185,90,.45)'); gr.addColorStop(.5, 'rgba(255,150,60,.18)'); gr.addColorStop(1, 'rgba(255,140,50,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return window.__glowC = c; };
 const Weather = (() => {
