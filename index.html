@@ -9,7 +9,7 @@ html,body{margin:0;height:100%;background:#0e2a38;overflow:hidden;touch-action:n
 #game{position:fixed;left:0;top:0;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges}
 #dark,#tint,#rainfx{position:fixed;left:0;top:0;pointer-events:none}
 #dark{display:none}
-#vig{--vgc:6 10 6;position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 80% 76% at 50% 52%,rgb(var(--vgc)/0) 36%,rgb(var(--vgc)/0.03) 46%,rgb(var(--vgc)/0.09) 56%,rgb(var(--vgc)/0.19) 66%,rgb(var(--vgc)/0.33) 76%,rgb(var(--vgc)/0.52) 86%,rgb(var(--vgc)/0.7) 94%,rgb(var(--vgc)/0.82) 100%);box-shadow:inset 0 0 90px 10px rgb(var(--vgc)/.28),inset 0 0 22px 2px rgb(var(--vgc)/.35)}body.title #vig{display:none}
+#vig{--vgc:6 10 6;position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 80% 76% at 50% 52%,rgb(var(--vgc)/0) 36%,rgb(var(--vgc)/0.03) 46%,rgb(var(--vgc)/0.09) 56%,rgb(var(--vgc)/0.19) 66%,rgb(var(--vgc)/0.33) 76%,rgb(var(--vgc)/0.52) 86%,rgb(var(--vgc)/0.7) 94%,rgb(var(--vgc)/0.82) 100%);box-shadow:inset 0 0 90px 10px rgb(var(--vgc)/.28),inset 0 0 22px 2px rgb(var(--vgc)/.35)}body.title #vig{display:none}#vig{display:none!important}#dark{display:none!important}
 #tint{width:100vw;height:100vh;display:none}
 #rainfx{display:none;--s:150px;left:0;width:calc(100vw + var(--s));height:calc(100vh + var(--s)*3);top:calc(var(--s)*-3);background-repeat:repeat;image-rendering:pixelated;will-change:transform;animation:rainfall 1.6s linear infinite}
 @keyframes rainfall{from{transform:translate(0,0)}to{transform:translate(calc(var(--s)*-1),calc(var(--s)*3))}}
@@ -579,7 +579,7 @@ class GL2D {
     if (w * h > 200000) { if (this.bigF !== this.frame) { this.bigF = this.frame; this.bigN = 0; } if (this.bigN >= (this.frame > 90 ? 2 : 4)) return null; this.bigN++; }   /* no máximo 2 páginas grandes por quadro para a placa de vídeo: 15 de uma vez travava ~1,3 s no celular; a figura aparece 1-2 quadros depois */
     if (!t) { this.flush(); const isImg = src instanceof HTMLImageElement || !!src.__file, pl = !isImg && this.tpool && this.tpool[w + 'x' + h], rt = pl && pl.length ? pl.pop() : null; t = { t: rt || gl.createTexture(), w, h, u: this.frame, v: src.__glv, img: isImg, aw: rt ? w : 0, ah: rt ? h : 0 }; this.texs.set(src, t); } else { this.flush(); t.w = w; t.h = h; t.v = src.__glv; }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); this.slots = [];
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    { const fl = src.__lin ? gl.LINEAR : gl.NEAREST; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, fl); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, fl); } gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.up++; this.upPx += w * h; if (w * h > 200000) { (window.__ev = window.__ev || []).push([performance.now(), 'textura ' + w + 'x' + h + (src.__file ? ' ' + src.__file : '')]); if (window.__ev.length > 40) window.__ev.shift(); } const _t0 = performance.now(); try { if (t.aw === w && t.ah === h) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src); else { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); t.aw = w; t.ah = h; } if (w * h > 200000 && window.__fin) { const f0 = performance.now(); gl.finish(); const fd = performance.now() - f0; if (fd > 60) (window.__ev = window.__ev || []).push([performance.now(), 'GPU levou ' + Math.round(fd) + ' ms para receber textura ' + w + 'x' + h]); } } catch (e) { return null; } { const dt = performance.now() - _t0; if (dt > 25) { (window.__ev = window.__ev || []).push([performance.now(), 'envio ' + w + 'x' + h + (src.__file ? ' ' + src.__file : '') + ' levou ' + Math.round(dt) + 'ms']); if (window.__ev.length > 40) window.__ev.shift(); } }   /* diagnóstico: mostra no aviso de travamento qual imagem demorou para ir à placa de vídeo */
     return t;
   }
@@ -6586,7 +6586,7 @@ const Weather = (() => {
     const lab = state === 'clear' ? '' : LABEL[state] + (shelteredNow ? ' · na sombra' : ''); if (wx.textContent !== lab) { wx.textContent = lab; wx.style.display = lab ? 'block' : 'none'; }
   }
   // Efeitos de tela cheia (noite, tinta de chuva/calor, gotas) ficam em camadas do navegador por cima do jogo: o GPU compõe de graça e o canvas do jogo não paga o preenchimento da tela inteira.
-  const darkEl = document.getElementById('dark');
+  const darkEl = document.getElementById('dark'); let darkOn = false, vigC = null, vigK = '';
   let dFr = 0, lightC = null, sized = '', tintKey = '', tintStyle = '', rainT = null, dropC = null; const drops = [];
   function newDrop(vw, vh, any) { const near = Math.random() < .45, v = near ? 370 : 300; return { x: Math.random() * (vw + vh * .4), y: any ? Math.random() * vh : -10 - Math.random() * 60, vx: -v * .34, vy: v, k: (Math.random() * 3) | 0 }; }
   function lightSprite() {
@@ -6607,16 +6607,18 @@ const Weather = (() => {
     return c;
   }
   function overlays(vw, vh) {
-    sizeOverlays(vw, vh); { const vg = document.getElementById('vig'); if (vg) { const nn = night(), o = (.85 + .15 * nn).toFixed(2); if (vg._o !== o) { vg._o = o; vg.style.opacity = o; const c = [Math.round(6 - 3 * nn), Math.round(10 - 3 * nn), Math.round(6 + 16 * nn)].join(' '); vg.style.setProperty('--vgc', c); } } }
+    sizeOverlays(vw, vh); { const nn = night(), o = (.85 + .15 * nn).toFixed(2), cr = Math.round(6 - 3 * nn), cg = Math.round(10 - 3 * nn), cb = Math.round(6 + 16 * nn), kk = o + cr + ',' + cg + ',' + cb;
+      if (kk !== vigK) { vigK = kk; if (!vigC) { vigC = document.createElement('canvas'); vigC.width = vigC.height = 100; vigC.__lin = 1; } const g = vigC.getContext('2d'); g.clearRect(0, 0, 100, 100); g.save(); g.translate(50, 52); g.scale(80, 76); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1), cc = a => `rgba(${cr},${cg},${cb},${a})`;
+        gr.addColorStop(0, cc(0)); gr.addColorStop(.36, cc(0)); gr.addColorStop(.46, cc(.03)); gr.addColorStop(.56, cc(.09)); gr.addColorStop(.66, cc(.19)); gr.addColorStop(.76, cc(.33)); gr.addColorStop(.86, cc(.52)); gr.addColorStop(.94, cc(.7)); gr.addColorStop(1, cc(.92)); g.fillStyle = gr; g.fillRect(-2, -2, 4, 4); g.restore(); vigC.__glv = (vigC.__glv | 0) + 1; vigC.__o = +o; } }   /* vinheta desenhada no canvas do jogo, não numa camada do navegador */
     // noite: escuridão em 1/4 de resolução num canvas pequeno, esticado pelo navegador
     const n = night(), gk = Math.max(golden(), dusk(), dawnK());
-    if (n < .02 && gk < .02) { if (darkEl.style.display !== 'none') darkEl.style.display = 'none'; }
+    if (n < .02 && gk < .02) { darkOn = false; }
     else {
-      const Q = 4, dw = Math.ceil(vw / Q), dh = Math.ceil(vh / Q); if (darkEl.style.display !== 'block') darkEl.style.display = 'block';
+      const Q = 4, dw = Math.ceil(vw / Q), dh = Math.ceil(vh / Q); darkOn = true;   /* a escuridão agora é desenhada dentro do canvas do jogo (1 camada de tela cheia a menos no navegador) */
       const resz = darkEl.width !== dw || darkEl.height !== dh; if (resz) { darkEl.width = dw; darkEl.height = dh; darkG = null; }
       if (!darkG) darkG = darkEl.getContext('2d');
       if (!resz && (dFr++ & (window.LOWFX ? 3 : 1))) { /* camada escura atualiza a 30 Hz; ao redimensionar (zoom) redesenha na hora, sem piscar */ } else {
-      const g = darkG, L = lightSprite(), camX = cam.x, camY = cam.y; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, dw, dh); g.fillStyle = `rgba(2,5,22,${1 * n})`; g.fillRect(0, 0, dw, dh);
+      darkEl.__glv = (darkEl.__glv | 0) + 1; darkEl.__lin = 1; const g = darkG, L = lightSprite(), camX = cam.x, camY = cam.y; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, dw, dh); g.fillStyle = `rgba(2,5,22,${1 * n})`; g.fillRect(0, 0, dw, dh);
       if (n > .02) { const vg = g.createRadialGradient(dw / 2, dh * .55, Math.min(dw, dh) * .22, dw / 2, dh * .55, Math.max(dw, dh) * .72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(2,5,26,${(.4 * n).toFixed(3)})`); g.fillStyle = vg; g.fillRect(0, 0, dw, dh); }   /* vinheta: bordas mais escuras */
       g.globalCompositeOperation = 'destination-out'; g.imageSmoothingEnabled = true;
       const light = (x, y, r, a) => { g.globalAlpha = a; g.drawImage(L, (x - r) / Q, (y - r) / Q, r * 2 / Q, r * 2 / Q); };
@@ -6657,6 +6659,8 @@ const Weather = (() => {
     const tk = rain > .02 ? 'r' + Math.round(rain * 30) : heat > .02 ? 'h' + Math.round(heat * 30) : '';
     if (tk !== tintKey) { tintKey = tk; tintStyle = !tk ? '' : rain > .02 ? `rgba(18,36,70,${(.3 * rain).toFixed(3)})` : `rgba(255,150,40,${(.13 * heat).toFixed(3)})`; }
     if (tintStyle) { ctx.fillStyle = tintStyle; ctx.fillRect(0, 0, vw, vh); }
+    if (vigC && !Title.active) { ctx.globalAlpha = vigC.__o; ctx.imageSmoothingEnabled = true; ctx.drawImage(vigC, 0, 0, 100, 100, 0, 0, vw, vh); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; }
+    if (darkOn && darkEl.width > 1) { ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(darkEl, 0, 0, darkEl.width, darkEl.height, 0, 0, vw, vh); ctx.imageSmoothingEnabled = false; }
     /* névoa de manhã e depois da chuva + feixes de sol entre as árvores de dia (leves, só para dar atmosfera) */
     if (!window.LOWFX && LOC !== 'deserto' && !(window.EDITOR && window.EDITOR.on)) { try {
       const nw = performance.now() / 1000, dm = Math.min(.1, nw - (window.__wxT || nw)); window.__wxT = nw; wetK = Math.max(rain, wetK - dm / 90);
