@@ -7412,6 +7412,7 @@ const Title = (() => {
     const A = Entities._animals().filter(a => !a.dead), kind = KINDS_SEQ[shotN++ % KINDS_SEQ.length];
     let L = kind === 'water' ? A.filter(a => nearWater(a) && World.walkable(a.x, a.y)) : A.filter(a => a.kind === kind);
     if (!L.length) L = A; if (!L.length) return null;
+    if (!window.__pk1 && home) { window.__pk1 = 1; let b = null, bd = 1e12; for (const a of A) { if (!World.walkable(a.x, a.y)) continue; const d = Math.hypot(a.x - home.x, a.y - home.y); if (d < bd) { bd = d; b = a; } } if (b) return b; }   /* 1º plano: o bicho mais perto do seu personagem, onde o chão e o mar já estão carregados */
     L = L.filter(a => a !== tgt); return L[Math.floor(Math.random() * L.length)] || A[0];
   }
   function place(a) { // câmera no bicho; o "jogador fantasma" fica fora da tela (abaixo), só para o mundo carregar em volta
