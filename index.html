@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121c';
+const ASSET_V = '2026121d';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const Assets = {
   meta: null, tiles: {}, tilesets: null, pg: [], grp: {}, sg: {}, now: 0, TTL: 3600000,
@@ -3435,6 +3435,7 @@ const Entities = (() => {
     if (a.mode !== 'hide' && a.mode !== 'flap' && a.mode !== 'fly' && a.mode !== 'land') {
       let th = !P.swim && noticed(a, dp, a.calmT > World.clock ? 70 : P.sneak ? 80 : 140) ? P : null;
       if (!th) for (let _i31 = 0, o; _i31 < animals.length && (o = animals[_i31], true); _i31++) if (!o.dead && !o.sleeping && !o.hid && (o.kind === 'wolf' || o.kind === 'boar' || o.kind === 'bear') && Math.abs(o.x - a.x) < 140 && Math.hypot(o.x - a.x, o.y - a.y) < 140) { th = o; break; }
+      if (!th) th = rexThreat(a);
       if (th) { const d = Math.hypot(a.x - th.x, a.y - th.y) || 1; a.fx = (a.x - th.x) / d; a.fy = (a.y - th.y) / d; a.dir = dirOf(a.fx, a.fy); set('flap'); }
     }
     switch (a.mode) {
@@ -3747,6 +3748,7 @@ const Entities = (() => {
       ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(1, .62); ctx.rotate(p.r); if (p.f) ctx.scale(-1, 1); ctx.globalAlpha = al; ctx.drawImage(im, -32 * sc, -32 * sc, 64 * sc, 64 * sc); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
+  window.rexThreat = a => { const R = window.__rexF; return R && !R.dead && Math.hypot(R.x - a.x, R.y - a.y) < 750 ? R : null; };   /* T-Rex furioso: tudo em 750 px foge dele */
   function trexAudio(a, P) {   /* sons do T-Rex: passos nos quadros do pé no chão (volume cai com a distância), berro, mordida e música de ação quando ele te vê */
     const m = a.mode, dp = Math.hypot(P.x - a.x, P.y - a.y);
     if (m !== a.__pm) { if (m === 'roar' || m === 'hurt') Sfx.fxd('trexberro', 1.4, a.x, a.y, .95 + Math.random() * .1, 2000); a.__pm = m; a.__bt = 0; }
@@ -3757,7 +3759,7 @@ const Entities = (() => {
     Sfx.trexMusic(!!(a.__hT > World.clock && dp < 1000 && !P.dead));
   }
   function updateJaguar(a, dt, K, P) {
-    if (a.kind === 'trex') trexAudio(a, P);
+    if (a.kind === 'trex') { trexAudio(a, P); if (a.fury > World.clock) { K = a.__KF || (a.__KF = Object.assign({}, K, { walk: K.walk * 1.3, run: K.run * 1.3 })); a.t += dt * .3; window.__rexF = a; } else if (window.__rexF === a) window.__rexF = null; }   /* fúria: mais rápido; passa sozinha, e leva dano de novo = continua */
     a.far = false; Assets.touch(K.sprite, Math.abs(a.x - P.x) < 600 && Math.abs(a.y - P.y) < 600);
     a.mt = (a.mt || 0) + dt; a.t += dt; if (a.cd > 0) a.cd -= dt; a.moving = a.running = false; a.sleeping = false;
     if (!World.walkable(a.x, a.y)) { if (!placeNear(a, a.x, a.y)) { a.x = a.hx; a.y = a.hy; } }
@@ -3771,10 +3773,12 @@ const Entities = (() => {
     if (a.hp0 === undefined) a.hp0 = a.hp;
     if (a.hp < a.hp0) {
       a.hp0 = a.hp; a.rage = 12; a.tgt = P; a.hitAt = World.clock; a.agro = World.clock + 14;
+      if (a.kind === 'trex') { if (a.fury > World.clock) a.fury = Math.max(a.fury, World.clock + 12); else if (Math.random() < .3) { a.fury = World.clock + 16; a.furyRoar = 1; } }
       if (false) { set('flee'); a.fleeT = 7; }
       else if (a.mode === 'rest' || a.mode === 'lie' || a.mode === 'wake' || a.mode === 'wander' || a.mode === 'idle' || a.mode === 'stalk' || a.mode === 'roar' || a.mode === 'eat' || a.mode === 'drink' || a.mode === 'drinkgo' || a.mode === 'sit' || a.mode === 'lick') set('hurt');
     }
     a.hp0 = Math.min(a.hp0, a.hp);
+    if (a.furyRoar) { a.furyRoar = 0; if (a.mode !== 'pounce' && a.mode !== 'attack') set('roar'); }   /* fica furioso: para e ruge, depois corre mais rápido */
     switch (a.mode) {
       case 'lie':   /* deita para dormir */
         if (sees(a.rage > 0 ? 260 : 190)) { a.tgt = P; set(a.agro > World.clock ? 'chase' : 'roar'); break; }
@@ -4081,8 +4085,8 @@ const Entities = (() => {
     const danger = (x, y, r, rp) => { if (!P.swim && noticed(a, Math.hypot(P.x - x, P.y - y), rp)) return true; for (let _i40 = 0, o; _i40 < animals.length && (o = animals[_i40], true); _i40++) if (!o.dead && !o.sleeping && !o.far && (o.kind === 'wolf' || o.kind === 'boar' || o.kind === 'bear') && Math.hypot(o.x - x, o.y - y) < r) return true; return false; };
     const fly = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1; a.x += dx / d * sp * dt; a.y += dy / d * sp * dt; a.dir = dirOf(dx, dy); return d; };
     const valid = c => c && (c.left === undefined || c.left > 0) && c.age < CORPSE_TIME - FADE && c.kind !== 'urubu' && c.kind !== 'fish' && c.kind !== 'shark' && corpses.indexOf(c) >= 0;   /* urubu come qualquer carcaça, com ou sem carne */
-    const scare = () => { a.fx = Math.cos(a.hd = Math.atan2(a.y - P.y, a.x - P.x) + (Math.random() - .5)); a.fy = Math.sin(a.hd); a.noLand = now + 25; a.cc = null; };
-    if (!air && a.mode !== 'takeoff' && a.mode !== 'flee' && (a.hp < K.hp - .5 || danger(a.x, a.y, 130, P.sneak ? 70 : 125))) { scare(); a.dir = dirOf(a.fx, a.fy); set('takeoff'); }
+    const scare = () => { const S0 = rexThreat(a) || P; a.fx = Math.cos(a.hd = Math.atan2(a.y - S0.y, a.x - S0.x) + (Math.random() - .5)); a.fy = Math.sin(a.hd); a.noLand = now + 25; a.cc = null; };
+    if (!air && a.mode !== 'takeoff' && a.mode !== 'flee' && (a.hp < K.hp - .5 || danger(a.x, a.y, 130, P.sneak ? 70 : 125) || rexThreat(a))) { scare(); a.dir = dirOf(a.fx, a.fy); set('takeoff'); }
     switch (a.mode) {
       case 'soar': {
         a.alt = Math.min(46, a.alt + 30 * dt);
@@ -4166,8 +4170,8 @@ const Entities = (() => {
     const danger = (rp, r) => { if (!P.swim && noticed(a, Math.hypot(P.x - a.x, P.y - a.y), rp)) return true; for (let _i42 = 0, o; _i42 < animals.length && (o = animals[_i42], true); _i42++) if (!o.dead && !o.sleeping && !o.far && (o.kind === 'wolf' || o.kind === 'boar' || o.kind === 'bear' || o.kind === 'fox') && Math.hypot(o.x - a.x, o.y - a.y) < r) return true; return false; };
     const fly = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1; a.x += dx / d * sp * dt; a.y += dy / d * sp * dt; a.dir = dirOf(dx, dy); return d; };
     const walkTo = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, nx = a.x + dx / d * sp * dt, ny = a.y + dy / d * sp * dt; a.dir = dirOf(dx, dy); if (isBeach(nx, ny) || (World.okL(nx, ny, 1, 1) && !World.inWater(nx, ny))) { a.x = nx; a.y = ny; a.moving = true; } return d; };
-    const scare = () => { const an = Math.atan2(a.y - P.y, a.x - P.x) + (Math.random() - .5) * .8; a.fx = Math.cos(an); a.fy = Math.sin(an); a.noLand = now + 25; a.dir = dirOf(a.fx, a.fy); };
-    if (!air && a.mode !== 'land' && a.mode !== 'dive' && a.mode !== 'soar' && a.mode !== 'takeoff' && a.mode !== 'run' && a.mode !== 'flee' && a.mode !== 'scream2' && (hurtNow || danger(P.sneak ? 80 : 150, 160))) {
+    const scare = () => { const S0 = rexThreat(a) || P, an = Math.atan2(a.y - S0.y, a.x - S0.x) + (Math.random() - .5) * .8; a.fx = Math.cos(an); a.fy = Math.sin(an); a.noLand = now + 25; a.dir = dirOf(a.fx, a.fy); };
+    if (!air && a.mode !== 'land' && a.mode !== 'dive' && a.mode !== 'soar' && a.mode !== 'takeoff' && a.mode !== 'run' && a.mode !== 'flee' && a.mode !== 'scream2' && (hurtNow || danger(P.sneak ? 80 : 150, 160) || rexThreat(a))) {
       scare(); if (onWater) set('takeoff', 1); else set('run', 1);
     }
     switch (a.mode) {
@@ -4302,6 +4306,7 @@ const Entities = (() => {
       if ((Math.abs(a.x - PR.x) > FAR || Math.abs(a.y - PR.y) > FAR) && !nearGuest(a, FAR)) { if (!a.far) sleepAnimal(a); farAnimal(a, dt, K); continue; }   // (distância real: o 'esconderijo' no mato só afeta o que o bicho percebe)
       if (a.far) wakeAnimal(a);
       Assets.touch(K.sprite, Math.abs(a.x - PR.x) < 600 && Math.abs(a.y - PR.y) < 600); // bicho acordado: carrega as animações básicas da espécie e, a <600 px, as raras também
+      { const R = rexThreat(a); if (R && !a.dead && !a.script && a.kind !== 'gull' && a.kind !== 'urubu' && a.kind !== 'woodpecker' && a.kind !== 'fish' && a.kind !== 'shark') { const dx = a.x - R.x, dy = a.y - R.y, d = Math.hypot(dx, dy) || 1; a.sleeping = false; a.nap = 0; a.dir = dirOf(dx, dy); a.running = true; a.moving = step(a, dx / d, dy / d, K.flee || K.run || K.walk * 2.4, dt) !== false; a.t += dt * (SPEED_K + .1); continue; } }   /* T-Rex furioso por perto: foge no sentido contrário */
       a.t += dt * (a.moving ? SPEED_K + .1 : 1);
       if (a.kind === 'boar') { if (a.hp < K.hp) a.hp = Math.min(K.hp, a.hp + dt * (a.rage > 0 || a.mode === 'atk' || a.mode === 'charge' ? .3 : 1.4)); updateBoar(a, dt, K, P); continue; }   // javali também se recupera (mais devagar em combate, rápido quando calmo)
       if (a.kind === 'woodpecker') { updateWoodpecker(a, dt, K, P); continue; }
