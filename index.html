@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121o';
+const ASSET_V = '2026121q';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -3763,13 +3763,16 @@ const Entities = (() => {
         a.dir = dirOf(P.x - a.x, P.y - a.y); if (a.mt >= 1) set('chase');
         break;
       case 'chase': {
-        if (!vis || dp > 1500) { set('idle'); a.wait = 3; a.hx = a.x; a.hy = a.y; break; }
-        a.running = true; if (dp < 54 && a.cd <= 0) { a.dir = dirOf(P.x - a.x, P.y - a.y); a.hitDone = false; set('attack'); break; }
-        if (dp > 46) go(P.x, P.y, K.run * .95); a.running = a.moving;
+        if (!vis || dp > 1500) { for (let k = 0; k < 60; k++) { const an = Math.random() * 6.283, r = 500 + Math.random() * 400, x = a.x + Math.cos(an) * r, y = a.y + Math.sin(an) * r; if (World.walkable(x, y) && !World.inWater(x, y) && !World.beach(x, y) && !World.waterNear(x, y, 60)) { a.tx = x; a.ty = y; break; } } if (a.tx === undefined) { a.tx = a.hx; a.ty = a.hy; } set('leave'); break; }
+        a.running = true; if (dp < 95 && a.cd <= 0) { a.dir = dirOf(P.x - a.x, P.y - a.y); a.hitDone = false; set('attack'); break; }
+        if (dp > 80) go(P.x, P.y, K.run * .95); a.running = a.moving;
         break; }
+      case 'leave':   /* você entrou na água/sumiu: ele perde o interesse e vai embora correndo pela floresta */
+        a.running = true; if (!go(a.tx, a.ty, K.run * .8)) a.running = false; if (Math.hypot(a.tx - a.x, a.ty - a.y) < 30 || a.mt > 10) { a.hx = a.x; a.hy = a.y; set('idle'); a.wait = 4; } else a.running = a.moving;
+        break;
       case 'attack':
         a.dir = dirOf(P.x - a.x, P.y - a.y);
-        if (a.mt > .36 && !a.hitDone) { a.hitDone = true; if (vis && dp < 68) { Player.hurt(14, true); bleed(P.x, P.y, false); } }
+        if (a.mt > .36 && !a.hitDone) { a.hitDone = true; if (vis && dp < 125) { Player.hurt(14, true); bleed(P.x, P.y, false); } }
         if (a.mt > .8) { a.cd = 1.2; set('chase'); }
         break;
       default: set('idle');
@@ -3967,7 +3970,7 @@ const Entities = (() => {
     ctx.globalAlpha = 1;
   }
   function jaguarPose(w) {
-    if (w.kind === 'trex') { const d = w.dir, m = w.mode, e = w.mt || 0; if (m === 'attack' || m === 'roar') return ['trex', m, Math.min(FR('trex', m, d) - 1, Math.floor(e * Assets.fps('trex', m)))]; const an = w.moving ? 'walk' : 'idle', sp = w.moving && w.running ? 2.1 : 1; return ['trex', an, Math.floor(w.t * Assets.fps('trex', an) * sp) % FR('trex', an, d)]; }   /* corrida = quadros da caminhada acelerados (os da corrida do Pixellab pulam de tamanho/pose) */
+    if (w.kind === 'trex') { const d = w.dir, m = w.mode, e = w.mt || 0; if (m === 'attack' || m === 'roar') return ['trex', m, Math.min(FR('trex', m, d) - 1, Math.floor(e * Assets.fps('trex', m)))]; const an = w.moving ? (w.running ? 'run' : 'walk') : 'idle'; return ['trex', an, Math.floor(w.t * Assets.fps('trex', an)) % FR('trex', an, d)]; }
     const S = w.kind === 'lion' ? 'lion' : 'jaguar', d = w.dir; let m = w.mode; const e = w.mt || 0;
     const one = an => [S, an, Math.min(FR(S, an, d) - 1, Math.floor(e * Assets.fps(S, an)))];
     if (m === 'pounce' || m === 'attack' || m === 'roar' || m === 'hurt') return one(m);
