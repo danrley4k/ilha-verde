@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121zq';
+const ASSET_V = '2026121zr';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -1988,6 +1988,7 @@ function skinOk() {   /* a imagem do personagem novo carregou? se não (arquivo 
 }
 function skinSet(set, anim) {   /* devolve [conjunto, animação, escala] */
   const suf = SKMAP[set]; if (suf === undefined || !skinOk()) return [set, anim, 1];
+  if (suf === '_pa') { const bg = Assets.grp && Assets.grp.dig; if (bg && !(bg.st === 2 && bg.pages.every(p => p.img))) { if (!bg.st) Assets.urgent(bg); return skinSet('player', anim); } }
   if (suf === '_bow' || suf === '_carrot' || suf === '_wx' || suf === '_torch' || suf === '_torchoff' || suf === '_siu' || suf === '_siu5') { const bg = Assets.grp && Assets.grp[suf.slice(1)]; if (bg && !(bg.st === 2 && bg.pages.every(p => p.img))) { if (!bg.st) Assets.urgent(bg); return skinSet('player', anim); } }   /* arco: atlas carrega só quando equipa; enquanto isso usa o personagem normal */
   const K = window.SKIN, S = window.SKS; let s = K + suf; if (!Assets.has(s)) s = K;
   if (Assets.hasAnim(s, anim)) return [s, anim, S];
@@ -2283,6 +2284,7 @@ const Entities = (() => {
     bow:     { set: 'player_bow',   atk: 'shoot',  dur: .9,  dmg: 4,  reach: 44 },
     rod:     { set: 'player',       atk: 'punch',  dur: .4,  dmg: 4,  reach: 44 },
     carrot:  { set: 'player_carrot', atk: 'punch', dur: .4,  dmg: 0,  reach: 0 },
+    shovel:  { set: 'player_pa',  atk: 'punch',  dur: .4,  dmg: 3,  reach: 44 },
     torch:   { set: 'player_torch',  atk: 'punch',  dur: .4,  dmg: 4,  reach: 44 },
     torchoff:{ set: 'player_torchoff', atk: 'punch', dur: .4, dmg: 2, reach: 44 }
   };
@@ -5893,7 +5895,7 @@ const Bag = (() => {
   let sig = '';
   /* EQUIPAMENTOS: arma, secundária (ferramentas) e armadura (capacete, peito, calça, botas, luvas — itens de armadura ainda vão existir).
      Arraste da mochila para o lugar para equipar; arraste de volta para a mochila para guardar. Comida, mato etc. não entram nesses lugares. */
-  const TOOLK = { axe: 1, pickaxe: 1, spear: 1, machete: 1, bow: 1, carrot: 1, rod: 1 };
+  const TOOLK = { axe: 1, pickaxe: 1, spear: 1, machete: 1, bow: 1, carrot: 1, rod: 1, shovel: 1 };
   const SLOTS = [['eq', 'Arma', '🗡'], ['eq2', 'Secundária', '⚔'], ['head', 'Capacete', '⛑'], ['chest', 'Armadura', '🦺'], ['legs', 'Calça', '👖'], ['feet', 'Botas', '🥾'], ['hands', 'Luvas', '🧤']];
   const armOf = s => (inv.arm || {})[s] || null, slotItem = s => s === 'eq' || s === 'eq2' ? (inv[s] && inv[inv[s]] ? inv[s] : null) : armOf(s);
   function canGo(s, k) { if (s === 'eq' || s === 'eq2') return TOOLK[k] ? '' : 'Só armas e ferramentas aqui'; const A = typeof ARMOR !== 'undefined' && ARMOR[k]; return A && A.slot === s ? '' : 'Só ' + SLOTS.find(x => x[0] === s)[1].toLowerCase() + ' aqui'; }
@@ -8229,7 +8231,7 @@ const Title = (() => {
     const DKEY = 'uc_dig_done'; const done = () => { try { return localStorage.getItem(DKEY) === '1'; } catch (e) { return false; } }, can = () => T < 0 && !P.act && !P.swim && !P.wade && !P.raft && P.dying === undefined && !P.dead && !P.carry && !(typeof Title !== 'undefined' && Title.active) && !(typeof Death !== 'undefined' && Death.active) && World.walkable(P.x + 1, P.y + 5) && !World.inWater(P.x + 1, P.y + 5);
     const canMk = () => can() && Math.hypot(P.x - MK.x, P.y - MK.y) < 60;
     return { tick, ground, over, start, can, done, mark, ug: () => !!(ug && ug.on), ugUse, ugDo, use: () => { if (done() || ug || T >= 0) return null; if (!Entities.inv.shovel) return can() && Math.hypot(P.x - SH.x, P.y - SH.y) < 60 ? { o: { kind: 'getshovel' }, label: '🪏 Pegar pá' } : null; if (H && base && Math.hypot(P.x - base.x, P.y - base.y) > 70) { H = null; hits = 0; }
- return can() ? { o: { kind: 'digscene' }, label: '⛏ Cavar' } : null; }, getShovel: () => { Entities.inv.shovel = true; say('🪏 Você pegou a pá!'); }, hole: () => !!H && !ug, markOn: () => !ug && T < 0 && !done(), on: false, get T() { return T; }, get dur() { return X.underEnd; }, aud: () => window.__aud, setT: v => { T = v; } };
+ return can() ? { o: { kind: 'digscene' }, label: '⛏ Cavar' } : null; }, getShovel: () => { try { const g = Assets.grp.dig; if (g) Assets.urgent(g); } catch (e) {} Entities.inv.shovel = true; say('🪏 Você pegou a pá!'); }, hole: () => !!H && !ug, markOn: () => !ug && T < 0 && !done(), on: false, get T() { return T; }, get dur() { return X.underEnd; }, aud: () => window.__aud, setT: v => { T = v; } };
   })();
 
   requestAnimationFrame(frame);
