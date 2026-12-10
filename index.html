@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121zh';
+const ASSET_V = '2026121zk';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -715,7 +715,7 @@ const Assets = {
     let L = ['wolf', 'deer', 'rabbit', 'fawn', 'boar', 'fox', 'woodpecker', 'urubu', 'caranguejo', 'gull', 'bear', 'gator', 'jaguar'].filter(n => !(typeof LOCS !== 'undefined' && LOCS[LOC] && (LOCS[LOC].clean || (LOCS[LOC].safe && /^(boar|fox|bear)/.test(n))))).flatMap(n => [this.grp[n], this.grp[n + '_x']]).filter(g => g && !g.eager);   /* animações extras (_x) também aqui, na barra: antes carregavam todas juntas no 1º segundo de jogo (travada de ~1 s). Mapas seguros (Acampamento, Alvorada): sem javali, raposa e urso, então nem carrega */
     if (typeof LOCS !== 'undefined' && LOCS[LOC] && LOCS[LOC].clean && this.grp.vila && !this.grp.vila.st) L.push(this.grp.vila);
     { const DEF = /_x$|^(gator|jaguar|trex|caranguejo|urubu|woodpecker|gull)$/; window.__animDefer = L.filter(g => DEF.test(g.name)); L = L.filter(g => !DEF.test(g.name)); }   /* animações extras e bichos raros carregam aos poucos DEPOIS que o jogo começa (antes: 5 a 17 s de barra); se um deles aparecer antes, o carregamento sob demanda cuida */
-    for (const n of ['bow', 'carrot', 'wx', 'torch', 'torchoff', 'tfogo', 'siu5']) { const g = this.grp[n]; if (g && !g.eager) { g.keep = 1; g.eq = 1; if (!L.includes(g)) L.push(g); } }   /* equipamentos, tocha e comemoração carregam na tela de carregamento, não no meio do jogo */   /* casas e aldeões só carregam na Alvorada */
+    for (const n of ['bow', 'carrot', 'wx', 'torch', 'torchoff', 'tfogo', 'siu5', 'dig']) { const g = this.grp[n]; if (g && !g.eager) { g.keep = 1; g.eq = 1; if (!L.includes(g)) L.push(g); } }   /* equipamentos, tocha e comemoração carregam na tela de carregamento, não no meio do jogo */   /* casas e aldeões só carregam na Alvorada */
     const pc = document.getElementById('tlpc'), pause = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < L.length; i++) {
       const g = L[i]; Prog.set(.55 + .2 * i / L.length, 'Carregando ' + (g.eq ? 'equipamentos e animações' : g.name === 'vila' ? 'casas e aldeões' : 'animais: ' + (this.ANAME[g.name.replace(/_x$/, '')] || g.name) + (/_x$/.test(g.name) ? ' (extras)' : '')) + '… ' + (i + 1) + '/' + L.length);
@@ -1979,7 +1979,7 @@ const Death = (() => {
 /* personagem do jogador: 'hm' (homem) ou 'hf' (mulher), escolhido na tela de personagem ao começar um jogo novo; cada animação cai para a antiga se ainda não existir na arte nova */
 window.SKIN = (() => { try { const c = JSON.parse(localStorage.getItem('iv_char') || 'null'); return c && c.sexo === 'f' ? 'hf' : 'hm'; } catch (e) { return 'hm'; } })();
 window.SKS = 1;   /* a arte já vem aumentada 1,2x na própria imagem (mesma grade em todos os quadros): desenhar aumentando na hora fazia os pixels 'dançarem' a cada quadro */ //   /* escala do personagem novo (arte de ~51 px de altura -> ~61 px, a altura do antigo e proporcional aos bichos) */
-const SKMAP = { player: '', player_c: '_c', player_axe: '_axe', player_axe_c: '_axe_c', player_mach: '_mach', player_mach_c: '_mach_c', player_pick: '_pick', player_pick_c: '_pick_c', player_bow: '_bow', player_carrot: '_carrot', player_torch: '_torch', player_torchoff: '_torchoff', player_siu: '_siu', player_siu5: '_siu5', player_wx: '_wx', player_spear: '', player_spear_c: '_c', player_log: '', player_leaves: '', player_palm: '' },
+const SKMAP = { player: '', player_c: '_c', player_axe: '_axe', player_axe_c: '_axe_c', player_mach: '_mach', player_mach_c: '_mach_c', player_pick: '_pick', player_pick_c: '_pick_c', player_bow: '_bow', player_carrot: '_carrot', player_torch: '_torch', player_torchoff: '_torchoff', player_siu: '_siu', player_siu5: '_siu5', player_pa: '_pa', player_cut: '_cut', player_conf: '_conf', player_wx: '_wx', player_spear: '', player_spear_c: '_c', player_log: '', player_leaves: '', player_palm: '' },
   SKALT = { fight: 'idle', swim: 'walk', drinkc: 'drink', craft: 'workbench', workbench: 'idle', bandage: 'eat' }, SKACT = { throw: ['_mach', 'slash'], mine: ['_axe', 'chop'], thrust: ['', 'punch'], slash: ['', 'punch'] };   /* o personagem antigo saiu do jogo: tudo usa a arte nova; o que ainda não tem animação própria usa a mais parecida */
 function skinOk() {   /* a imagem do personagem novo carregou? se não (arquivo faltando no site), usa o antigo em vez de ficar invisível */
   const g = Assets.grp && Assets.grp[window.SKIN]; if (g && g.st === 2 && g.pages.every(p => p.img)) return true;
@@ -2184,6 +2184,7 @@ const Player = (() => {
     for (const b of WFX.bub) { if (b.t < 0) continue; const k = b.t, x = Math.round((b.x - camX) / 2) * 2, y = Math.round((b.y - camY - k * 10) / 2) * 2; ctx.strokeStyle = 'rgba(210,246,255,' + (1 - k) * .9 + ')'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, 3, 3); ctx.fillStyle = 'rgba(255,255,255,' + (1 - k) + ')'; ctx.fillRect(x + 1, y + 1, 1, 1); }
   }
   function draw(ctx, camX, camY) {
+    if (window.DIG_HIDE) return;
     const nw = performance.now(), dtf = Math.min(.05, (nw - (WFX.last || nw)) / 1000); WFX.last = nw; wfxUpdate(dtf); const cx0 = camX + p.x - Math.round(p.x), cy0 = camY + p.y - Math.round(p.y);
     ctx.save(); wfxRings(ctx, cx0, cy0); ctx.restore(); drawBody0(ctx, camX, camY); ctx.save(); wfxOver(ctx, cx0, cy0); ctx.restore();
   }
@@ -5753,6 +5754,7 @@ const Entities = (() => {
   }
   // barras de vida (verde/amarela/vermelha) quando o bicho está machucado ou perto de você; no lobo, também sede (azul) e fome (laranja)
   function drawBars(ctx, w, K, camX, camY) {
+    if (window.Dig && window.Dig.on) return;
     const dP = Math.hypot(Player.p.x - w.x, Player.p.y - w.y), hurt = w.hp < K.hp - .5;
     if (w.kind === 'gator' && (w.mode === 'hide' || w.mode === 'sink' || World.inWater(w.x, w.y) && !w.emerged || !(w.hp < K.hp - .5))) return;   /* jacaré escondido (ou inteiro) não mostra barra: ela entregaria a emboscada */
     if (!hurt && (dP > 300 || w.kind === 'bear' || isJag(w.kind) || w.kind === 'urubu' || w.kind === 'gull' || w.kind === 'crab')) return;   // urso: barra só quando ferido (sem cara de chefão)
@@ -5836,6 +5838,7 @@ const __ay = w.y - camY - (w.alt || 0) + (an2 === 'run' && !(w.alt > 3) && GDY[w
       ctx.fillStyle = 'rgba(220,40,30,' + pulse + ')'; ctx.fillRect(0, -W, L, W * 2);
       ctx.strokeStyle = 'rgba(255,90,70,' + Math.min(.9, pulse + .3) + ')'; ctx.lineWidth = 2; ctx.strokeRect(0, -W, L, W * 2); ctx.setTransform(window.RS || 1, 0, 0, window.RS || 1, 0, 0); ctx.lineWidth = 1; });
     if (PRINTS.length) addF(-1e9 + 1, () => drawPrints(ctx, camX, camY, vw, vh));
+    if (window.Dig && Dig.on) addF(-1e9 + 2, () => Dig.ground(ctx, camX, camY));
     if (!window.NET_GUEST) for (let _i66 = 0, w; _i66 < animals.length && (w = animals[_i66], true); _i66++) { const mm = m; if (w.x > camX - mm && w.x < camX + vw + mm && w.y > camY - 30 - (mm - m) && w.y < camY + vh + mm) if (!(w.inDen > 0) && !(window.NOL && window.NOL.animals)) add(w.y + (w.alt > 8 ? 400 : 0), 3, w); }
     if (window.NET_GUEST && window.Net) for (const r of window.Net.remoteAnimals().values()) if (r.x > camX - m && r.x < camX + vw + m && r.y > camY - 30 && r.y < camY + vh + m) add(r.y + (r.alt > 8 ? 400 : 0), 4, r);   /* bichos do dono do mundo */
     if (!(typeof Title !== "undefined" && Title.active)) add(player.p.y, 4, player);
@@ -7193,7 +7196,7 @@ const Sfx = (() => {
   // Fica só o ambiente (chuva, vento, água, fogueira) e passos/nado, que soam naturais com ruído.
   const VOICES = false, MUSIC = false;
   /* sons em arquivo (assets/snd/*.mp3): carregam no primeiro toque; se faltar algum, o jogo segue com o som feito por código */
-  const SND = ['ondas', 'grilos', 'coruja', 'fogueira', 'tocha', 'acende', 'pederneira', 'passos', 'machado', 'picareta', 'coletar', 'ferimento', 'siuuu', 'torcida', 'trexpasso', 'trexberro', 'trexmordida'], BUF = {}, LP = {};
+  const SND = ['ondas', 'grilos', 'coruja', 'fogueira', 'tocha', 'acende', 'pederneira', 'passos', 'machado', 'picareta', 'coletar', 'ferimento', 'siuuu', 'torcida', 'trexpasso', 'trexberro', 'trexmordida', 'cavarpa', 'quedagrito', 'quedabaque', 'pedrascaindo', 'chaorachando'], BUF = {}, LP = {};
   async function loadSnd() { for (const n of SND) { if (BUF[n] !== undefined) continue; BUF[n] = null; try { const r = await fetch('assets/snd/' + n + '.mp3'); if (r.ok && ctx) BUF[n] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { BUF[n] = null; } } }
   function fx(n, vol, x, y, rate, far) { if (!ctx || !sndOn || !BUF[n]) return; const o = out(x, y, vol, far); if (!o) return; const s = ctx.createBufferSource(); s.buffer = BUF[n]; if (rate) s.playbackRate.value = rate; s.connect(o); s.start(); }
   function lp(n) { if (LP[n]) return LP[n]; if (!BUF[n] || !ctx) return null; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = BUF[n]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(ambG); s.start(0, Math.random() * BUF[n].duration * .9); return LP[n] = { g, src: s }; }
@@ -7847,17 +7850,17 @@ const Title = (() => {
     if (window.TRAVEL_LOCK) { last = now; requestAnimationFrame(frame); return; }   /* saiu do local (mapa de viagem / carregando): o mapa atual fica desligado, sem atualizar nem desenhar */
     const dtRaw = (now - last) / 1000; last = now; const dt = Math.min(dtRaw, .05); Assets.tick(now);
     slD = 0; slW = ''; const a0 = pn(); const TT = Title.active; if (TT) Title.update(dt);
-    if (!Death.active && !window.TRAVEL_LOCK) { sf('mundo', () => World.tick(dt, Player.p.x, Player.p.y)); if (window.__fishTick) sf('pesca', () => window.__fishTick(dt)); if (!TT && !(window.EDITOR && window.EDITOR.on)) { sf('ataque', () => { if (window.__atkHeld && window.__atkHeld()) Entities.mainPress(); else if (window.__ctxHeld && window.__ctxHeld()) Entities.ctxHold(); }); sf('jogador', () => Player.update(dt, Entities.auto(dt, Input.axis()))); } sf('bichos', () => Entities.update(dt)); sf('mar', () => Sea.update(dt)); sf('clima', () => Weather.update(dt, vw, vh)); sf('som', () => Sfx.update(dt)); sf('rede', () => Net.update(dt)); if (!TT) sf('save', () => Save.update(dt)); } const a1 = pn();
-    { const sT = (!TT && Player.p.act && Player.p.act.anim === 'siu') ? 1.4 : 1; let f = window.__siuF || 1; if (f !== sT) { f += (sT - f) * Math.min(1, dt * (sT > f ? 2.6 : 3)); if (Math.abs(sT - f) < .004) f = sT; window.__siuF = f; const q = Math.round(f * 100) / 100; if (q !== (window.__siuK || 1)) { window.__siuK = q; resize(); } } }   /* comemoração: câmera aproxima suave e depois volta ao normal */
-    { const PP = Player.p, tz = (!TT && (PP.dying !== undefined || PP.dead || PP.getup !== undefined)) ? .85 : (!TT && World.onPlat(PP.x, PP.y)) ? 1.35 : 1;   /* morrendo/levantando: zoom pequeno no personagem */ if (VZc !== tz) { VZc += (tz - VZc) * Math.min(1, dt * 2.5); if (Math.abs(tz - VZc) < .01) VZc = tz; if (Math.abs(VZc - (window.VZ || 1)) >= .02 || VZc === tz) { window.VZ = VZc; resize(); } } }   // vista: sobe no planalto → a tela abre
-    const ED = window.EDITOR, cx0 = ED && ED.on ? ED.cx : TT ? Title.cam.x - (vw > vh ? vw * .24 : 0) : Player.p.x, cy0 = ED && ED.on ? ED.cy : TT ? Title.cam.y + (vw > vh ? 0 : vh * .1) : Player.p.y;   // na tela inicial o bicho fica fora do menu
-    const camX = Math.round(cx0) - (vw >> 1), camY = Math.round(cy0) - (vh >> 1);   /* câmera sempre centrada no personagem, também nas beiradas do mapa (fora do mapa aparece o mar) */
+    if (!Death.active && !window.TRAVEL_LOCK) { sf('mundo', () => World.tick(dt, Player.p.x, Player.p.y)); if (window.__fishTick) sf('pesca', () => window.__fishTick(dt)); if (!TT && !(window.EDITOR && window.EDITOR.on)) { sf('ataque', () => { if (window.DIG_LOCK) return; if (window.__atkHeld && window.__atkHeld()) Entities.mainPress(); else if (window.__ctxHeld && window.__ctxHeld()) Entities.ctxHold(); }); sf('jogador', () => { Player.update(dt, window.DIG_LOCK ? { x: 0, y: 0, sprint: false } : Entities.auto(dt, Input.axis())); if (window.Dig) Dig.tick(dt); }); } sf('bichos', () => Entities.update(dt)); sf('mar', () => Sea.update(dt)); sf('clima', () => Weather.update(dt, vw, vh)); sf('som', () => Sfx.update(dt)); sf('rede', () => Net.update(dt)); if (!TT) sf('save', () => Save.update(dt)); } const a1 = pn();
+    { const sT = window.DIG_K || ((!TT && Player.p.act && Player.p.act.anim === 'siu') ? 1.4 : 1); let f = window.__siuF || 1; if (f !== sT) { f += (sT - f) * Math.min(1, dt * (window.DIG_ZF || (sT > f ? 2.6 : 3))); if (Math.abs(sT - f) < .004) f = sT; window.__siuF = f; const q = Math.round(f * 100) / 100; if (q !== (window.__siuK || 1)) { window.__siuK = q; resize(); } } }   /* comemoração: câmera aproxima suave e depois volta ao normal */
+    { const PP = Player.p, tz = window.DIG_Z ? window.DIG_Z : (!TT && (PP.dying !== undefined || PP.dead || PP.getup !== undefined)) ? .85 : (!TT && World.onPlat(PP.x, PP.y)) ? 1.35 : 1;   /* morrendo/levantando: zoom pequeno no personagem */ if (VZc !== tz) { VZc += (tz - VZc) * Math.min(1, dt * (window.DIG_ZF || 2.5)); if (Math.abs(tz - VZc) < .01) VZc = tz; if (Math.abs(VZc - (window.VZ || 1)) >= .02 || VZc === tz) { window.VZ = VZc; resize(); } } }   // vista: sobe no planalto → a tela abre
+    const ED = window.EDITOR, cx0 = ED && ED.on ? ED.cx : TT ? Title.cam.x - (vw > vh ? vw * .24 : 0) : (window.DIG_CAM ? window.DIG_CAM.x : Player.p.x), cy0 = ED && ED.on ? ED.cy : TT ? Title.cam.y + (vw > vh ? 0 : vh * .1) : (window.DIG_CAM ? window.DIG_CAM.y : Player.p.y);   // na tela inicial o bicho fica fora do menu
+    const camX = Math.round(cx0) - (vw >> 1) + (window.DIG_SX | 0), camY = Math.round(cy0) - (vh >> 1) + (window.DIG_SY | 0);   /* câmera sempre centrada no personagem, também nas beiradas do mapa (fora do mapa aparece o mar) */
     window.__cam = { x: camX, y: camY, vw, vh }; if (ctx.begin) ctx.begin(); ctx.setTransform(window.RS || 1, 0, 0, window.RS || 1, 0, 0);
     if (TT && !ED && (window.__wp = (window.__wp || 0) + 1) <= 12 && window.__wp % 2 === 0) { try { World.draw(ctx, Math.round(Player.p.x) - (vw >> 1), Math.round(Player.p.y) - (vh >> 1), vw, vh); } catch (e) {} }   /* tela inicial: aquece o terreno em volta do personagem (a próxima fillRect cobre), para não travar ~1 s ao apertar Jogar */
     ctx.fillStyle = '#1d5a7a'; ctx.fillRect(0, 0, vw, vh);
     const b0 = pn(); if (!(window.NOL && window.NOL.ground)) World.draw(ctx, camX, camY, vw, vh); const b1 = pn();
     if (!(window.NOL && window.NOL.ents)) { Sea.draw(ctx, camX, camY, vw, vh); try { Entities.drawHint(ctx, camX, camY); } catch (e) {} Entities.draw(ctx, camX, camY, vw, vh, Player); try { Entities.drawSay(ctx, camX, camY, vw, vh); } catch (e) {} } const b2 = pn();
-    if (!(window.NOL && window.NOL.wx)) Weather.draw(ctx, vw, vh, camX, camY); if (ctx.end) ctx.end(); const b3 = pn();
+    if (!(window.NOL && window.NOL.wx)) Weather.draw(ctx, vw, vh, camX, camY); try { if (window.Dig && Dig.on) Dig.over(ctx, vw, vh, camX, camY); } catch (e) {} if (ctx.end) ctx.end(); const b3 = pn();
     if (ctx.isGL && (++warmF % 20) === 0) warmChar(); if (ctx.isGL) { idleWarm(); litPre(); }
     tU += a1 - a0; tW += b1 - b0; tE += b2 - b1; tC += b3 - b2; { const J = window.__jsA || (window.__jsA = { u: 0, w: 0, e: 0, c: 0, n: 0 }); J.u += a1 - a0; J.w += b1 - b0; J.e += b2 - b1; J.c += b3 - b2; J.n++; } if (dtRaw > ((window.FPS30 || window.AUTO30) ? .045 : .026)) spikes++;
     frames++; fpsT += dtRaw; if (dtRaw * 1000 > worst) { worst = dtRaw * 1000; if (worst > 22) { let w = slW, d = slD; if (b1 - b0 > d) { d = b1 - b0; w = 'chão'; } if (b2 - b1 > d) { d = b2 - b1; w = 'desenho'; } if (b3 - b2 > d) { d = b3 - b2; w = 'envio GPU'; } if (d < 6) { w = 'fora do JS'; d = worst; } if (d > pkD || now - pkT > 3000) { pkW = w; pkD = d; pkT = now; } } }
@@ -7867,6 +7870,218 @@ const Title = (() => {
       tU = tW = tE = tC = 0; spikes = 0; frames = 0; fpsT = 0; worst = 0; }
     requestAnimationFrame(frame);
   }
+  /* ===== CENA DO BURACO (teste): cavar -> barulho -> Rex -> chão racha -> queda -> escuro -> tocha -> túnel ===== */
+  window.Dig = (() => {
+    const P = Player.p, DV = { south: [0, 1], 'south-west': [-.7, .7], west: [-1, 0], 'north-west': [-.7, -.7], north: [0, -1], 'north-east': [.7, -.7], east: [1, 0], 'south-east': [.7, .7] };
+    const X = { strikes: [0, 1.5, 6.8, 8.3, 9.8, 11.3, 12.8, 14.3], look: 3.2, lookEnd: 6.8, rexT0: 11.6, rexT1: 17.2, cB: 11.6, cC: 14.4, cD: 16.2, fall: 17.8, black: 25.0, under: 27.0, underEnd: 27.0 + 3.0 + 23.3 };
+    let T = -1, H = null, rex = null, side = 1, hits = 0, fl = {}, shk = 0, stepT = 0, btn = null, cap = null, capEl = null, base = null, tun = null, dk = null, dkg = null, ui = null;
+    const parts = [], rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => 1 - (1 - k) * (1 - k), SK = () => window.SKIN || 'hm';
+    const say = m => { try { Save.flash(m); } catch (e) {} };
+    window.__aud = [];
+    const snd = (n, v, x, y, far) => { try { Sfx.fxd(n, v, x, y, 1, far); } catch (e) {} let g = v, pan = 0; if (x !== undefined) { const d = Math.hypot(x - P.x, y - P.y), R = far || 850; g = d > R ? 0 : v * Math.pow(1 - d / R, 1.6); pan = cl((x - P.x) / 500, -.8, .8); } if (g > .004) window.__aud.push({ t: Math.round(T * 1000) / 1000, n, g: Math.round(g * 1000) / 1000, pan: Math.round(pan * 100) / 100 }); };
+    const once = (k, f) => { if (!fl[k]) { fl[k] = 1; f(); } };
+    function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    /* ---- túnel desenhado por código (uma vez) ---- */
+    const TW = 1100, TH = 1200, FX0 = 440, FX1 = 640, OFF = 360, TORCH = { x: FX1 - 2, y: TH - 150 - 165 };
+    function buildTunnel() {
+      const c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d'), R = mulberry(77), px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x | 0, y | 0, w | 0, h | 0); };
+      px(0, 0, TW, TH, '#0a0605'); px(FX0, 0, FX1 - FX0, TH, '#4a3624');
+      for (let i = 0; i < 5200; i++) { const x = FX0 + R() * (FX1 - FX0), y = R() * TH, k = R(); px(x, y, 2, 2, k < .4 ? '#5a4430' : k < .75 ? '#3b2a1b' : '#664e36'); }
+      for (let i = 0; i < 46; i++) { const x = FX0 + 10 + R() * (FX1 - FX0 - 30), y = 40 + R() * (TH - 80), w = 6 + R() * 12, h = 4 + R() * 8; px(x + 1, y + h, w, 3, '#21170e'); px(x, y, w, h, '#6d645a'); px(x, y, w, 2, '#8d857a'); px(x + w - 2, y + 2, 2, h - 2, '#4e463e'); }
+      for (const [wx0, wx1, dir] of [[0, FX0, 1], [FX1, TW, -1]]) {
+        px(wx0, 0, wx1 - wx0, TH, '#2a1c11');
+        for (let y = 0; y < TH; y += 22) { px(wx0, y, wx1 - wx0, 2, '#150d07'); const o = (R() * 40) | 0; px(wx0 + o, y + 2, 2, 20, '#1b1109'); px(wx0 + o + 20, y + 2, 2, 20, '#3a2817'); }
+        for (let i = 0; i < 1600; i++) px(wx0 + R() * (wx1 - wx0), R() * TH, 2, 2, R() < .5 ? '#1a100a' : '#3d2b1a');
+        for (let i = 0; i < 26; i++) { let x = wx0 + R() * (wx1 - wx0), y = R() * TH; const n = 6 + (R() * 12 | 0); for (let k = 0; k < n; k++) { px(x, y, 3, 3, '#46321d'); px(x + 1, y, 1, 3, '#5d4528'); x += (R() - .5) * 5 + (dir > 0 ? 1 : -1) * .6; y += 3; } }
+        px(dir > 0 ? FX0 - 14 : FX1, 0, 14, TH, '#120b06'); px(dir > 0 ? FX0 - 3 : FX1, 0, 3, TH, '#6a4a2a');
+      }
+      for (let y = 70; y < TH; y += 150) {
+        for (const x of [FX0 - 16, FX1 + 4]) { px(x, y - 10, 12, 56, '#5e4125'); px(x, y - 10, 12, 4, '#8a6238'); px(x + 2, y, 3, 44, '#7a5530'); px(x + 9, y, 3, 44, '#3d2915'); }
+        px(FX0 - 16, y - 24, FX1 - FX0 + 32, 12, '#6a4a2a'); px(FX0 - 16, y - 24, FX1 - FX0 + 32, 3, '#93683a'); px(FX0 - 16, y - 13, FX1 - FX0 + 32, 3, '#3a2714'); px(FX0, y - 10, FX1 - FX0, 9, 'rgba(0,0,0,.28)');
+      }
+      for (const [bx00, by0] of [[130, 330], [210, 610], [150, 900], [190, 1080], [120, TH - 330]]) { const bx0 = bx00 + OFF; px(bx0, by0, 11, 9, '#d9d2bd'); px(bx0 + 1, by0 + 2, 3, 3, '#1a1410'); px(bx0 + 7, by0 + 2, 3, 3, '#1a1410'); px(bx0 + 3, by0 + 9, 5, 3, '#c9c2ad'); for (let k = 0; k < 4; k++) px(bx0 + 14 + k * 5, by0 + 4 + (k & 1) * 2, 3, 12, '#cdc6b1'); }
+      for (const [x0, y, w] of [[120, 480, 40], [200, 780, 46]]) { const x = x0 + OFF; px(x, y, w, 12, '#1d2a30'); px(x + 2, y + 2, w - 4, 8, '#2b4048'); px(x + 6, y + 3, 10, 2, '#4d6a74'); }
+      px(TORCH.x - 8, TORCH.y + 4, 10, 4, '#2a1a0c'); px(TORCH.x - 5, TORCH.y + 6, 4, 22, '#5a3c1e');   /* cabo da tocha presa na viga */
+      return tun = c;
+    }
+    function darkLayer(vw, vh) { const w = Math.ceil(vw / 3), h = Math.ceil(vh / 3); if (!dk) { dk = document.createElement('canvas'); dkg = dk.getContext('2d'); } if (dk.width !== w || dk.height !== h) { dk.width = w; dk.height = h; } return dkg; }
+    /* ---- interface: botão de teste, legenda, modo filme (esconde o HUD) ---- */
+    function mkUI() {
+      if (btn) return; btn = document.createElement('button'); btn.id = 'digtest'; btn.textContent = '⛏ Cavar (teste)';
+      btn.style.cssText = 'position:fixed;left:10px;top:112px;z-index:60;padding:10px 14px;border-radius:12px;border:2px solid #f0c040;background:rgba(30,20,8,.82);color:#ffe9a8;font:700 15px system-ui,sans-serif;touch-action:manipulation';
+      btn.addEventListener('click', e => { e.preventDefault(); start(); }); document.body.appendChild(btn);
+      capEl = document.createElement('div'); capEl.id = 'digcap'; capEl.style.cssText = 'position:fixed;z-index:70;pointer-events:none;transform:translate(-50%,-100%);font:800 22px/1.15 system-ui,sans-serif;color:#fff;white-space:pre;text-align:center;text-shadow:-2px 0 #000,2px 0 #000,0 -2px #000,0 2px #000,-1.5px -1.5px #000,1.5px 1.5px #000,-1.5px 1.5px #000,1.5px -1.5px #000,0 3px 6px #000;display:none'; document.body.appendChild(capEl);
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'k' || e.key === 'K') start(); });
+    function cine(on) {   /* modo filme: some o HUD, os botões e o joystick */
+      if (on) { ui = []; for (const el of document.body.children) { if (['game', 'digcap', 'dark', 'vig', 'tfade'].includes(el.id) || el.tagName === 'SCRIPT') continue; ui.push([el, el.style.visibility]); el.style.visibility = 'hidden'; } }
+      else if (ui) { for (const [el, v] of ui) el.style.visibility = v; ui = null; }
+    }
+    function start(opts) {
+      if (T >= 0 || P.act || P.swim || P.wade || P.raft || P.dying !== undefined || P.dead || (typeof Title !== 'undefined' && Title.active)) return false;
+      try { for (const n of ['dig', 'torchoff', 'torch']) { const g = Assets.grp[n]; if (g) Assets.urgent(g); } const tg = Assets.grp.trex; if (tg) Assets.urgent(tg); } catch (e) {}
+      const v = DV.south; H = { x: P.x + 1, y: P.y + 5, g: 0, pit: 0, cr: [], crP: 0, seed: Math.random() };
+      if (World.inWater(H.x, H.y) || !World.walkable(H.x, H.y)) { say('Aqui não dá para cavar'); H = null; return false; }
+      try { const O2 = World.objs; for (let i = O2.length - 1; i >= 0; i--) { const o = O2[i]; if ((o.kind === 'bench' || o.kind === 'carp' || o.kind === 'chest' || o.kind === 'shelter') && Math.hypot(o.x - H.x, o.y - H.y) < 700) O2.splice(i, 1); } World.ed.bump(); } catch (e) {}   /* tira a bancada do cenário */
+      try { const sd0 = (opts && opts.side) || 1, ax = H.x + 70, ay = H.y - 1150, bx = H.x + 70, by = H.y - 110, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, O = World.objs; for (let i = O.length - 1; i >= 0; i--) { const o = O[i]; if (!/^(ft|pine|oak|fir|palm|appletree|mato|bush|dead|sap|tuft|boulder|stump)/.test(o.kind)) continue; const t = Math.max(0, Math.min(1, ((o.x - ax) * dx + (o.y - ay) * dy) / L2)), d = Math.hypot(o.x - (ax + dx * t), (o.y - (ay + dy * t)) * 1.2); if (d < 150) O.splice(i, 1); } World.clearArea(ax, ay - 2000, 1, 1); } catch (e) {}   /* abre clareira no caminho do Rex */
+      T = 0; hits = 0; fl = {}; shk = 0; parts.length = 0; side = (opts && opts.side) || (Math.random() < .5 ? 1 : -1); base = { x: P.x, y: P.y }; window.__aud.length = 0; window.Dig.on = true; P.dir = 'south'; window.DIG_LOCK = true; cine(true); return true;
+    }
+    const burst = (x, y, n, up) => { for (let i = 0; i < n; i++) parts.push({ x: x + rnd(-6, 6), y, z: rnd(0, 6), vx: rnd(-70, 70), vy: rnd(-30, 30), vz: rnd(up * .6, up), l: rnd(.5, 1), c: Math.random() < .5 ? '#6d4a2c' : Math.random() < .5 ? '#4a3220' : '#8a6440' }); };
+    const hasA = (s, a) => { try { return Assets.hasAnim(SK() + s, a); } catch (e) { return false; } };
+    function strike() {
+      hits++; H.g = Math.min(1, hits / 9); snd('cavarpa', .8); burst(H.x, H.y, 12, 150); shk = Math.max(shk, .8 + hits * .12);
+    }
+    let fauna = []; const KINDS_HP = { deer: 30, fawn: 14, rabbit: 8, boar: 70, fox: 14, gull: 10 };
+    function makeFauna() {
+      const dirW = 'south', mk = (kind, dx, dy, sp, fly) => ({ kind, x: H.x + 150 - dy * .3, y: H.y - dx, dir: dirW, vx: 0, vy: 0, wait: 1, t: Math.random() * 9, moving: true, running: true, hp: (KINDS_HP[kind] || 30), mode: fly ? 'fly' : 'flee', __dy: dy < 0 ? -1 : 1, mt: 0, cd: 0, calm: 1e9, script: true, dig: true, hunger: 0, eat: 0, angry: 0, alt: fly ? 70 : 0, hx: 0, hy: 0, __sp: sp, __fly: !!fly, __wob: Math.random() * 6 });
+      const L = [['deer', 1000, -170, 200], ['deer', 1080, -60, 215], ['fawn', 1040, -120, 205], ['rabbit', 960, -90, 190], ['rabbit', 1150, -200, 195], ['boar', 1200, -150, 190], ['fox', 980, -40, 215], ['deer', 1250, -230, 205], ['gull', 900, -300, 260, 1], ['gull', 1000, -120, 280, 1], ['gull', 1100, -260, 270, 1], ['gull', 1050, 20, 265, 1]];
+      for (const l of L) { const a = mk(l[0], l[1], l[2], l[3], l[4]); a.hx = a.x; a.hy = a.y; if (a.__fly) a.alt = 55 + Math.random() * 40; fauna.push(a); try { Entities._animals().push(a); } catch (e) {} }
+    }
+    function stepFauna(dt) {
+      for (const a of fauna) { a.t += dt; const wob = Math.sin(a.t * 2 + a.__wob) * (a.__fly ? 30 : 22); const vxx = wob * .4 + (a.__fly ? 0 : 14); a.y += a.__sp * dt; a.x += vxx * dt; a.dir = Entities._dirOf(vxx, a.__sp) || a.dir; a.moving = a.running = true; if (a.__fly) a.alt = 60 + 14 * Math.sin(a.t * 3 + a.__wob); }
+    }
+    function clearFauna() { try { const A = Entities._animals(); for (const a of fauna) { const i = A.indexOf(a); if (i >= 0) A.splice(i, 1); } } catch (e) {} fauna = []; }
+    function makeRex() {
+      rex = { kind: 'trex', x: H.x + 70, y: H.y - 1100, hx: 0, hy: 0, dir: 'south', vx: 0, vy: 0, wait: 1, t: 0, moving: true, running: true, hp: 99999, mode: 'chase', mt: 0, cd: 0, calm: 1e9, script: true, dig: true };
+      rex.hx = rex.x; rex.hy = rex.y; try { Entities._animals().push(rex); } catch (e) { rex = null; }
+    }
+    function genCracks() {
+      const S = { x: rex ? rex.x : H.x + side * 150, y: rex ? rex.y + 6 : H.y }, R = mulberry((H.seed * 1e6) | 0);
+      const jag = (x0, y0, x1, y1, n, amp) => { const a = [[x0, y0]]; for (let i = 1; i < n; i++) { const k = i / n; a.push([x0 + (x1 - x0) * k + (R() - .5) * amp, y0 + (y1 - y0) * k + (R() - .5) * amp * .6]); } a.push([x1, y1]); return a; };
+      H.cr = [];
+      for (let i = 0; i < 11; i++) { const an = i / 11 * 6.283 + R() * .5, L = 45 + R() * 55; H.cr.push(jag(H.x, H.y, H.x + Math.cos(an) * L, H.y + Math.sin(an) * L * .6, 6, 16)); }
+      H.cr.push(jag(H.x, H.y, P.x + 8, P.y + 4, 5, 10), jag(H.x, H.y, P.x - 10, P.y + 8, 5, 10), jag(H.x, H.y, H.x + side * 110, H.y - 25, 6, 14));
+    }
+    function setCap(txt, x, y) { cap = txt ? { t: txt, x, y } : null; }
+    function finish() {
+      clearFauna();
+      T = -1; window.DIG_LOCK = false; window.DIG_HIDE = false; window.DIG_SX = window.DIG_SY = 0; window.DIG_CAM = null; window.DIG_K = 0; window.DIG_ZF = 0; cine(false); setCap('');
+      if (rex) { const A = Entities._animals(), i = A.indexOf(rex); if (i >= 0) A.splice(i, 1); rex = null; }
+      P.x = base.x; P.y = base.y + 8; P.dir = 'south'; P.moving = false; P.act = null; say('✅ Fim da cena de teste');
+    }
+    function tick(dt) {
+      mkUI(); const idle = T < 0;
+      btn.style.display = (idle && !(typeof Title !== 'undefined' && Title.active) && !Death.active) ? '' : 'none';
+      for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.l -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vz -= 380 * dt; if (q.z < 0) { q.z = 0; q.vz *= -.25; q.vx *= .5; q.vy *= .5; } if (q.l <= 0) parts.splice(i, 1); }
+      if (idle) { window.DIG_SX = window.DIG_SY = 0; if (capEl) capEl.style.display = 'none'; return; }
+      T += dt; shk = Math.max(0, shk - dt * 2.2); const sa = shk * 2.2; window.DIG_SX = sa ? Math.round(rnd(-sa, sa)) : 0; window.DIG_SY = sa ? Math.round(rnd(-sa, sa) * .6) : 0;
+      if (P.dying !== undefined || P.dead) { finish(); return; }
+      const hx = H.x, hy = H.y;
+      /* --- jogador: golpes de pá e olhar para a floresta (só na superfície) --- */
+      if (T < X.fall) {
+        window.DIG_LOCK = true; P.x = base.x; P.y = base.y;
+        if (!P.act) {
+          const nx = X.strikes.findIndex((s, i) => T >= s && !fl['s' + i]);
+          if (T >= X.look && T < X.look + 1.0 && !fl.lk) { fl.lk = 1; P.dir = side > 0 ? 'east' : 'west'; Player.startAct(hasA('_pa', 'look') ? 'look' : 'stand', null, () => {}, 'player_pa', 1.8); }
+          else if (T >= X.look + 1.8 && T < X.lookEnd - .6 && !fl.lk2) { fl.lk2 = 1; P.dir = side > 0 ? 'west' : 'east'; Player.startAct(hasA('_pa', 'look') ? 'look' : 'stand', null, () => {}, 'player_pa', 1.8); }
+          else if (nx >= 0 && !(T >= X.look - .6 && T < X.lookEnd) && T < X.fall - 6) { fl['s' + nx] = 1; P.dir = 'south'; if (Player.startAct('dig', null, strike, 'player_pa', 1.5)) P.act.hitK = .62; }
+          else if (T >= X.lookEnd && !(T >= X.rexT1 + 1) && nx < 0 && !P.act) { P.dir = 'south'; }
+        }
+        if (T >= X.lookEnd && P.dir !== 'south' && !P.act) P.dir = 'south';
+      }
+      /* --- som e legendas --- */
+      if (T >= 2.9) once('r1', () => snd('trexberro', .9, base.x + 60, base.y - 900, 2600));
+      if (T >= 9.2) once('r2', () => snd('trexberro', 1, base.x + 60, base.y - 560, 2600));
+      if (T >= X.look + .3 && T < X.lookEnd - .2) setCap('Que barulho foi esse?', 0, 0); else setCap('');
+      if (H && ((T * 10) | 0) % 5 === 0) { try { const A = Entities._animals(); for (let i = A.length - 1; i >= 0; i--) { const a = A[i]; if (a !== rex && !a.dig && Math.hypot(a.x - H.x, a.y - H.y) < 1400) A.splice(i, 1); } } catch (e) {} }   /* sem outros bichos perto da cena */
+      /* --- Rex --- */
+      if (T >= X.rexT0 - 1.6) once('mkf', makeFauna);
+      if (fauna.length) stepFauna(dt);
+      if (T >= X.fall + 1) clearFauna();
+      if (T >= X.rexT0 - .1) once('mk', makeRex);
+      if (rex && T >= X.rexT0 && T < X.rexT1) {
+        const k = (T - X.rexT0) / (X.rexT1 - X.rexT0), sx = hx + 70, sy = hy - 1100, tx = hx + 50, ty = hy - 140; const nx = sx + (tx - sx) * k, ny = sy + (ty - sy) * k;
+        rex.dir = Entities._dirOf(tx - sx, ty - sy) || rex.dir; rex.x = nx; rex.y = ny; rex.moving = rex.running = true;
+        stepT -= dt; if (stepT <= 0) { stepT = .27; const d = Math.hypot(rex.x - base.x, rex.y - base.y); snd('trexpasso', 1, rex.x, rex.y, 1800); shk = Math.max(shk, 1 + 4 * (1 - cl(d / 1100, 0, 1))); }
+      }
+      if (rex && T >= X.rexT1) {
+        once('roar', () => { rex.moving = rex.running = false; rex.mode = 'roar'; rex.mt = 0; rex.x = hx + 50; rex.y = hy - 140; rex.dir = Entities._dirOf(hx - rex.x, hy - rex.y); snd('trexberro', 1.1, rex.x, rex.y, 2000); snd('chaorachando', .95); genCracks(); });
+        rex.mt += dt; if (rex.mode === 'roar' && rex.mt > 1.05) rex.mode = 'idle';
+        H.crP = 1; shk = Math.max(shk, 3);
+      } else if (T > X.rexT0 && T < X.rexT1) { H.crP = cl((T - 13.8) / 3.0, 0, 1); if (!H.cr.length && T > 13.5) genCracks(); if (T > 14.4) { P.x = base.x + Math.sin(T * 34) * 2.2 * cl((T - 14.4) / 1, 0, 1); shk = Math.max(shk, 1.5 + (T - 14.4)); } }
+      if (T >= 15.2) once('col', () => { snd('pedrascaindo', 1); burst(H.x, H.y, 36, 220); shk = 5; });
+      if (T >= 15.2 && T < X.fall) { const kk = cl((T - 15.2) / 2.5, 0, 1); H.pit = kk * kk * (3 - 2 * kk); shk = Math.max(shk, 2 + 3 * kk); const a = rnd(0, 6.283), rr = 20 + 60 * kk; burst(H.x + Math.cos(a) * rr, H.y + Math.sin(a) * rr * .6, 2, 90 + 60 * kk); P.y = base.y + 8 * kk * kk; }
+      if (T >= X.fall) { once('fall', () => { window.DIG_HIDE = true; P.act = null; snd('quedagrito', 1); burst(H.x, H.y, 24, 160); }); H.pit = 1; if (rex) { rex.mt += dt; if (rex.mode === 'roar' && rex.mt > 1.05) rex.mode = 'idle'; } if (T < X.fall + 1.2) shk = Math.max(shk, 3); }
+      if (T >= X.black) once('blk', () => { if (rex) { const A = Entities._animals(), i = A.indexOf(rex); if (i >= 0) A.splice(i, 1); rex = null; } window.DIG_SX = window.DIG_SY = 0; });
+      if (T >= X.under) once('scr2', () => snd('quedagrito', .85));
+      if (T >= X.under + 2.9) once('thud', () => snd('quedabaque', 1));
+      if (T >= X.under) once('tn', () => { if (!tun) buildTunnel(); });
+      /* --- câmeras (cortes) --- */
+      let cam = null, z = T < X.cB ? 2.1 : 1, zf = T < 1 ? 100 : 2;
+      if (T >= X.cB && T < X.cC && rex) { cam = { x: rex.x + 20, y: rex.y + 230 }; z = .7; }
+      else if (T >= X.cC && T < X.cD) { cam = null; z = 2.2; }
+      else if (T >= X.cD && T < X.fall && rex) { cam = { x: (rex.x + hx) / 2, y: hy - 20 }; z = .8; }
+      else if (T >= X.fall && T < X.under) { cam = null; const f = cl((T - X.fall) / 7, 0, 1); z = 1.5 + 1.4 * f * f * (3 - 2 * f); zf = 3; if (T < X.fall + .1) zf = 100; }
+      else if (T >= X.under) { cam = null; z = 1.5; zf = 100; }
+      window.DIG_CAM = cam; window.DIG_K = z; window.DIG_ZF = zf;
+      /* --- legenda embaixo do mundo --- */
+      if (T >= X.under) { const u = T - X.under - 3.0; if (u > .3 && u < 2.4) setCap('Aaagh… minhas costas…', -1, 0); else if (u >= 5.4 && u < 8.6) setCap('Onde eu tô?', -1, 0); else if (u >= 14.3 && u < 17.6) setCap('Preciso achar a saída…', -1, 0); else setCap(''); }
+      if (T >= X.underEnd) finish();
+    }
+    function ground(ctx, camX, camY) {
+      if (!H) return; const hx = Math.round(H.x - camX), hy = Math.round(H.y - camY), g = H.g, pit = H.pit;
+      const crk = () => {  ctx.lineJoin = 'round'; for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? '#0c0603' : 'rgba(20,10,4,.55)'; ctx.lineWidth = pass ? 1.6 : 4; for (const c of H.cr) { const nseg = c.length - 1, upto = H.crP * nseg; ctx.beginPath(); ctx.moveTo(c[0][0] - camX, c[0][1] - camY); for (let i = 1; i <= nseg; i++) { if (i - 1 >= upto) break; const f = Math.min(1, upto - (i - 1)), a = c[i - 1], b = c[i]; ctx.lineTo(a[0] + (b[0] - a[0]) * f - camX, a[1] + (b[1] - a[1]) * f - camY); } ctx.stroke(); } }  };
+      for (const q of parts) { ctx.fillStyle = q.c; ctx.fillRect(Math.round(q.x - camX), Math.round(q.y - camY - q.z), 3, 3); }
+      if (g <= 0 && !pit) return;
+      if (HIMG.every(i => i.complete && i.naturalWidth)) {
+        const dr = (im, w, al) => { if (al <= 0) return; ctx.globalAlpha = al; const h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, Math.round(hx - w / 2), Math.round(hy - h * .55), Math.round(w), Math.round(h)); ctx.globalAlpha = 1; };
+        const e = ease(g), fb = cl((g - .35) / .15, 0, 1), fc = cl(pit * 2, 0, 1);
+        ctx.imageSmoothingEnabled = false;
+        dr(HIMG[0], 44 + 34 * e, (1 - fb) * (1 - fc)); dr(HIMG[1], 72 + 34 * e + pit * 70, fb * (1 - fc)); dr(HIMG[2], 110 + pit * 120, fc);
+        if (H.cr.length && H.crP > 0) crk(); return;
+      }
+      const r = 5 + 24 * ease(g) + pit * 40, el = (rx, ry, ox, oy, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(hx + ox, hy + oy, rx, ry, 0, 0, 6.283); ctx.fill(); };
+      el(r * 1.42, r * .84, 0, 2, 'rgba(70,48,28,.55)'); el(r * 1.24, r * .72, 0, 0, '#7e5a38'); el(r * 1.08, r * .63, 0, 0, '#5b3f26');
+      el(r * .96, r * .56, 0, 1, '#2d1c10'); el(r * .82, r * .47, 0, 3, '#160d07'); if (g > .35 || pit) el(r * .55, r * .3, 0, 4, '#080403');
+      if (!pit) { const ps = [[1.5, -.15, 1], [-1.4, -.1, .8], [.4, -.95, .7]]; for (let i = 0; i < ps.length; i++) { const k = ease(cl(g * 1.1 - i * .12, 0, 1)); if (k <= 0) continue; const ox = r * ps[i][0], oy = r * ps[i][1] * .6, s = ps[i][2]; el(14 * k * s, 6 * k * s, ox, oy + 2, '#4a3220'); el(11 * k * s, 4.6 * k * s, ox, oy, '#7a5634'); el(6 * k * s, 2.4 * k * s, ox - 1, oy - 1, '#9a7249'); } }
+      if (H.cr.length && H.crP > 0) crk();
+    }
+    const HIMG = ['a', 'b', 'c'].map(k => { const i = new Image(); i.src = 'assets/hole_' + k + '.png?v=' + ASSET_V; return i; });
+    function capPos(vw, vh, sx, sy) { if (!capEl) return; const cv = document.getElementById('game'), r = cv.getBoundingClientRect(); if (!cap) { capEl.style.display = 'none'; return; } if (capEl.textContent !== cap.t) capEl.textContent = cap.t; capEl.style.display = 'block'; capEl.style.left = (r.left + sx / vw * r.width) + 'px'; capEl.style.top = (r.top + sy / vh * r.height) + 'px'; }
+    function over(ctx, vw, vh, camX, camY) {
+      if (T < 0) { if (capEl) capEl.style.display = 'none'; return; } const K = window.SKS || 1, SKn = SK();
+      if (T < X.fall) { if (cap) capPos(vw, vh, P.x - camX, P.y - camY - 84 * K); else capPos(vw, vh, 0, 0); return; }
+      if (T < X.black) {
+        const f = T - X.fall, sx = Math.round(P.x - camX), sy = Math.round(P.y - camY), n = Assets.frames(SKn + '_cut', 'fall', 'south') || 1, fi = Math.min(n - 1, Math.floor(f * 4.4)), k = cl(f / 7, 0, 1);
+        ctx.globalAlpha = 1; try { Assets.draw(ctx, SKn + '_cut', 'fall', 'south', fi, sx, sy + 6 + k * 16, K * (1 - .35 * k)); } catch (e) {}
+        const a = cl((f - 1.6) / 5.2, 0, 1), g = darkLayer(vw, vh), w = dk.width, h = dk.height; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,' + a + ')'; g.fillRect(0, 0, w, h);
+        if (a > 0 && a < 1) { const Rr = (260 * (1 - .8 * a)) / 3, X0 = sx / 3, Y0 = (sy - 8 + k * 40) / 3; g.globalCompositeOperation = 'destination-out'; const gr = g.createRadialGradient(X0, Y0, 0, X0, Y0, Rr); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.6, 'rgba(0,0,0,.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
+        if (f > 6.4) { g.fillStyle = 'rgba(0,0,0,' + cl((f - 6.4) / .6, 0, 1) + ')'; g.fillRect(0, 0, w, h); }
+        dk.__glv = (dk.__glv | 0) + 1; dk.__lin = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(dk, 0, 0, w, h, 0, 0, vw, vh); ctx.imageSmoothingEnabled = false; capPos(vw, vh, 0, 0); return;
+      }
+      if (T < X.under) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); capPos(vw, vh, 0, 0); return; }
+      /* --- embaixo: tunel escuro --- */
+      const FU = 3.0, u0 = T - X.under, u = Math.max(0, u0 - FU), cx = Math.round(vw / 2), cy = Math.round(vh * .66), fallP = u0 < FU;
+      const U = { get: .35, getEnd: 5.0, conf: 5.0, confEnd: 8.6, torch: 9.8, lit: 11.2, idle: 12.8, walk: 14.3, walkEnd: 23.3, end: 23.3 };
+      let py = TH - 150, an = 'getup', set = SKn + '_cut', fi = 0, dir = 'south', lit = 0;
+      if (u < U.get) { an = 'getup'; fi = 0; }
+      else if (u < U.getEnd) { an = 'getup'; fi = Math.min(39, Math.floor((u - U.get) / (U.getEnd - U.get) * 40)); }
+      else if (u < U.torch) { if (u < U.confEnd && hasA('_conf', 'look')) { set = SKn + '_conf'; an = 'look'; fi = Math.min((Assets.frames(set, an, 'south') || 1) - 1, Math.floor((u - U.conf) * 7)); } else { an = 'stand'; fi = 0; } }
+      else if (u < U.idle) { set = SKn + '_torchoff'; an = 'light'; const nn = Assets.frames(set, an, 'south') || 17; fi = Math.min(nn - 1, Math.floor((u - U.torch) * 11)); once('p1', () => snd('pederneira', .9)); if (u >= U.lit) once('a1', () => snd('acende', 1)); }
+      else { set = SKn + '_torch'; an = 'idle'; fi = Math.floor(u * 6) % (Assets.frames(set, 'idle', 'south') || 8); }
+      if (u >= U.lit) lit = cl((u - U.lit) / 1.6, 0, 1);
+      if (u >= U.walk) { const wk = Math.min(u - U.walk, U.walkEnd - U.walk); py = TH - 150 - wk * 95; set = SKn + '_torch'; dir = 'north'; if (u < U.walkEnd) { an = 'walk'; const nn = Assets.frames(set, an, dir) || 8; fi = Math.floor(wk * Assets.fps(set, an) * 1.45) % nn; } else { an = 'idle'; fi = Math.floor(u * 6) % (Assets.frames(set, 'idle', 'north') || 8); } }
+      ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh);
+      const ox = cx - (TW >> 1), oy = cy - py; try { ctx.drawImage(tun, 0, 0, TW, TH, ox, oy, TW, TH); } catch (e) {}
+      const tf = 1 + .09 * Math.sin(u * 13) + .06 * Math.sin(u * 31 + 2) + .05 * Math.sin(u * 7.3), tx = ox + TORCH.x, ty = oy + TORCH.y;
+      try { const fh = 8 + 3 * Math.sin(u * 17) + 2 * Math.sin(u * 41); ctx.fillStyle = '#ff8a1e'; ctx.fillRect(tx - 6, ty - fh + 6, 6, fh); ctx.fillStyle = '#ffd24a'; ctx.fillRect(tx - 5, ty - fh * .6 + 6, 4, fh * .6); ctx.fillStyle = '#fff3b0'; ctx.fillRect(tx - 4, ty + 1, 2, 3); } catch (e) {}
+      let cyc = cy; if (fallP) { const kf = cl(u0 / FU, 0, 1); cyc = cy - (1 - (.55 * kf + .45 * kf * kf)) * 300; const nF = Assets.frames(SKn + '_cut', 'fall', 'south') || 1; try { Assets.draw(ctx, SKn + '_cut', 'fall', 'south', Math.min(nF - 1, Math.floor(u0 * nF / FU)), cx, cyc, K); } catch (e) {} } else
+      try { Assets.draw(ctx, set, an, dir, fi, cx, cy, K); } catch (e) {}
+      const g = darkLayer(vw, vh), w = dk.width, h = dk.height, fl2 = 1 + .045 * Math.sin(u * 17) + .03 * Math.sin(u * 29 + 1) + .02 * Math.sin(u * 53);
+      g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,4,.985)'; g.fillRect(0, 0, w, h);
+      const hole = (X0, Y0, R0, a0) => { g.globalCompositeOperation = 'destination-out'; const gr = g.createRadialGradient(X0, Y0, 0, X0, Y0, R0); gr.addColorStop(0, 'rgba(0,0,0,' + a0 + ')'); gr.addColorStop(.55, 'rgba(0,0,0,' + a0 * .8 + ')'); gr.addColorStop(.85, 'rgba(0,0,0,' + a0 * .3 + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; };
+      const warm = (X0, Y0, R0, a0) => { const wg = g.createRadialGradient(X0, Y0, 0, X0, Y0, R0); wg.addColorStop(0, 'rgba(255,150,50,' + a0 + ')'); wg.addColorStop(1, 'rgba(255,110,30,0)'); g.fillStyle = wg; g.fillRect(0, 0, w, h); };
+      const fa = cl(u0 / 1.2, 0, 1);   /* luz fraca: a tocha da parede, de longe, clareia um pouco o túnel; e um brilho fraquinho em volta dele */
+      hole((tx - 3) / 3, (ty - 2) / 3, 150 * tf / 3, .62 * fa); warm((tx - 3) / 3, (ty - 2) / 3, 110 * tf / 3, .2 * fa); hole(cx / 3, (cyc - 20) / 3, (fallP ? 120 : 58) / 3, fallP ? .6 : .34 * fa);
+      if (lit > 0) { hole(cx / 3, (cy - 26) / 3, (30 + 190 * ease(lit)) * fl2 / 3, 1); warm(cx / 3, (cy - 26) / 3, (30 + 170 * ease(lit)) * fl2 / 3, .26 * lit); }
+      dk.__glv = (dk.__glv | 0) + 1; dk.__lin = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(dk, 0, 0, w, h, 0, 0, vw, vh); ctx.imageSmoothingEnabled = false;
+      if (u0 < .5) { ctx.globalAlpha = 1 - u0 / .5; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; }
+      if (u > U.end - 1.5) { ctx.globalAlpha = cl((u - (U.end - 1.5)) / 1.4, 0, 1); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; }
+      capPos(vw, vh, cx, cy - 92 * K);
+    }
+    return { tick, ground, over, start, on: false, get T() { return T; }, get dur() { return X.underEnd; }, aud: () => window.__aud, setT: v => { T = v; } };
+  })();
+
   requestAnimationFrame(frame);
 })();
 
