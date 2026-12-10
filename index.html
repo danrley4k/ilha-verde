@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121zp';
+const ASSET_V = '2026121zq';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -7966,7 +7966,7 @@ const Title = (() => {
     const MK = { x: 931, y: 1620 }, SH = { x: 1010, y: 1590 }, UGK = 'uc_ug';
     let ug = null, ugPost = 0, misEl = null, fadeEl = null;
     const UGN = [{ k: 'root', x: 500, y: 880 }, { k: 'beam', x: 590, y: 790 }, { k: 'root', x: 590, y: 640 }, { k: 'beam', x: 495, y: 520 }, { k: 'root', x: 505, y: 360 }, { k: 'exit', x: 540, y: 120 }];
-    const ugSave = () => { try { if (ug) localStorage.setItem(UGK, JSON.stringify({ f: ug.f, w: ug.w, rope: ug.rope, lad: ug.lad, took: ug.took })); } catch (e) {} };
+    const ugSave = () => { try { if (ug) localStorage.setItem(UGK, JSON.stringify({ f: ug.f, w: ug.w, rope: ug.rope, lad: ug.lad, took: ug.took, bx: base && base.x, by: base && base.y })); } catch (e) {} };
     const mkFade = () => { if (fadeEl) return fadeEl; fadeEl = document.createElement('div'); fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:70;transition:none'; document.body.appendChild(fadeEl); return fadeEl; };
     const nearNode = () => { if (!ug) return null; let b = null, bd = 64; UGN.forEach((n, i) => { if (ug.took[i]) return; const d = Math.hypot(n.x - ug.x, n.y - ug.y); if (d < bd) { bd = d; b = n; } }); return b; };
     function ugOn(res) {
@@ -7985,8 +7985,8 @@ const Title = (() => {
     }
     function clearing() {
       const ok = (x, y) => { try { if (!World.walkable(x, y) || World.inWater(x, y)) return false; for (let a = 0; a < 8; a++) { const px = x + Math.cos(a * .785) * 380, py = y + Math.sin(a * .785) * 380; if (World.inWater(px, py)) return false; } return true; } catch (e) { return false; } };
-      for (let r = 1400; r <= 3000; r += 100) for (const a of [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90]) { const an = a * Math.PI / 180, x = MK.x + Math.cos(an) * r, y = MK.y + Math.sin(an) * r; if (ok(x, y)) return { x: Math.round(x), y: Math.round(y) }; }
-      return { x: MK.x + 600, y: MK.y - 300 };
+      for (let r = 1400; r <= 3000; r += 100) for (const a of [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90]) { const an = a * Math.PI / 180, x = base.x + Math.cos(an) * r, y = base.y + Math.sin(an) * r; if (ok(x, y)) return { x: Math.round(x), y: Math.round(y) }; }
+      return { x: base.x + 600, y: base.y - 300 };
     }
     function ugSurface() {
       const c = clearing(); try { World.clearArea(c.x, c.y, 170, 120); World.ed.bump(); } catch (e) {}
@@ -8012,7 +8012,7 @@ const Title = (() => {
       if (ug && ug.on) return ug.lad ? '🪜 Suba pela saída, no fim do túnel (norte)' : ug.rope ? '🪵 Junte madeira nas tábuas velhas: ' + ug.w + '/4, e fabrique a escada' : '🔦 Ache a saída: fibras ' + ug.f + '/4 (raízes) · madeira ' + ug.w + '/4 (tábuas)';
       if (T >= 0 || done() || (typeof Title !== 'undefined' && Title.active)) return '';
       const sv = Entities.inv.shovel, tg = sv ? MK : SH, dx = tg.x - P.x, dy = tg.y - P.y, d = Math.hypot(dx, dy), ar = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '→' : '←') : (dy > 0 ? '↓' : '↑');
-      return d < 70 ? (sv ? '⛏ Aperte Cavar várias vezes!' : '🪏 Pegue a pá!') : sv ? '📍 Missão: cave onde está marcado ' + ar + ' ' + Math.round(d / 32) + ' m' : '🪏 Missão: ache a pá caída na praia ' + ar + ' ' + Math.round(d / 32) + ' m';
+      return sv ? '⛏ Missão: aperte Cavar várias vezes, em qualquer lugar' : d < 70 ? '🪏 Pegue a pá!' : sv ? '⛏ Missão: cave o chão (em qualquer lugar)' : '🪏 Missão: ache a pá caída na praia ' + ar + ' ' + Math.round(d / 32) + ' m';
     }
     function misUpdate() {
       const t = misText(); if (!misEl) { misEl = document.createElement('div'); misEl.id = 'digmis'; misEl.style.cssText = 'position:fixed;left:10px;top:104px;max-width:62vw;z-index:40;padding:7px 11px;border-radius:12px;border:2px solid #f0c040;background:rgba(30,20,8,.82);color:#ffe9a8;font:700 13px/1.25 system-ui,sans-serif;pointer-events:none;display:none'; document.body.appendChild(misEl); }
@@ -8030,7 +8030,7 @@ const Title = (() => {
       if (k.moving) { const sp = (a.sprint ? 150 : 100) * Math.min(1, m); k.x = cl(k.x + mx / m * sp * dt, FX0 + 30, FX1 - 30); k.y = cl(k.y + my / m * sp * dt, 80, TH - 110); k.dir = Entities._dirOf(mx, my) || k.dir; }
       if (k.t > 1.5 && k.t < 5) setCap('Preciso achar a saída…', -1, 0); else if (k.t >= 5) { if (cap) setCap(''); }
     }
-    function ugResume() { try { const r = JSON.parse(localStorage.getItem(UGK) || 'null'); if (!r) return false; base = { x: MK.x, y: MK.y }; ugOn(r); return true; } catch (e) { return false; } }
+    function ugResume() { try { const r = JSON.parse(localStorage.getItem(UGK) || 'null'); if (!r) return false; base = { x: r.bx || MK.x, y: r.by || MK.y }; ugOn(r); return true; } catch (e) { return false; } }
     function overUG(ctx, vw, vh) {
       const K = window.SKS || 1, SKn = SK(), cx = Math.round(vw / 2), cy = Math.round(vh * .66), k = ug, tt = k.t;
       ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh);
@@ -8065,7 +8065,7 @@ const Title = (() => {
       if (!Entities.inv.shovel) { const sx = Math.round(SH.x - camX), sy = Math.round(SH.y - camY); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(sx, sy + 8, 26, 7, 0, 0, 6.283); ctx.fill(); ctx.translate(sx, sy); ctx.rotate(-.5);
         ctx.fillStyle = '#4a2c14'; ctx.fillRect(-4, -34, 8, 6); ctx.fillRect(-2, -30, 4, 40); ctx.fillStyle = '#9a6a3c'; ctx.fillRect(-1, -29, 2, 38); ctx.fillStyle = '#2a2a32'; ctx.fillRect(-11, 8, 22, 22); ctx.fillStyle = '#9aa4b4'; ctx.fillRect(-9, 10, 18, 18); ctx.fillStyle = '#d4dce8'; ctx.fillRect(-6, 12, 5, 11); ctx.restore();
         ctx.save(); ctx.globalAlpha = .6 + .3 * pu; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(sx, sy + 4, 34, 18, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; const by0 = sy - 58 + Math.round(4 * Math.sin(t * 4)); ctx.fillStyle = '#3a2410'; ctx.fillRect(sx - 9, by0 - 2, 18, 8); ctx.fillRect(sx - 6, by0 + 5, 12, 6); ctx.fillRect(sx - 3, by0 + 10, 6, 5); ctx.fillStyle = '#ffd24a'; ctx.fillRect(sx - 7, by0, 14, 5); ctx.fillRect(sx - 4, by0 + 5, 8, 4); ctx.fillRect(sx - 1, by0 + 8, 2, 4); ctx.restore(); return; }
-      if (H) return; const x = Math.round(MK.x - camX), y = Math.round(MK.y - camY);
+      return; const x = Math.round(MK.x - camX), y = Math.round(MK.y - camY);
       
       ctx.save(); ctx.globalAlpha = .55 + .35 * pu; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.ellipse(x, y, 36 + 3 * pu, 20 + 2 * pu, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x - 13, y - 8); ctx.lineTo(x + 13, y + 8); ctx.moveTo(x + 13, y - 8); ctx.lineTo(x - 13, y + 8); ctx.stroke();
@@ -8079,7 +8079,7 @@ const Title = (() => {
     function hit() {
       if (T >= 0 || P.act || ug || !Entities.inv.shovel) return false;
       if (!H) {
-        P.x = MK.x; P.y = MK.y; base = { x: P.x, y: P.y }; hits = 0;
+        base = { x: P.x, y: P.y }; hits = 0;
         try { for (const n of ['dig', 'torchoff', 'torch']) { const g = Assets.grp[n]; if (g) Assets.urgent(g); } } catch (e) {}
         H = { x: P.x + 1, y: P.y + 5, g: 0, pit: 0, cr: [], crP: 0, seed: Math.random() };
         try { const O2 = World.objs; for (let i = O2.length - 1; i >= 0; i--) { const o = O2[i]; if ((o.kind === 'bench' || o.kind === 'carp' || o.kind === 'chest' || o.kind === 'shelter') && Math.hypot(o.x - H.x, o.y - H.y) < 700) O2.splice(i, 1); } World.ed.bump(); } catch (e) {}
@@ -8228,7 +8228,8 @@ const Title = (() => {
     const DEVB = /[?&]dev\b/.test(location.search) || (() => { try { return localStorage.getItem('uc_dev') === '1'; } catch (e) { return false; } })();
     const DKEY = 'uc_dig_done'; const done = () => { try { return localStorage.getItem(DKEY) === '1'; } catch (e) { return false; } }, can = () => T < 0 && !P.act && !P.swim && !P.wade && !P.raft && P.dying === undefined && !P.dead && !P.carry && !(typeof Title !== 'undefined' && Title.active) && !(typeof Death !== 'undefined' && Death.active) && World.walkable(P.x + 1, P.y + 5) && !World.inWater(P.x + 1, P.y + 5);
     const canMk = () => can() && Math.hypot(P.x - MK.x, P.y - MK.y) < 60;
-    return { tick, ground, over, start, can, done, mark, ug: () => !!(ug && ug.on), ugUse, ugDo, use: () => { if (done() || ug || T >= 0) return null; if (!Entities.inv.shovel) return can() && Math.hypot(P.x - SH.x, P.y - SH.y) < 60 ? { o: { kind: 'getshovel' }, label: '🪏 Pegar pá' } : null; return canMk() || (H && Math.hypot(P.x - MK.x, P.y - MK.y) < 90 && can()) ? { o: { kind: 'digscene' }, label: '⛏ Cavar' } : null; }, getShovel: () => { Entities.inv.shovel = true; say('🪏 Você pegou a pá!'); }, hole: () => !!H && !ug, markOn: () => !ug && T < 0 && !done(), on: false, get T() { return T; }, get dur() { return X.underEnd; }, aud: () => window.__aud, setT: v => { T = v; } };
+    return { tick, ground, over, start, can, done, mark, ug: () => !!(ug && ug.on), ugUse, ugDo, use: () => { if (done() || ug || T >= 0) return null; if (!Entities.inv.shovel) return can() && Math.hypot(P.x - SH.x, P.y - SH.y) < 60 ? { o: { kind: 'getshovel' }, label: '🪏 Pegar pá' } : null; if (H && base && Math.hypot(P.x - base.x, P.y - base.y) > 70) { H = null; hits = 0; }
+ return can() ? { o: { kind: 'digscene' }, label: '⛏ Cavar' } : null; }, getShovel: () => { Entities.inv.shovel = true; say('🪏 Você pegou a pá!'); }, hole: () => !!H && !ug, markOn: () => !ug && T < 0 && !done(), on: false, get T() { return T; }, get dur() { return X.underEnd; }, aud: () => window.__aud, setT: v => { T = v; } };
   })();
 
   requestAnimationFrame(frame);
