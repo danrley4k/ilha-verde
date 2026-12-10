@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121d';
+const ASSET_V = '2026121e';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const Assets = {
   meta: null, tiles: {}, tilesets: null, pg: [], grp: {}, sg: {}, now: 0, TTL: 3600000,
@@ -3754,7 +3754,7 @@ const Entities = (() => {
     if (m !== a.__pm) { if (m === 'roar' || m === 'hurt') Sfx.fxd('trexberro', 1.4, a.x, a.y, .95 + Math.random() * .1, 2000); a.__pm = m; a.__bt = 0; }
     if (m === 'pounce' && !a.__bt && (a.mt || 0) > .27) { a.__bt = 1; Sfx.fxd('trexmordida', 1.2, a.x, a.y, 1, 1300); }
     if (a.moving && m !== 'pounce') { const an = a.running ? 'run' : 'walk', n = Assets.frames('trex', an, a.dir) || 8, i = Math.floor((a.t || 0) * Assets.fps('trex', an)) % n;
-      if (i !== a.__si || an !== a.__sa) { a.__si = i; a.__sa = an; if (i === 0 || i === 4) stampPrint(a, an === 'run'); if (i === 0 || i === 4) Sfx.fxd('trexpasso', an === 'run' ? 1.25 : 1.05, a.x, a.y, an === 'run' ? 1.08 : .9 + Math.random() * .1, 1500); } } else a.__si = -1;
+      if (i !== a.__si || an !== a.__sa) { a.__si = i; a.__sa = an; if (i === 0 || i === (n >> 1)) stampPrint(a, an === 'run'); if (i === 0 || i === (n >> 1)) Sfx.fxd('trexpasso', an === 'run' ? 1.25 : 1.05, a.x, a.y, an === 'run' ? 1.08 : .9 + Math.random() * .1, 1500); } } else a.__si = -1;
     if (m === 'roar' || m === 'chase' || m === 'pounce' || m === 'attack' || (m === 'stalk' && a.tgt === P)) a.__hT = World.clock + 5;
     Sfx.trexMusic(!!(a.__hT > World.clock && dp < 1000 && !P.dead));
   }
