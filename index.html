@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121zf';
+const ASSET_V = '2026121zg';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -7761,7 +7761,8 @@ const Title = (() => {
   const qb = document.getElementById('qual'), qshow = () => { if (qb) qb.textContent = ['HD', 'SD', 'HD+'][window.QUAL]; };
   if (qb) qb.style.display = 'none';
   if (false) { qshow(); const tg = e => { e.preventDefault(); e.stopPropagation(); window.QUAL = (window.QUAL + 1) % 3; window.PIXCAP = 0; window.MATOTHIN = 0; window.LOWFX = 0; try { localStorage.setItem('iv_q2', String(window.QUAL)); } catch (_) {} qshow(); resize(); }; /* escolha manual: tira o limite automático de FPS */ qb.addEventListener('touchstart', tg, { passive: false }); qb.addEventListener('click', tg); }
-  window.__step = 'ctx ok'; addEventListener('resize', resize); resize(); window.__resize = resize; window.__step = 'resize ok';
+  window.__step = 'ctx ok'; addEventListener('resize', resize); resize(); window.__resize = resize;
+  { const again = () => { for (const ms of [60, 250, 700, 1500]) setTimeout(resize, ms); }; document.addEventListener('fullscreenchange', again); document.addEventListener('webkitfullscreenchange', again); addEventListener('orientationchange', again); addEventListener('pageshow', again); if (window.visualViewport) visualViewport.addEventListener('resize', again); }   /* tela cheia / girar: o navegador atualiza o tamanho da janela depois do evento; recalcula o zoom algumas vezes até assentar */ window.__step = 'resize ok';
   // a nuvem e as imagens carregam juntas
   const cloudP = Cloud.boot(); window.__step = 'cloud ok';   // se a nuvem tem um save mais novo, grava no aparelho e recarrega (1x)
   window.__step = 'assets.load'; try { await Assets.load(); } catch (e) { const tx = document.getElementById('tltx'), ic = document.getElementById('tlic'); if (ic) ic.textContent = '⚠️'; if (tx) { tx.style.fontSize = '16px'; tx.textContent = 'Não deu para carregar as imagens do jogo. Confira se a pasta assets está ao lado do index.html. (' + (e && e.message || e) + ')'; } throw e; }
