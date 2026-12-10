@@ -454,7 +454,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <button id="twipe" class="red">Apagar progresso</button><button id="tclose" class="g">Voltar</button></div></div>
 <canvas id="dark"></canvas><div id="vig"></div><div id="fps">…</div><div id="qual">HD</div><div id="hud"></div><div id="tools"></div><div id="craft"></div><div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div id="qbar"></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="fire">🔥</div><div id="firemenu"></div><div id="dropbtn">⬇ Soltar</div><div id="sneak">🧍</div><div id="raftbtn">⚓</div><div id="craftbtn">🛠</div><div id="death"><div class="dbox"><div class="dt">💀 Você morreu</div><div class="dc" id="dcause"></div><div class="dchips" id="dchips"></div><div class="dtip"><b>💡 Dica</b><span id="dtip"></span><button id="dnext">Outra dica ›</button></div><div class="dh">Conheça os perigos da ilha</div><div class="dcards" id="dcards"></div><button id="dres">Renascer na praia</button></div></div><div id="band">🩸<b>0</b></div><div id="toast"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="bwin"></div><div id="bwhy"></div><div id="build"></div><div id="bag"></div><div id="chest"></div><div id="gear">⚙</div><div id="reset">⟲</div><div id="bat">⚔ BATALHA</div><div id="use"></div><div id="atk">⚔</div><div id="stick"><div id="knob"></div></div>
 <script>
-const isJag = k => k === 'jaguar' || k === 'lion';   /* leão do Deserto usa a mesma IA da onça */
+const isJag = k => k === 'jaguar' || k === 'lion' || k === 'trex';   /* leão do Deserto usa a mesma IA da onça */
 // Ajustes gerais. Tudo em pixels do mundo (tile = 64px, igual ao tileset do PixelLab).
 const FT = { ftpa: { sp: 'ft_pinho_alto', s: 1.17, bw: 12, bh: 7, sw: 3.2, sh: [30, 9] }, ftca: { sp: 'ft_carvalho_alto', s: .79, bw: 18, bh: 9, sw: 2.6, sh: [36, 11] }, ftpn: { sp: 'ft_pinho_novo', s: 1.97, bw: 8, bh: 5, sw: 1.2, sh: [15, 5] }, ftar: { sp: 'ft_arvoreta', s: 1.5, bw: 8, bh: 5, sw: 1.4, sh: [16, 5] }, ftgi: { sp: 'ft_gigante', s: 1.7, bw: 46, bh: 22, sw: 1, sh: [44, 12] }, ftce: { sp: 'ft_enorme', s: 1.5, bw: 66, bh: 28, sw: 1, sh: [64, 16] }, ftbe: { sp: 'ft_betula', s: 1.06, bw: 9, bh: 6, sw: 1, sh: [20, 7] }, ftbo: { sp: 'ft_bordo', s: .95, bw: 10, bh: 6, sw: 1, sh: [34, 10] }, ftfa: { sp: 'ft_faia', s: 1, bw: 15, bh: 8, sw: 1, sh: [38, 11] }, ftcd: { sp: 'ft_cedro', s: .95, bw: 11, bh: 6, sw: 1, sh: [36, 10] }, ftsa: { sp: 'ft_salgueiro', s: .95, bw: 15, bh: 8, sw: 1, sh: [34, 10] }, ftab1: { sp: 'ft_arbusto1', s: .6, bw: 12, bh: 6, sw: 1, sh: [22, 7] }, ftab2: { sp: 'ft_arbusto2', s: .6, bw: 12, bh: 6, sw: 1, sh: [22, 7] }, ftou: { sp: 'ft_outono', s: 1.13, bw: 16, bh: 8, sw: 1, sh: [36, 11] } };
 const CONFIG = {
@@ -662,13 +662,13 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '20261209zs';
+const ASSET_V = '20261209zv';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const Assets = {
   meta: null, tiles: {}, tilesets: null, pg: [], grp: {}, sg: {}, now: 0, TTL: 3600000,
   /* nome em português do que está carregando (aparece na barra de início de cada mapa) */
   friendly(src) { const f = String(src).split('?')[0].split('/').pop(); const T = [[/^atlas_(hm|hf)/, 'personagem'], [/^atlas_core/, 'cenário básico'], [/^atlas_perf/, 'árvores e objetos'], [/^atlas_(vila|npcw)/, 'casas e aldeões'], [/^atlas_(alv|arthur|madeira|forja|fx)/, 'portão, muralhas e casas'], [/^atlas_water/, 'água'], [/^atlas_deco/, 'flores e pedras'], [/^tile_|tilesets/, 'terreno'], [/^atlas_(armor|skills|build)/, 'itens e habilidades'], [/^atlas_(camp|dens|raft|mato|muda|ossos|poca)/, 'acampamento e mata'], [/^mapa_/, 'mapa do mundo']]; for (const [r, n] of T) if (r.test(f)) return n; return 'imagens'; },
-  ANAME: { wolf: 'lobo', deer: 'cervo', rabbit: 'coelho', fawn: 'filhote de cervo', boar: 'javali', fox: 'raposa', woodpecker: 'pica-pau', urubu: 'urubu', caranguejo: 'caranguejo', gull: 'gaivota', bear: 'urso', gator: 'jacaré', jaguar: 'onça' },
+  ANAME: { trex: 'T-Rex', wolf: 'lobo', deer: 'cervo', rabbit: 'coelho', fawn: 'filhote de cervo', boar: 'javali', fox: 'raposa', woodpecker: 'pica-pau', urubu: 'urubu', caranguejo: 'caranguejo', gull: 'gaivota', bear: 'urso', gator: 'jacaré', jaguar: 'onça' },
   loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const L = window.__ld; if (L && !L.done) { L.n++; if (!L.pre) { const k = Math.min(1, L.n / L.t); Prog.set(.55 * k, 'Carregando ' + Assets.friendly(src) + '… ' + Math.min(L.n, L.t) + '/' + L.t); } } res(im); }; (window.__pend = window.__pend || {})[src] = 1; im.onerror = () => { try { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t && document.getElementById('tload').style.display !== 'none') t.textContent = '⚠ Falhou: ' + src.split('?')[0] + ' (' + (window.__fail) + ' erro(s))'; } catch (e) {} rej(new Error('falhou ' + src)); }; const _ol = im.onload; im.onload = function () { try { delete window.__pend[src]; } catch (e) {} return _ol.apply(this, arguments); }; im.src = src; }); },
   async load() {
     const E = typeof EMBED !== 'undefined' ? EMBED : null; this.E = E;
@@ -713,7 +713,7 @@ const Assets = {
     if (window.__ld) window.__ld.pre = 1;
     let L = ['wolf', 'deer', 'rabbit', 'fawn', 'boar', 'fox', 'woodpecker', 'urubu', 'caranguejo', 'gull', 'bear', 'gator', 'jaguar'].filter(n => !(typeof LOCS !== 'undefined' && LOCS[LOC] && (LOCS[LOC].clean || (LOCS[LOC].safe && /^(boar|fox|bear)/.test(n))))).flatMap(n => [this.grp[n], this.grp[n + '_x']]).filter(g => g && !g.eager);   /* animações extras (_x) também aqui, na barra: antes carregavam todas juntas no 1º segundo de jogo (travada de ~1 s). Mapas seguros (Acampamento, Alvorada): sem javali, raposa e urso, então nem carrega */
     if (typeof LOCS !== 'undefined' && LOCS[LOC] && LOCS[LOC].clean && this.grp.vila && !this.grp.vila.st) L.push(this.grp.vila);
-    { const DEF = /_x$|^(gator|jaguar|caranguejo|urubu|woodpecker|gull)$/; window.__animDefer = L.filter(g => DEF.test(g.name)); L = L.filter(g => !DEF.test(g.name)); }   /* animações extras e bichos raros carregam aos poucos DEPOIS que o jogo começa (antes: 5 a 17 s de barra); se um deles aparecer antes, o carregamento sob demanda cuida */
+    { const DEF = /_x$|^(gator|jaguar|trex|caranguejo|urubu|woodpecker|gull)$/; window.__animDefer = L.filter(g => DEF.test(g.name)); L = L.filter(g => !DEF.test(g.name)); }   /* animações extras e bichos raros carregam aos poucos DEPOIS que o jogo começa (antes: 5 a 17 s de barra); se um deles aparecer antes, o carregamento sob demanda cuida */
     for (const n of ['bow', 'carrot', 'wx', 'torch', 'torchoff', 'tfogo', 'siu5']) { const g = this.grp[n]; if (g && !g.eager) { g.keep = 1; g.eq = 1; if (!L.includes(g)) L.push(g); } }   /* equipamentos, tocha e comemoração carregam na tela de carregamento, não no meio do jogo */   /* casas e aldeões só carregam na Alvorada */
     const pc = document.getElementById('tlpc'), pause = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < L.length; i++) {
@@ -1921,7 +1921,7 @@ const Death = (() => {
     'Em perigo, o botão 🥷 ajuda a passar despercebido, mas você anda mais devagar.'
   ];
   const CARDS = [['wolf', 'Lobo', 'Caça em matilha e uiva para chamar os outros. Mais perigoso à noite.'], ['boar', 'Javali', 'Parece calmo, mas revida forte se você chegar perto.'], ['urso', 'Urso', 'Vaga solto pela floresta. Muita vida e golpe pesado: evite.'], ['fox', 'Raposa', 'Tímida. Rouba comida e esconde enterrada.']];
-  const NAMES = { wolf: 'um lobo', boar: 'um javali', bear: 'um urso', fox: 'uma raposa', deer: 'um cervo', rabbit: 'um coelho', crab: 'um caranguejo', gull: 'uma gaivota', gator: 'um jacaré', jaguar: 'uma onça', lion: 'um leão', scorpion: 'um escorpião', shark: 'um tubarão' };
+  const NAMES = { trex: 'um T-Rex', wolf: 'um lobo', boar: 'um javali', bear: 'um urso', fox: 'uma raposa', deer: 'um cervo', rabbit: 'um coelho', crab: 'um caranguejo', gull: 'uma gaivota', gator: 'um jacaré', jaguar: 'uma onça', lion: 'um leão', scorpion: 'um escorpião', shark: 'um tubarão' };
   let ti = Math.floor(Math.random() * TIPS.length), on = false;
   const api = { get active() { return on; } };
   api.cause = () => {
@@ -2599,6 +2599,7 @@ const Entities = (() => {
     fawn:   { sprite: 'fawn',   scale: 1.25, tint: null, hp: 14, walk: 44, run: 0,   flee: 118, fearR: 180, meat: 1 },
     gator:  { sprite: 'gator',  scale: 1, tint: null, hp: 90, walk: 32, run: 100, flee: 0, fearR: 0, meat: 5 },
     jaguar: { sprite: 'jaguar', scale: 1, tint: null, hp: 100, walk: 40, run: 140, flee: 0, fearR: 0, meat: 4 },
+    trex: { sprite: 'trex', scale: 1, tint: null, hp: 99999, walk: 46, run: 135, flee: 0, fearR: 0, meat: 0 },   /* T-Rex (teste na praia): usa a IA da onça, não morre */
     scorpion: { sprite: 'scorpion', scale: 1, tint: null, hp: 30, walk: 34, run: 80, flee: 0, fearR: 0, meat: 0 },
     lion: { sprite: 'lion', scale: 1.1, tint: null, hp: 130, walk: 42, run: 150, flee: 0, fearR: 0, meat: 5 },
     dragon: { sprite: 'dragon', scale: .8, tint: null, hp: 99999, walk: 60, run: 60, flee: 0, fearR: 0, meat: 0 }   /* Deserto (teste): voa e solta fogo, sem causar dano */
@@ -2613,7 +2614,7 @@ const Entities = (() => {
   const BABY_K = {}; for (const k in KINDS) BABY_K[k] = Object.assign({}, KINDS[k], { scale: KINDS[k].scale * .55 });   // filhote de coelho: menor
   let animals = [], respawnT = 0;
   const dirOf = (vx, vy) => DIRS[((Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) + 8) % 8 + 6) % 8];
-  const PRED_AVOID = { wolf: 1, boar: 1, bear: 1, jaguar: 1, gator: 1, fox: 1 }, START_SAFE = 1700, __st = { x: 0, y: 0 };   /* predadores ficam longe do ponto de partida */
+  const PRED_AVOID = { wolf: 1, boar: 1, bear: 1, jaguar: 1, trex: 1, gator: 1, fox: 1 }, START_SAFE = 1700, __st = { x: 0, y: 0 };   /* predadores ficam longe do ponto de partida */
   function spawnAnimal(kind, far) { if (LOCS[LOC].desert) return;
     if (LOCS[LOC].safe && (kind === 'boar' || kind === 'fox' || kind === 'bear')) return;   /* Casa: sem javali, raposa e urso; lobos mansos */
     const sp = Player.p;
@@ -2674,6 +2675,7 @@ const Entities = (() => {
     for (let i = 0; i < 7 * AS; i++) spawnAnimal('boar', false);
     { const nb = 1 + (Math.random() < .5 ? 1 : 0); for (let i = 0; i < 5; i++) spawnGator(i === 0 ? 1 : i < nb ? 2 : 0); }   /* 1 ou 2 já começam na praia, tomando sol */
     for (let i = 0; i < 2 * AS; i++) spawnJaguar();
+    setTimeout(() => { if (!animals.some(o => o.kind === 'trex')) spawnTrex(); }, 3500);   /* espera a jangada/jogador assentarem no começo do mapa */
     for (let i = 0; i < 8 * AS; i++) spawnWoodpecker();
     for (let i = 0; i < 4; i++) spawnUrubu();
     for (let i = 0; i < TARGET_FAWN * AS; i++) spawnFawn();
@@ -3722,7 +3724,25 @@ const Entities = (() => {
       animals.push({ kind: 'jaguar', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 1 + Math.random() * 3, t: Math.random() * 9, moving: false, running: false, hp: KINDS.jaguar.hp, hunger: Math.random() * 60, eat: 0, cd: 0, angry: 0, mode: 'rest', mt: 0, restT: 15 + Math.random() * 25 }); return;
     }
   }
+  function spawnTrex() {   /* T-Rex (teste): na praia, à vista de quem chega na jangada */
+    if (LOCS[LOC].safe || LOCS[LOC].fixed || LOCS[LOC].desert) return; const P = Player.p, W2 = World.size, rf = World.objs.find(o => o.kind === 'raft');
+    for (let i = 0; i < 9000; i++) {
+      const x = 200 + Math.random() * (W2.w - 400), y = 200 + Math.random() * (W2.h - 400), dr = rf ? Math.hypot(x - rf.x, y - rf.y) : Math.hypot(x - P.x, y - P.y);
+      if (dr < (i < 6000 ? 520 : 300) || dr > (i < 6000 ? 900 : 1600) || World.inWater(x, y) || !World.walkable(x, y) || !World.beach(x, y) || World.waterNear(x, y, 36)) continue;
+      animals.push({ kind: 'trex', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 2 + Math.random() * 3, t: Math.random() * 9, moving: false, running: false, hp: KINDS.trex.hp, hunger: 20, eat: 0, cd: 0, angry: 0, mode: 'idle', mt: 0, restT: 20 }); return;
+    }
+  }
+  function trexAudio(a, P) {   /* sons do T-Rex: passos nos quadros do pé no chão (volume cai com a distância), berro, mordida e música de ação quando ele te vê */
+    const m = a.mode, dp = Math.hypot(P.x - a.x, P.y - a.y);
+    if (m !== a.__pm) { if (m === 'roar' || m === 'hurt') Sfx.fxd('trexberro', 1.4, a.x, a.y, .95 + Math.random() * .1, 2000); a.__pm = m; a.__bt = 0; }
+    if (m === 'pounce' && !a.__bt && (a.mt || 0) > .27) { a.__bt = 1; Sfx.fxd('trexmordida', 1.2, a.x, a.y, 1, 1300); }
+    if (a.moving && m !== 'pounce') { const an = a.running ? 'run' : 'walk', n = Assets.frames('trex', an, a.dir) || 8, i = Math.floor((a.t || 0) * Assets.fps('trex', an)) % n;
+      if (i !== a.__si || an !== a.__sa) { a.__si = i; a.__sa = an; if (i === 0 || i === 4) Sfx.fxd('trexpasso', an === 'run' ? 1.25 : 1.05, a.x, a.y, an === 'run' ? 1.08 : .9 + Math.random() * .1, 1500); } } else a.__si = -1;
+    if (m === 'roar' || m === 'chase' || m === 'pounce' || m === 'attack' || (m === 'stalk' && a.tgt === P)) a.__hT = World.clock + 5;
+    Sfx.trexMusic(!!(a.__hT > World.clock && dp < 1000 && !P.dead));
+  }
   function updateJaguar(a, dt, K, P) {
+    if (a.kind === 'trex') trexAudio(a, P);
     a.far = false; Assets.touch(K.sprite, Math.abs(a.x - P.x) < 600 && Math.abs(a.y - P.y) < 600);
     a.mt = (a.mt || 0) + dt; a.t += dt; if (a.cd > 0) a.cd -= dt; a.moving = a.running = false; a.sleeping = false;
     if (!World.walkable(a.x, a.y)) { if (!placeNear(a, a.x, a.y)) { a.x = a.hx; a.y = a.hy; } }
@@ -3910,7 +3930,10 @@ const Entities = (() => {
     ctx.globalAlpha = 1;
   }
   function jaguarPose(w) {
-    const S = w.kind === 'lion' ? 'lion' : 'jaguar', d = w.dir, m = w.mode, e = w.mt || 0;
+    const S = w.kind === 'lion' ? 'lion' : w.kind === 'trex' ? 'trex' : 'jaguar', d = w.dir; let m = w.mode; const e = w.mt || 0;
+    if (S === 'trex') { if (m === 'pounce') m = 'attack'; else if (m === 'stalk') return w.moving ? ['trex', 'walk', Math.floor(w.t * Assets.fps('trex', 'walk')) % FR('trex', 'walk', d)] : ['trex', 'idle', Math.floor(w.t * Assets.fps('trex', 'idle')) % FR('trex', 'idle', d)];
+      if (m === 'hurt') m = 'roar'; else if (m === 'lie' || m === 'wake' || m === 'rest' || m === 'sit' || m === 'drink' || m === 'lick') return ['trex', 'idle', Math.floor(w.t * Assets.fps('trex', 'idle')) % FR('trex', 'idle', d)];
+      if (m === 'eat') return ['trex', 'eat', Math.floor(w.t * Assets.fps('trex', 'eat')) % FR('trex', 'eat', d)]; }
     const one = an => [S, an, Math.min(FR(S, an, d) - 1, Math.floor(e * Assets.fps(S, an)))];
     if (m === 'pounce' || m === 'attack' || m === 'roar' || m === 'hurt') return one(m);
     if ((m === 'eat' || m === 'drink' || m === 'sit' || m === 'lick') && Assets.hasAnim(S, m)) return [S, m, Math.floor(w.t * Assets.fps(S, m)) % FR(S, m, d)];
@@ -5689,7 +5712,7 @@ const Entities = (() => {
       { const o = pose(w, K, sp, an2, fr2); sp = o[0]; an2 = o[1]; fr2 = o[2]; }
       if (w.alt > 3) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(Math.round(w.x - camX), Math.round(w.y - camY + 3), w.kind === 'dragon' ? 46 - w.alt * .15 : Math.max(6, 16 - w.alt * .15), w.kind === 'dragon' ? 15 : 5, 0, 0, 6.283); ctx.fill(); }   // sombra de quem voa
       if (w.kind === 'gator' && w.mode !== 'sink' && w.mode !== 'rise' && World.inWater(w.x, w.y)) { const cx = Math.round(w.x - camX), cy = Math.round(w.y - camY); ctx.save(); if (w.emerged) { ctx.fillStyle = 'rgba(6,48,58,.30)'; ctx.beginPath(); ctx.ellipse(cx, cy - 2, 20, 7, 0, 0, 6.283); ctx.fill(); } ctx.strokeStyle = 'rgba(235,252,255,.7)'; ctx.lineWidth = 1.5; for (let k = 0; k < 2; k++) { const ph = (w.t * (w.moving ? 1.1 : .6) + k * .5) % 1; ctx.globalAlpha = (1 - ph) * .75; ctx.beginPath(); ctx.ellipse(cx, cy - 2, 14 + ph * 30, 5 + ph * 11, 0, 0, 6.283); ctx.stroke(); } ctx.restore(); ctx.globalAlpha = 1; }
-      if (!(w.alt > 3) && w.kind !== 'fish' && w.kind !== 'shark' && !w.inDen && !(window.NOL && window.NOL.shadow)) { const SR = { wolf: 15, deer: 16, fawn: 10, boar: 15, bear: 21, fox: 10, rabbit: 7, crab: 6, gull: 6, woodpecker: 4, urubu: 9, gator: 20, jaguar: 14 }[w.kind]; if (SR && !World.inWater(w.x, w.y)) { ctx.fillStyle = 'rgba(10,20,8,.32)'; ctx.beginPath(); ctx.ellipse(Math.round(w.x - camX), Math.round(w.y - camY) - 3, SR, SR * .34, 0, 0, 6.283); ctx.fill(); } }   /* sombra no chão */
+      if (!(w.alt > 3) && w.kind !== 'fish' && w.kind !== 'shark' && !w.inDen && !(window.NOL && window.NOL.shadow)) { const SR = { wolf: 15, deer: 16, fawn: 10, boar: 15, bear: 21, fox: 10, rabbit: 7, crab: 6, gull: 6, woodpecker: 4, urubu: 9, gator: 20, jaguar: 14, trex: 44 }[w.kind]; if (SR && !World.inWater(w.x, w.y)) { ctx.fillStyle = 'rgba(10,20,8,.32)'; ctx.beginPath(); ctx.ellipse(Math.round(w.x - camX), Math.round(w.y - camY) - 3, SR, SR * .34, 0, 0, 6.283); ctx.fill(); } }   /* sombra no chão */
       if (w.kind === 'dragon') dragonFx(ctx, w, camX, camY);
       if (w.kind === 'scorpion') scorpionFx(ctx, w, camX, camY);
 const __ay = w.y - camY - (w.alt || 0) + (an2 === 'run' && !(w.alt > 3) && GDY[w.kind] ? groundDy(sp, an2, w.dir, fr2) * (K.scale || 1) * GDY[w.kind] : 0), __sp = sp, __an = an2, __fr = fr2, __d = w.dir, __k = K.scale, __t = K.tint; if (!(w.alt > 3) && !w.inDen && w.kind !== 'fish' && w.kind !== 'shark' && !(window.NOL && window.NOL.shadow) && window.castSh && !World.inWater(w.x, w.y)) { if (!w.__sid) w.__sid = ++window.__sidN; window.castSh(ctx, Math.round(w.x - camX), Math.round(w.y - camY) - 3, w.x, w.y, 44 * (K.scale || 1), 44 * (K.scale || 1), false, (x, y) => Assets.draw(ctx, __sp, __an, __d, __fr, x, y + 3, __k), w.__sid); }       Assets.draw(ctx, sp, an2, w.dir, fr2, w.x - camX, w.y - camY - (w.alt || 0) + (an2 === 'run' && !(w.alt > 3) && GDY[w.kind] ? groundDy(sp, an2, w.dir, fr2) * (K.scale || 1) * GDY[w.kind] : 0), K.scale, K.tint); if (!(w.alt > 3) && !w.inDen && w.kind !== 'fish' && w.kind !== 'shark' && !w.sleeping && window.litDraw && !World.inWater(w.x, w.y)) window.litDraw(ctx, sp, an2, w.dir, fr2, w.x - camX, __ay, K.scale, w.x, w.y, false, false); if (w.kind === 'fox' && w.loot) { const v = DIRV[w.dir] || [0, 1], vl = Math.hypot(v[0], v[1]) || 1; Assets.draw(ctx, w.loot === 'apple' ? 'apple' : w.loot === 'cooked' ? 'cooked1' : 'meat1', 'rot', '_', 0, Math.round(w.x - camX + v[0] / vl * 15), Math.round(w.y - camY - 9 + v[1] / vl * 6), .4); } drawBars(ctx, w, K, camX, camY); if (w.nap > 0 && !w.moving && !w.sleeping && w.kind !== 'rabbit' && !(w.kind === 'rabbit' && an2 === 'groom') && an2 !== 'lie' && an2 !== 'rest' && an2 !== 'sit') { const zz = (w.t * 1.2) % 1; ctx.globalAlpha = 1 - zz; txt(ctx, 'z', 'bold 14px sans-serif', '#cfe8ff', w.x - camX + 10 + zz * 6, w.y - camY - 40 * K.scale - zz * 12); ctx.globalAlpha = 1; }
@@ -7096,9 +7119,9 @@ const Sfx = (() => {
   // Fica só o ambiente (chuva, vento, água, fogueira) e passos/nado, que soam naturais com ruído.
   const VOICES = false, MUSIC = false;
   /* sons em arquivo (assets/snd/*.mp3): carregam no primeiro toque; se faltar algum, o jogo segue com o som feito por código */
-  const SND = ['ondas', 'grilos', 'coruja', 'fogueira', 'tocha', 'acende', 'pederneira', 'passos', 'machado', 'picareta', 'coletar', 'ferimento', 'siuuu', 'torcida'], BUF = {}, LP = {};
+  const SND = ['ondas', 'grilos', 'coruja', 'fogueira', 'tocha', 'acende', 'pederneira', 'passos', 'machado', 'picareta', 'coletar', 'ferimento', 'siuuu', 'torcida', 'trexpasso', 'trexberro', 'trexmordida'], BUF = {}, LP = {};
   async function loadSnd() { for (const n of SND) { if (BUF[n] !== undefined) continue; BUF[n] = null; try { const r = await fetch('assets/snd/' + n + '.mp3'); if (r.ok && ctx) BUF[n] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { BUF[n] = null; } } }
-  function fx(n, vol, x, y, rate) { if (!ctx || !sndOn || !BUF[n]) return; const o = out(x, y, vol); if (!o) return; const s = ctx.createBufferSource(); s.buffer = BUF[n]; if (rate) s.playbackRate.value = rate; s.connect(o); s.start(); }
+  function fx(n, vol, x, y, rate, far) { if (!ctx || !sndOn || !BUF[n]) return; const o = out(x, y, vol, far); if (!o) return; const s = ctx.createBufferSource(); s.buffer = BUF[n]; if (rate) s.playbackRate.value = rate; s.connect(o); s.start(); }
   function lp(n) { if (LP[n]) return LP[n]; if (!BUF[n] || !ctx) return null; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = BUF[n]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(ambG); s.start(0, Math.random() * BUF[n].duration * .9); return LP[n] = { g, src: s }; }
 
   // o navegador só deixa tocar som depois de um toque/clique: liga no primeiro toque
@@ -7116,7 +7139,15 @@ const Sfx = (() => {
     startAmb(); mNext = ctx.currentTime + .5; loadTheme(); loadSnd();
   }
   /* tema musical em arquivo (assets/musica_tema.mp3, loop sem emenda). Se o arquivo não existir, fica tudo como antes. Pontos do loop opcionais em assets/musica_tema.json: {"start":seg,"end":seg}. Respeita o botão Música das configurações (musG). */
-  let themeSrc = null;
+  let themeSrc = null, themeG = null, tmSrc = null, tmG = null, tmLoading = false, tmOn = false, tmLast = 0;
+  /* música de ação do T-Rex (assets/trex_musica.mp3): entra suave quando ele te vê, o tema normal abaixa; sai devagar quando ele perde você */
+  async function tmLoad() {
+    if (tmSrc || tmLoading || !ctx) return; tmLoading = true;
+    try { const r = await fetch('assets/trex_musica.mp3'); if (r.ok) { const buf = await ctx.decodeAudioData(await r.arrayBuffer()); tmG = ctx.createGain(); tmG.gain.value = 0; tmG.connect(musG); const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(tmG); s.start(); tmSrc = s; tmApply(); } } catch (e) {}
+    tmLoading = false;
+  }
+  function tmApply() { if (!ctx) return; const t = ctx.currentTime; if (tmG) tmG.gain.setTargetAtTime(tmOn ? 1 : 0, t, tmOn ? 1.2 : 2.5); if (themeG) themeG.gain.setTargetAtTime(tmOn ? .12 : 1, t, 1.5); }
+  function trexMusic(on) { if (!ctx) return; if (on) { tmLast = ctx.currentTime; if (!tmSrc) tmLoad(); } if (on === tmOn) return; tmOn = on; tmApply(); }
   async function loadTheme() {
     if (themeSrc || !ctx) return;
     try {
@@ -7125,7 +7156,7 @@ const Sfx = (() => {
       let lp = null; try { const j = await fetch('assets/musica_tema.json'); if (j.ok) lp = await j.json(); } catch (e) {}
       const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
       if (lp && lp.end > lp.start && lp.end <= buf.duration + .05) { src.loopStart = lp.start; src.loopEnd = Math.min(lp.end, buf.duration); }
-      src.connect(musG); src.start(); themeSrc = src; window.__themeOn = true;
+      themeG = ctx.createGain(); src.connect(themeG); themeG.connect(musG); src.start(); themeSrc = src; window.__themeOn = true; tmApply();
     } catch (e) { themeSrc = null; }
   }
   for (const ev of ['touchstart', 'mousedown', 'keydown']) window.addEventListener(ev, init, { capture: true, passive: true });
@@ -7238,6 +7269,7 @@ const Sfx = (() => {
   let pv = { hurt: 0, swim: false, act: null, stepT: 0, fireT: 0, fireD: 1e9, fireX: 0, fireY: 0, waterT: 0, nearW: false };
   function update(dt) {
     if (!ctx || ctx.state !== 'running') return;
+    if (tmOn && ctx.currentTime - tmLast > 2) trexMusic(false);   /* T-Rex parou de avisar (longe ou morto): a música sai */
     music();
     const P = Player.p, A = Entities._animals();
     // ambiente
@@ -7301,7 +7333,7 @@ const Sfx = (() => {
     else { musOn = !musOn; sv('iv_mus', musOn); if (ctx) musG.gain.setTargetAtTime(musOn ? .55 : 0, ctx.currentTime, .3); }
     ui();
   }
-  return { pause: on => { try { if (ctx) on ? ctx.suspend() : ctx.resume(); } catch (e) {} }, get state() { return ctx ? ctx.state : 'off'; }, update, death, toggle, ui, play: (n, x, y) => { if (!ctx) return; if (n === 'siuuu') { fx('siuuu', .4); return; } if (n === 'torcida') { fx('torcida', .36); return; }   /* siuuu: 40% do volume anterior */ if (S[n]) S[n](x, y); } };
+  return { fxd: (n, vol, x, y, rate, far) => fx(n, vol, x, y, rate, far), trexMusic, pause: on => { try { if (ctx) on ? ctx.suspend() : ctx.resume(); } catch (e) {} }, get state() { return ctx ? ctx.state : 'off'; }, update, death, toggle, ui, play: (n, x, y) => { if (!ctx) return; if (n === 'siuuu') { fx('siuuu', .4); return; } if (n === 'torcida') { fx('torcida', .36); return; }   /* siuuu: 40% do volume anterior */ if (S[n]) S[n](x, y); } };
 })();
 
 // Tela inicial: o próprio mundo do jogo rodando ao fundo (câmera passeando entre rios, praias e florestas, seguindo os bichos),
@@ -7897,7 +7929,7 @@ body.title #chat,body.title #chatp,body:has(#bag[style*="flex"]) :is(#chat,#chat
     if (bsnap && Date.now() - watchBuild.t0 > 6000) { for (const k in cur) { const d = cur[k] - (bsnap[k] || 0); if (d > 0 && d < 25) { bpend[k] = (bpend[k] || 0) + d; bT = Date.now(); } } }
     bsnap = cur; if (bT && Date.now() - bT > 1500) { for (const k in bpend) log('build', 'Construiu ' + bpend[k] + '× ' + BN[k], true); bpend = {}; bT = 0; } }
   /* animais: dormindo, acordou, caçando (a morte vem do jogo: "fulano matou fulano") */
-  const AN = { jaguar: 'Onça', lion: 'Leão', scorpion: 'Escorpião', wolf: 'Lobo', deer: 'Cervo', fawn: 'Filhote de cervo', rabbit: 'Coelho', boar: 'Javali', bear: 'Urso', fox: 'Raposa', crab: 'Caranguejo', gull: 'Gaivota', urubu: 'Urubu', woodpecker: 'Pica-pau' }, AS = new WeakMap(); let aniN = 0, aniT = 0;
+  const AN = { trex: 'T-Rex', jaguar: 'Onça', lion: 'Leão', scorpion: 'Escorpião', wolf: 'Lobo', deer: 'Cervo', fawn: 'Filhote de cervo', rabbit: 'Coelho', boar: 'Javali', bear: 'Urso', fox: 'Raposa', crab: 'Caranguejo', gull: 'Gaivota', urubu: 'Urubu', woodpecker: 'Pica-pau' }, AS = new WeakMap(); let aniN = 0, aniT = 0;
   const axy = a => Math.round(a.x) + ',' + Math.round(a.y);
   function watchAni() { let L; try { L = Entities.list(); } catch (e) { return; } const now = Date.now(); if (now - aniT > 1000) { aniT = now; aniN = 0; }
     for (const a of L) { if (a.script || a.kind === 'crab' || a.kind === 'gull' || a.kind === 'urubu' || a.kind === 'woodpecker') continue; let st = AS.get(a); if (!st) { st = { sl: !!a.sleeping, pr: null }; AS.set(a, st); continue; }
