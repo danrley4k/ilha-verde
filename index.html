@@ -454,7 +454,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <button id="twipe" class="red">Apagar progresso</button><button id="tclose" class="g">Voltar</button></div></div>
 <canvas id="dark"></canvas><div id="vig"></div><div id="fps">…</div><div id="qual">HD</div><div id="hud"></div><div id="tools"></div><div id="craft"></div><div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div id="qbar"></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="fire">🔥</div><div id="firemenu"></div><div id="dropbtn">⬇ Soltar</div><div id="sneak">🧍</div><div id="raftbtn">⚓</div><div id="craftbtn">🛠</div><div id="death"><div class="dbox"><div class="dt">💀 Você morreu</div><div class="dc" id="dcause"></div><div class="dchips" id="dchips"></div><div class="dtip"><b>💡 Dica</b><span id="dtip"></span><button id="dnext">Outra dica ›</button></div><div class="dh">Conheça os perigos da ilha</div><div class="dcards" id="dcards"></div><button id="dres">Renascer na praia</button></div></div><div id="band">🩸<b>0</b></div><div id="toast"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="bwin"></div><div id="bwhy"></div><div id="build"></div><div id="bag"></div><div id="chest"></div><div id="gear">⚙</div><div id="reset">⟲</div><div id="bat">⚔ BATALHA</div><div id="use"></div><div id="atk">⚔</div><div id="stick"><div id="knob"></div></div>
 <script>
-const isJag = k => k === 'jaguar' || k === 'lion';   /* leão do Deserto usa a mesma IA da onça */
+const isJag = k => k === 'jaguar' || k === 'lion' || k === 'trex';   /* leão do Deserto usa a mesma IA da onça */
 // Ajustes gerais. Tudo em pixels do mundo (tile = 64px, igual ao tileset do PixelLab).
 const FT = { ftpa: { sp: 'ft_pinho_alto', s: 1.17, bw: 12, bh: 7, sw: 3.2, sh: [30, 9] }, ftca: { sp: 'ft_carvalho_alto', s: .79, bw: 18, bh: 9, sw: 2.6, sh: [36, 11] }, ftpn: { sp: 'ft_pinho_novo', s: 1.97, bw: 8, bh: 5, sw: 1.2, sh: [15, 5] }, ftar: { sp: 'ft_arvoreta', s: 1.5, bw: 8, bh: 5, sw: 1.4, sh: [16, 5] }, ftgi: { sp: 'ft_gigante', s: 1.7, bw: 46, bh: 22, sw: 1, sh: [44, 12] }, ftce: { sp: 'ft_enorme', s: 1.5, bw: 66, bh: 28, sw: 1, sh: [64, 16] }, ftbe: { sp: 'ft_betula', s: 1.06, bw: 9, bh: 6, sw: 1, sh: [20, 7] }, ftbo: { sp: 'ft_bordo', s: .95, bw: 10, bh: 6, sw: 1, sh: [34, 10] }, ftfa: { sp: 'ft_faia', s: 1, bw: 15, bh: 8, sw: 1, sh: [38, 11] }, ftcd: { sp: 'ft_cedro', s: .95, bw: 11, bh: 6, sw: 1, sh: [36, 10] }, ftsa: { sp: 'ft_salgueiro', s: .95, bw: 15, bh: 8, sw: 1, sh: [34, 10] }, ftab1: { sp: 'ft_arbusto1', s: .6, bw: 12, bh: 6, sw: 1, sh: [22, 7] }, ftab2: { sp: 'ft_arbusto2', s: .6, bw: 12, bh: 6, sw: 1, sh: [22, 7] }, ftou: { sp: 'ft_outono', s: 1.13, bw: 16, bh: 8, sw: 1, sh: [36, 11] } };
 const CONFIG = {
@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121m';
+const ASSET_V = '2026121n';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -714,7 +714,7 @@ const Assets = {
     if (window.__ld) window.__ld.pre = 1;
     let L = ['wolf', 'deer', 'rabbit', 'fawn', 'boar', 'fox', 'woodpecker', 'urubu', 'caranguejo', 'gull', 'bear', 'gator', 'jaguar'].filter(n => !(typeof LOCS !== 'undefined' && LOCS[LOC] && (LOCS[LOC].clean || (LOCS[LOC].safe && /^(boar|fox|bear)/.test(n))))).flatMap(n => [this.grp[n], this.grp[n + '_x']]).filter(g => g && !g.eager);   /* animações extras (_x) também aqui, na barra: antes carregavam todas juntas no 1º segundo de jogo (travada de ~1 s). Mapas seguros (Acampamento, Alvorada): sem javali, raposa e urso, então nem carrega */
     if (typeof LOCS !== 'undefined' && LOCS[LOC] && LOCS[LOC].clean && this.grp.vila && !this.grp.vila.st) L.push(this.grp.vila);
-    { const DEF = /_x$|^(gator|jaguar|caranguejo|urubu|woodpecker|gull)$/; window.__animDefer = L.filter(g => DEF.test(g.name)); L = L.filter(g => !DEF.test(g.name)); }   /* animações extras e bichos raros carregam aos poucos DEPOIS que o jogo começa (antes: 5 a 17 s de barra); se um deles aparecer antes, o carregamento sob demanda cuida */
+    { const DEF = /_x$|^(gator|jaguar|trex|caranguejo|urubu|woodpecker|gull)$/; window.__animDefer = L.filter(g => DEF.test(g.name)); L = L.filter(g => !DEF.test(g.name)); }   /* animações extras e bichos raros carregam aos poucos DEPOIS que o jogo começa (antes: 5 a 17 s de barra); se um deles aparecer antes, o carregamento sob demanda cuida */
     for (const n of ['bow', 'carrot', 'wx', 'torch', 'torchoff', 'tfogo', 'siu5']) { const g = this.grp[n]; if (g && !g.eager) { g.keep = 1; g.eq = 1; if (!L.includes(g)) L.push(g); } }   /* equipamentos, tocha e comemoração carregam na tela de carregamento, não no meio do jogo */   /* casas e aldeões só carregam na Alvorada */
     const pc = document.getElementById('tlpc'), pause = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < L.length; i++) {
@@ -1853,13 +1853,13 @@ const Input = (() => {
     stick.x = dx / d * k; stick.y = dy / d * k;
     knob.style.transform = `translate(${stick.x * R}px,${stick.y * R}px)`;
   }
-  addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#title,#gear,#rot,#craft,#bag,#chest,#build,#buildbtn,#raftbtn,#craftbtn,#bagbtn,#atk,#use,#fire,#band,#sneak,#dropbtn,#firemenu,#shmenu,#tools,#hud,#pcard,#qbar,.qs,#ctxb,.skl,#autob,#swapb,#chat,#chatp,#chestput')) return; for (const t of e.changedTouches) if (!stick.on && t.clientX < innerWidth * .45 && t.clientY > innerHeight * .35) { stick.on = true;   /* analógico: toque na parte de baixo à esquerda; ele vai até onde você tocou (sem passar da metade nem subir demais) */ stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY; base.classList.add('act'); base.style.left = t.clientX - SB / 2 + 'px'; base.style.top = t.clientY - SB / 2 + 'px'; move(t); } }, { passive: true });
+  addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#title,#gear,#rot,#craft,#bag,#chest,#build,#buildbtn,#raftbtn,#craftbtn,#bagbtn,#atk,#use,#fire,#band,#sneak,#dropbtn,#firemenu,#shmenu,#tools,#hud,#pcard,#qbar,.qs,#ctxb,.skl,#autob,#swapb,#chat,#chatp,#chestput')) return; for (const t of e.changedTouches) if (!stick.on && t.clientX < innerWidth * .58 && t.clientY > innerHeight * .26) { stick.on = true;   /* analógico: toque na parte de baixo à esquerda; ele vai até onde você tocou (sem passar da metade nem subir demais) */ stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY; base.classList.add('act'); base.style.left = t.clientX - SB / 2 + 'px'; base.style.top = t.clientY - SB / 2 + 'px'; move(t); } }, { passive: true });
   addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === stick.id) move(t); }, { passive: true });
   const reset = () => { stick.on = false; stick.id = null; stick.x = stick.y = 0; base.classList.remove('act'); knob.style.transform = ''; rest(); };
   const end = e => { for (const t of e.changedTouches) if (t.identifier === stick.id) reset(); if (stick.on && (!e.touches || e.touches.length === 0)) reset(); };   /* gesto de 3 dedos do Android / troca de app cancela os toques sem avisar: sem nenhum dedo na tela, o analógico sempre solta */
   addEventListener('touchstart', e => { if (e.touches && e.touches.length >= 3) { reset(); try { window.__ctxHeld && 0; } catch (er) {} } else if (stick.on && e.touches && e.touches.length === e.changedTouches.length) reset(); }, true);
   addEventListener('blur', reset); document.addEventListener('visibilitychange', reset); addEventListener('pagehide', reset);
-  const SB = 150; function rest() { const L = innerWidth > innerHeight; base.style.left = (L ? 150 : 128) - SB / 2 + 'px'; base.style.top = innerHeight - (L ? 112 : 196) - SB / 2 + 'px'; } rest(); addEventListener('resize', () => { if (!stick.on) rest(); });   /* posição de descanso: sempre à mostra */
+  const SB = 150; function rest() { const L = innerWidth > innerHeight; base.style.left = (L ? 104 : 84) - SB / 2 + 'px'; base.style.top = innerHeight - (L ? 112 : 196) - SB / 2 + 'px'; } rest(); addEventListener('resize', () => { if (!stick.on) rest(); });   /* posição de descanso: sempre à mostra */
   addEventListener('touchend', end); addEventListener('touchcancel', end);
   return {
     axis() {
@@ -1867,11 +1867,11 @@ const Input = (() => {
       let x = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
       let y = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
       const now = performance.now(), dt = Math.min(.1, (now - (this.t || now)) / 1000); this.t = now;
-      { const sl = stick.on ? Math.hypot(stick.x, stick.y) : 0; this.eng = this.eng ? sl > .08 : sl > .16; }   /* zona morta com folga: o dedo na beirada não fica liga/desliga (andava e parava sem parar = tremor) */
-      if (stick.on && this.eng) { x = stick.x; y = stick.y; const l = Math.hypot(x, y); if (l < .75) { x *= .75 / l; y *= .75 / l; } }   // velocidade mínima de 1 pixel por quadro (60 px/s): mais devagar a câmera andava 'anda e para' e parecia tremer
+      { const sl = stick.on ? Math.hypot(stick.x, stick.y) : 0; this.eng = this.eng ? sl > .05 : sl > .10; }   /* zona morta com folga: o dedo na beirada não fica liga/desliga (andava e parava sem parar = tremor) */
+      if (stick.on && this.eng) { x = stick.x; y = stick.y; const l = Math.hypot(x, y); if (l < .7) { x *= .7 / l; y *= .7 / l; } }   // velocidade mínima de 1 pixel por quadro (60 px/s): mais devagar a câmera andava 'anda e para' e parecia tremer
       const sprint = keys.has('shift') || (stick.on && Math.hypot(stick.x, stick.y) > .85);
       // suaviza o dedo tremendo no joystick (~60 ms)
-      const k = 1 - Math.exp(-dt / .06); this.sx = (this.sx || 0) + (x - (this.sx || 0)) * k; this.sy = (this.sy || 0) + (y - (this.sy || 0)) * k;
+      const k = 1 - Math.exp(-dt / .035); this.sx = (this.sx || 0) + (x - (this.sx || 0)) * k; this.sy = (this.sy || 0) + (y - (this.sy || 0)) * k;
       if (!x && !y && Math.hypot(this.sx, this.sy) < .08) { this.sx = this.sy = 0; }
       return { x: this.sx, y: this.sy, sprint };
     }
@@ -2608,6 +2608,7 @@ const Entities = (() => {
     boar:   { sprite: 'boar',   scale: 1.45, tint: null, hp: 70, walk: 38, run: 108, flee: 0, fearR: 0, meat: 4 },
     fawn:   { sprite: 'fawn',   scale: 1.25, tint: null, hp: 14, walk: 44, run: 0,   flee: 118, fearR: 180, meat: 1 },
     gator:  { sprite: 'gator',  scale: 1, tint: null, hp: 90, walk: 32, run: 100, flee: 0, fearR: 0, meat: 5 },
+    trex: { sprite: 'trex', scale: 1, tint: null, hp: 99999, walk: 55, run: 190, flee: 0, fearR: 0, meat: 0 },   /* T-Rex: avista de longe e persegue */
     jaguar: { sprite: 'jaguar', scale: 1, tint: null, hp: 100, walk: 40, run: 140, flee: 0, fearR: 0, meat: 4 },
    
     scorpion: { sprite: 'scorpion', scale: 1, tint: null, hp: 30, walk: 34, run: 80, flee: 0, fearR: 0, meat: 0 },
@@ -2624,7 +2625,7 @@ const Entities = (() => {
   const BABY_K = {}; for (const k in KINDS) BABY_K[k] = Object.assign({}, KINDS[k], { scale: KINDS[k].scale * .55 });   // filhote de coelho: menor
   let animals = [], respawnT = 0;
   const dirOf = (vx, vy) => DIRS[((Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) + 8) % 8 + 6) % 8];
-  const PRED_AVOID = { wolf: 1, boar: 1, bear: 1, jaguar: 1, gator: 1, fox: 1 }, START_SAFE = 1700, __st = { x: 0, y: 0 };   /* predadores ficam longe do ponto de partida */
+  const PRED_AVOID = { trex: 1, wolf: 1, boar: 1, bear: 1, jaguar: 1, gator: 1, fox: 1 }, START_SAFE = 1700, __st = { x: 0, y: 0 };   /* predadores ficam longe do ponto de partida */
   function spawnAnimal(kind, far) { if (LOCS[LOC].desert) return;
     if (LOCS[LOC].safe && (kind === 'boar' || kind === 'fox' || kind === 'bear')) return;   /* Casa: sem javali, raposa e urso; lobos mansos */
     const sp = Player.p;
@@ -2704,6 +2705,7 @@ const Entities = (() => {
     if (!LOCS[LOC].safe && !LOCS[LOC].clean && !LOCS[LOC].desert) { const sp0 = World.spawn(), W0 = World.size; for (let n = 0, t = 0; n < window.__bearN && t < 5000; t++) { const x = 300 + Math.random() * (W0.w - 600), y = 300 + Math.random() * (W0.h - 600); if (!World.walkable(x, y) || World.waterNear(x, y, 140) || Math.hypot(x - sp0.x, y - sp0.y) < 1700 || animals.some(o => o.kind === 'bear' && Math.hypot(o.x - x, o.y - y) < 700)) continue; n++; animals.push({ kind: 'bear', x, y, dir: 'south', vx: 0, vy: 0, wait: 2, t: Math.random() * 9, moving: false, running: false, hp: KINDS.bear.hp, hunger: 0, eat: 0, cd: 0, angry: 0, home: { x, y } }); } }   /* urso livre pelo mapa */
     { const sp1 = World.spawn(), W1 = World.size; __st.x = sp1.x; __st.y = sp1.y; if (!LOCS[LOC].fixed && !LOCS[LOC].safe && !LOCS[LOC].desert && !LOCS[LOC].clean) for (const a of animals) { const ca1 = window.__cae; if (!PRED_AVOID[a.kind] || (Math.hypot(a.x - sp1.x, a.y - sp1.y) >= START_SAFE && !(ca1 && Math.hypot(a.x - ca1.x, a.y - ca1.y) < 620))) continue; for (let t = 0; t < 400; t++) { const x = 200 + Math.random() * (W1.w - 400), y = 200 + Math.random() * (W1.h - 400); if (Math.hypot(x - sp1.x, y - sp1.y) < START_SAFE + 200 || (ca1 && Math.hypot(x - ca1.x, y - ca1.y) < 800) || !World.walkable(x, y)) continue; if (a.kind === 'gator' && !World.waterNear(x, y, 140)) continue; a.x = x; a.y = y; if (a.hx !== undefined) { a.hx = x; a.hy = y; } if (a.home) a.home = { x, y }; break; } } }   /* afasta lobo, javali, urso, onça, jacaré e raposa do início */
     anReady = true; applyAn();
+    setTimeout(() => { if (!animals.some(o => o.kind === 'trex')) spawnTrex(); }, 3500);
   }
   let breedT = 0;
   function breedTick(dt) {
@@ -3733,7 +3735,48 @@ const Entities = (() => {
       animals.push({ kind: 'jaguar', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 1 + Math.random() * 3, t: Math.random() * 9, moving: false, running: false, hp: KINDS.jaguar.hp, hunger: Math.random() * 60, eat: 0, cd: 0, angry: 0, mode: 'rest', mt: 0, restT: 15 + Math.random() * 25 }); return;
     }
   }
+  /* ---------- T-Rex: vagueia perto de casa; viu você de longe (~900 px) = ruge e persegue correndo até te alcançar; só desiste se você sumir (>1500 px, água ou escondido) ---------- */
+  function spawnTrex() {
+    if (LOCS[LOC].safe || LOCS[LOC].fixed || LOCS[LOC].desert) return; const P = Player.p, W2 = World.size;
+    for (let i = 0; i < 9000; i++) {
+      const x = 200 + Math.random() * (W2.w - 400), y = 200 + Math.random() * (W2.h - 400), dr = Math.hypot(x - P.x, y - P.y);
+      if (dr < (i < 6000 ? 600 : 400) || dr > (i < 6000 ? 1000 : 1800) || World.inWater(x, y) || !World.walkable(x, y) || World.waterNear(x, y, 60)) continue;
+      animals.push({ kind: 'trex', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 1, t: Math.random() * 9, moving: false, running: false, hp: KINDS.trex.hp, mode: 'idle', mt: 0, cd: 0 }); return;
+    }
+  }
+  function updateRex(a, dt, K, P) {
+    a.far = false; Assets.touch(K.sprite, Math.abs(a.x - P.x) < 700 && Math.abs(a.y - P.y) < 700);
+    a.mt = (a.mt || 0) + dt; a.t += dt; if (a.cd > 0) a.cd -= dt; a.moving = a.running = false; a.sleeping = false;
+    if (!World.walkable(a.x, a.y)) { if (!placeNear(a, a.x, a.y)) { a.x = a.hx; a.y = a.hy; } }
+    const set = m => { a.mode = m; a.mt = 0; }, dp = Math.hypot(P.x - a.x, P.y - a.y), vis = !P.hidden && !P.swim && !P.dead;
+    const go = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, ox = a.x, oy = a.y; step(a, dx / d, dy / d, sp, dt); a.moving = Math.hypot(a.x - ox, a.y - oy) > .05; return a.moving; };
+    switch (a.mode) {
+      case 'idle':
+        if (vis && dp < 900) { a.dir = dirOf(P.x - a.x, P.y - a.y); set('roar'); break; }
+        a.wait -= dt; if (a.wait <= 0) { const an = Math.random() * 6.283, r = 60 + Math.random() * 240; a.tx = a.hx + Math.cos(an) * r; a.ty = a.hy + Math.sin(an) * r; set('wander'); }
+        break;
+      case 'wander':
+        if (vis && dp < 900) { a.dir = dirOf(P.x - a.x, P.y - a.y); set('roar'); break; }
+        if (Math.hypot(a.tx - a.x, a.ty - a.y) < 14 || a.mt > 12 || !go(a.tx, a.ty, K.walk)) { set('idle'); a.wait = 2 + Math.random() * 4; }
+        break;
+      case 'roar':   /* para e ruge virado para você, depois corre */
+        a.dir = dirOf(P.x - a.x, P.y - a.y); if (a.mt >= 1) set('chase');
+        break;
+      case 'chase': {
+        if (!vis || dp > 1500) { set('idle'); a.wait = 3; a.hx = a.x; a.hy = a.y; break; }
+        a.running = true; if (dp < 54 && a.cd <= 0) { a.dir = dirOf(P.x - a.x, P.y - a.y); a.hitDone = false; set('attack'); break; }
+        if (dp > 46) go(P.x, P.y, K.run * .95); a.running = a.moving;
+        break; }
+      case 'attack':
+        a.dir = dirOf(P.x - a.x, P.y - a.y);
+        if (a.mt > .36 && !a.hitDone) { a.hitDone = true; if (vis && dp < 68) { Player.hurt(14, true); bleed(P.x, P.y, false); } }
+        if (a.mt > .8) { a.cd = 1.2; set('chase'); }
+        break;
+      default: set('idle');
+    }
+  }
   function updateJaguar(a, dt, K, P) {
+    if (a.kind === 'trex') return updateRex(a, dt, K, P);
     a.far = false; Assets.touch(K.sprite, Math.abs(a.x - P.x) < 600 && Math.abs(a.y - P.y) < 600);
     a.mt = (a.mt || 0) + dt; a.t += dt; if (a.cd > 0) a.cd -= dt; a.moving = a.running = false; a.sleeping = false;
     if (!World.walkable(a.x, a.y)) { if (!placeNear(a, a.x, a.y)) { a.x = a.hx; a.y = a.hy; } }
@@ -3924,6 +3967,7 @@ const Entities = (() => {
     ctx.globalAlpha = 1;
   }
   function jaguarPose(w) {
+    if (w.kind === 'trex') { const d = w.dir, m = w.mode, e = w.mt || 0; if (m === 'attack' || m === 'roar') return ['trex', m, Math.min(FR('trex', m, d) - 1, Math.floor(e * Assets.fps('trex', m)))]; const an = w.moving ? (w.running ? 'run' : 'walk') : 'idle'; return ['trex', an, Math.floor(w.t * Assets.fps('trex', an)) % FR('trex', an, d)]; }
     const S = w.kind === 'lion' ? 'lion' : 'jaguar', d = w.dir; let m = w.mode; const e = w.mt || 0;
     const one = an => [S, an, Math.min(FR(S, an, d) - 1, Math.floor(e * Assets.fps(S, an)))];
     if (m === 'pounce' || m === 'attack' || m === 'roar' || m === 'hurt') return one(m);
