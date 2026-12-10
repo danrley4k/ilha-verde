@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121q';
+const ASSET_V = '2026121r';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -2705,7 +2705,12 @@ const Entities = (() => {
     if (!LOCS[LOC].safe && !LOCS[LOC].clean && !LOCS[LOC].desert) { const sp0 = World.spawn(), W0 = World.size; for (let n = 0, t = 0; n < window.__bearN && t < 5000; t++) { const x = 300 + Math.random() * (W0.w - 600), y = 300 + Math.random() * (W0.h - 600); if (!World.walkable(x, y) || World.waterNear(x, y, 140) || Math.hypot(x - sp0.x, y - sp0.y) < 1700 || animals.some(o => o.kind === 'bear' && Math.hypot(o.x - x, o.y - y) < 700)) continue; n++; animals.push({ kind: 'bear', x, y, dir: 'south', vx: 0, vy: 0, wait: 2, t: Math.random() * 9, moving: false, running: false, hp: KINDS.bear.hp, hunger: 0, eat: 0, cd: 0, angry: 0, home: { x, y } }); } }   /* urso livre pelo mapa */
     { const sp1 = World.spawn(), W1 = World.size; __st.x = sp1.x; __st.y = sp1.y; if (!LOCS[LOC].fixed && !LOCS[LOC].safe && !LOCS[LOC].desert && !LOCS[LOC].clean) for (const a of animals) { const ca1 = window.__cae; if (!PRED_AVOID[a.kind] || (Math.hypot(a.x - sp1.x, a.y - sp1.y) >= START_SAFE && !(ca1 && Math.hypot(a.x - ca1.x, a.y - ca1.y) < 620))) continue; for (let t = 0; t < 400; t++) { const x = 200 + Math.random() * (W1.w - 400), y = 200 + Math.random() * (W1.h - 400); if (Math.hypot(x - sp1.x, y - sp1.y) < START_SAFE + 200 || (ca1 && Math.hypot(x - ca1.x, y - ca1.y) < 800) || !World.walkable(x, y)) continue; if (a.kind === 'gator' && !World.waterNear(x, y, 140)) continue; a.x = x; a.y = y; if (a.hx !== undefined) { a.hx = x; a.hy = y; } if (a.home) a.home = { x, y }; break; } } }   /* afasta lobo, javali, urso, onça, jacaré e raposa do início */
     anReady = true; applyAn();
-    setTimeout(() => { if (!animals.some(o => o.kind === 'trex')) spawnTrex(); }, 3500);
+    setTimeout(() => { if (!animals.some(o => o.kind === 'trex')) spawnTrex(); }, 2500);
+    setInterval(() => {   /* o rex sempre existe e fica por perto: se sumiu ou ficou longe demais (>1300 px), reaparece a 450-800 px de você */
+      if (document.hidden || LOCS[LOC].safe || LOCS[LOC].fixed || LOCS[LOC].desert || Title.active) return;
+      const r = animals.find(o => o.kind === 'trex'), P = Player.p; if (!r) { spawnTrex(); return; }
+      if (r.mode !== 'chase' && r.mode !== 'attack' && Math.hypot(r.x - P.x, r.y - P.y) > 1300) { animals.splice(animals.indexOf(r), 1); spawnTrex(); }
+    }, 6000);
   }
   let breedT = 0;
   function breedTick(dt) {
@@ -3740,7 +3745,7 @@ const Entities = (() => {
     if (LOCS[LOC].safe || LOCS[LOC].fixed || LOCS[LOC].desert) return; const P = Player.p, W2 = World.size;
     for (let i = 0; i < 9000; i++) {
       const x = 200 + Math.random() * (W2.w - 400), y = 200 + Math.random() * (W2.h - 400), dr = Math.hypot(x - P.x, y - P.y);
-      if (dr < (i < 6000 ? 600 : 400) || dr > (i < 6000 ? 1000 : 1800) || World.inWater(x, y) || !World.walkable(x, y) || World.waterNear(x, y, 60)) continue;
+      if (dr < (i < 6000 ? 450 : 350) || dr > (i < 6000 ? 800 : 1400) || World.inWater(x, y) || !World.walkable(x, y) || World.waterNear(x, y, 60)) continue;
       animals.push({ kind: 'trex', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 1, t: Math.random() * 9, moving: false, running: false, hp: KINDS.trex.hp, mode: 'idle', mt: 0, cd: 0 }); return;
     }
   }
