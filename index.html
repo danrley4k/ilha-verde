@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121ze';
+const ASSET_V = '2026121zf';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -2070,7 +2070,7 @@ const Player = (() => {
     input = Object.assign({}, input, { sprint: input.sprint && !p.exh && !window.__aimSlow });
     p.run = p.moving && input.sprint && !p.sneak && !p.act && !p.carry && !p.swim && !p.wade;
     if (p.moving) {
-      const sp = CONFIG.PLAYER_SPEED * (window.__aimSlow || (p.act && p.act.anim === 'shoot') ? .38 : 1) * (p.slowT > 0 ? .5 : 1) * (p.swim ? .55 : 1) * (p.wade ? .78 : 1) * (!p.swim && !p.raft && !LOCS[LOC].fixed && World.inMato(p.x, p.y, 26) ? .45 : 1) * (p.raft ? (p.raftDeck ? .5 : .85 + .15 * (p.raft.hp | 0)) : 1) * (input.sprint && !p.sneak && !p.carry && !p.swim && !p.wade ? CONFIG.SPRINT : 1) * Math.min(1, len) * (p.battle > 0 ? .88 : 1) * (p.sneak ? .5 : 1) * (p.act ? .75 : 1) * (p.carry ? (p.carry === 'leaves' ? .8 : .6) : 1) * (window.Weight && window.Weight.calc ? window.Weight.calc() : 1), dx = input.x / len * sp * dt, dy = input.y / len * sp * dt;
+      const sp = CONFIG.PLAYER_SPEED * (window.__aimSlow || (p.act && p.act.anim === 'shoot') ? .6 : 1) * (p.slowT > 0 ? .5 : 1) * (p.swim ? .55 : 1) * (p.wade ? .78 : 1) * (!p.swim && !p.raft && !LOCS[LOC].fixed && World.inMato(p.x, p.y, 26) ? .45 : 1) * (p.raft ? (p.raftDeck ? .5 : .85 + .15 * (p.raft.hp | 0)) : 1) * (input.sprint && !p.sneak && !p.carry && !p.swim && !p.wade ? CONFIG.SPRINT : 1) * Math.min(1, len) * (p.battle > 0 ? .88 : 1) * (p.sneak ? .5 : 1) * (p.act ? .75 : 1) * (p.carry ? (p.carry === 'leaves' ? .8 : .6) : 1) * (window.Weight && window.Weight.calc ? window.Weight.calc() : 1), dx = input.x / len * sp * dt, dy = input.y / len * sp * dt;
       if (can(p.x + dx, p.y)) p.x += dx;
       if (can(p.x, p.y + dy)) p.y += dy;
       const dl = Entities.dirLock && Entities.dirLock(); if (dl) p.dir = dl;   /* arco: a direção fica travada ao mirar e atirar (andar não vira o boneco) */
@@ -4829,7 +4829,7 @@ const Entities = (() => {
     Player.setSneak(false); let ang = fang, dist = fdist;
     if (ang === undefined) { const dv = DIRV[p.dir] || [0, 1]; ang = Math.atan2(dv[1], dv[0]); dist = 300; }
     if (!(dist > 0)) dist = 300; p.dir = dirName(Math.cos(ang), Math.sin(ang)); SK.bowCd = .9; p.battle = 0;
-    if (Player.startAct('shoot', null, () => { const vx = Math.cos(ang), vy = Math.sin(ang); ARROWS.push({ x: p.x + vx * 18, y: p.y + vy * 10, sx: p.x + vx * 18, sy: p.y + vy * 10, vx, vy, ang, dist, run: 0, state: 'fly', t: 0, h: 22 }); emitNoise(p.x, p.y, 150); }, 'player_bow', 2.1, true)) { p.act.hitK = .42; p.act.fdir = p.dir; } else SK.bowCd = 0;
+    if (Player.startAct('shoot', null, () => { const vx = Math.cos(ang), vy = Math.sin(ang); ARROWS.push({ x: p.x + vx * 18, y: p.y + vy * 10, sx: p.x + vx * 18, sy: p.y + vy * 10, vx, vy, ang, dist, run: 0, state: 'fly', t: 0, h: 22 }); emitNoise(p.x, p.y, 150); }, 'player_bow', 2.6, true)) { p.act.hitK = .28; p.act.fdir = p.dir; } else SK.bowCd = 0;
   }
   function arrowTick(dt) {
     for (let i = ARROWS.length - 1; i >= 0; i--) { const a = ARROWS[i];
@@ -4858,7 +4858,7 @@ const Entities = (() => {
     if (!(inv.machete && inv.eq === 'machete') || SK.thrown) { Save.flash('🗡 Equipe o facão para arremessar'); return; }
     Player.setSneak(false); const tgt = window.NET_GUEST ? null : nearestAnimal(p, 230); if (tgt && Math.abs(tgt.y - p.y) + Math.abs(tgt.x - p.x) > 0) p.dir = dirName(tgt.x - p.x, tgt.y - p.y); if (fdir) p.dir = fdir;   /* direção livre: o corpo olha para o lado mais perto, o facão vai no ângulo exato */
     SK.cd[0] = 2; p.battle = 7; if (window.Wear) { Wear.hit('machete'); Wear.hit('machete'); }   /* 2 s só para não repetir o toque; a recarga de 30 s começa quando o facão volta */
-    if (Player.startAct('throw', null, () => { const dv = DIRV[p.dir] || [0, 1], L = Math.hypot(dv[0], dv[1]) || 1; let vx = dv[0] / L, vy = dv[1] / L, res = 0; if (fang !== undefined) { vx = Math.cos(fang); vy = Math.sin(fang); res = fang - Math.atan2(vy / 1, vx / 1) * 0 - Math.atan2(dv[1], dv[0]); res = Math.atan2(Math.sin(res), Math.cos(res)); } SK.thrown = true; drops.push({ type: 'machete', x: p.x + vx * 20, y: p.y + vy * 20, vx, vy, left: 200, fly: true, dir: p.dir, res, age: 0 }); emitNoise(p.x, p.y, 120); showHud(); }, 'player_mach', .6)) { p.act.hitK = .42; }
+    if (Player.startAct('throw', null, () => { const dv = DIRV[p.dir] || [0, 1], L = Math.hypot(dv[0], dv[1]) || 1; let vx = dv[0] / L, vy = dv[1] / L, res = 0; if (fang !== undefined) { vx = Math.cos(fang); vy = Math.sin(fang); res = fang - Math.atan2(vy / 1, vx / 1) * 0 - Math.atan2(dv[1], dv[0]); res = Math.atan2(Math.sin(res), Math.cos(res)); } SK.thrown = true; drops.push({ type: 'machete', x: p.x + vx * 20, y: p.y + vy * 20, vx, vy, left: 200, fly: true, dir: p.dir, res, age: 0 }); emitNoise(p.x, p.y, 120); showHud(); }, 'player_mach', .6)) { p.act.hitK = .28; }
     else SK.cd[0] = 0;
   }
   function defend() {
