@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121h';
+const ASSET_V = '2026121i';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -3771,7 +3771,8 @@ const Entities = (() => {
     a.far = false; Assets.touch(K.sprite, Math.abs(a.x - P.x) < 600 && Math.abs(a.y - P.y) < 600);
     a.mt = (a.mt || 0) + dt; a.t += dt; if (a.cd > 0) a.cd -= dt; a.moving = a.running = false; a.sleeping = false;
     if (!World.walkable(a.x, a.y)) { if (!placeNear(a, a.x, a.y)) { a.x = a.hx; a.y = a.hy; } }
-    const set = m => { a.mode = m; a.mt = 0; }, dp = Math.hypot(P.x - a.x, P.y - a.y);
+    const set = m => { a.mode = m; a.mt = 0; if (m === 'chase') { a.__bd = undefined; a.__bt = 0; a.__blk = 0; } }, dp = Math.hypot(P.x - a.x, P.y - a.y);   /* cada perseguição começa sem o 'barrado' da anterior */
+    if (a.mode !== 'chase' && a.__bd !== undefined) { a.__bd = undefined; a.__bt = 0; }
     if (a.rage > 0) a.rage -= dt; a.hunger = Math.min(100, (a.hunger || 0) + dt * .4 * (1 + Weather.night())); if (K.sprite === 'lion') a.thirst = Math.min(100, (a.thirst || 0) + dt * .7);
     const findWater = () => { for (let k = 0; k < 150; k++) { const an = Math.random() * 6.283, r = 60 + Math.random() * 700, x = a.x + Math.cos(an) * r, y = a.y + Math.sin(an) * r; if (!World.walkable(x, y) || !World.firm(x, y) || World.inWater(x, y) || !World.waterNear(x, y, 82)) continue; { let ok = true; for (let q = 1; q < 12 && ok; q++) { const px = a.x + (x - a.x) * q / 12, py = a.y + (y - a.y) * q / 12; if (!World.walkable(px, py) || World.objAt && false) ok = false; } if (!ok) continue; } for (const dd of DIRS) { const v = DIRV[dd] || [0, 1], l = Math.hypot(v[0], v[1]) || 1; if (World.inWater(x + v[0] / l * 72, y + v[1] / l * 72)) return { x, y, d: dd }; } } return null; };
     const go = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, ox = a.x, oy = a.y; step(a, dx / d, dy / d, sp, dt); a.moving = Math.hypot(a.x - ox, a.y - oy) > .05; return a.moving; };
