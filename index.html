@@ -662,8 +662,9 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121g';
+const ASSET_V = '2026121h';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
+const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
   meta: null, tiles: {}, tilesets: null, pg: [], grp: {}, sg: {}, now: 0, TTL: 3600000,
   /* nome em português do que está carregando (aparece na barra de início de cada mapa) */
@@ -800,6 +801,13 @@ const Assets = {
     }
     pg.g.use = this.now;
     const a = this.meta.sprites[name].anchor, s = scale || 1;
+    if (s !== 1 && !tint && !window.NOSB && s !== Math.round(s) && im.complete !== false && SBK[name.split('_')[0]]) {   /* escala quebrada (cervo 1,25x, gaivota 0,85x...): sprite já reamostrado com suavização, 1 vez por quadro de animação; no lugar de pixels de tamanhos diferentes */
+      const sb = f.sb || (f.sb = {}); let c = sb[s];
+      if (!c) { const w = Math.max(1, Math.round(f[2] * s)), h = Math.max(1, Math.round(f[3] * s)); if ((this._sbN = (this._sbN || 0) + 1) > 260) { for (const o of this._sbL || []) { try { o.width = o.height = 0; } catch (e) {} } this._sbL = []; this._sbN = 1; for (const k in this.fc) for (const an in this.fc[k]) for (const dd in this.fc[k][an]) for (const fr in this.fc[k][an][dd]) { const q = this.fc[k][an][dd][fr]; if (q && q.sb) q.sb = null; } if (!f.sb) f.sb = {}; }
+        c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; try { g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, w, h); } catch (e) { c = null; }
+        if (c) { (f.sb || (f.sb = {}))[s] = c; (this._sbL || (this._sbL = [])).push(c); } }
+      if (c && c.width) { ctx.drawImage(c, 0, 0, c.width, c.height, Math.round(x + (f[4] - a[0]) * s), Math.round(y + (f[5] - a[1]) * s), c.width, c.height); return; }
+    }
     ctx.drawImage(tint ? this.tintOf(pg, tint) : im, f[0], f[1], f[2], f[3], Math.round(x + (f[4] - a[0]) * s), Math.round(y + (f[5] - a[1]) * s), Math.round(f[2] * s), Math.round(f[3] * s));
   },
   icon(name, size) { // sprite parado do atlas num canvas quadrado (ícones de mochila/bancada)
@@ -6666,7 +6674,7 @@ const Weather = (() => {
       if (kk !== vigK) { vigK = kk; if (!vigC) { vigC = document.createElement('canvas'); vigC.width = vigC.height = 100; vigC.__lin = 1; } const g = vigC.getContext('2d'); g.clearRect(0, 0, 100, 100); g.save(); g.translate(50, 52); g.scale(80, 76); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1), cc = a => `rgba(${cr},${cg},${cb},${a})`;
         gr.addColorStop(0, cc(0)); gr.addColorStop(.36, cc(0)); gr.addColorStop(.46, cc(.03)); gr.addColorStop(.56, cc(.09)); gr.addColorStop(.66, cc(.19)); gr.addColorStop(.76, cc(.33)); gr.addColorStop(.86, cc(.52)); gr.addColorStop(.94, cc(.7)); gr.addColorStop(1, cc(.92)); g.fillStyle = gr; g.fillRect(-2, -2, 4, 4); g.restore(); vigC.__glv = (vigC.__glv | 0) + 1; vigC.__o = +o; } }   /* vinheta desenhada no canvas do jogo, não numa camada do navegador */
     // noite: escuridão em 1/4 de resolução num canvas pequeno, esticado pelo navegador
-    const n = night(), gk = Math.max(golden(), dusk(), dawnK());
+    const n = night(), gk = 0;   /* sem o filtro laranja/rosa do sol (entardecer/amanhecer): só a escuridão da noite */
     if (n < .02 && gk < .02) { darkOn = false; }
     else {
       const Q = 4, dw = Math.ceil(vw / Q), dh = Math.ceil(vh / Q); darkOn = true;   /* a escuridão agora é desenhada dentro do canvas do jogo (1 camada de tela cheia a menos no navegador) */
@@ -6701,7 +6709,7 @@ const Weather = (() => {
         else if (o.kind === 'vila') { const vg = window.VGLOW[o.sp]; if (vg && o.x > camX - 300 && o.x < camX + vw + 300 && o.y > camY - 300 && o.y < camY + vh + 300) { const sc = o.sc || 1; warm(o.x - camX + vg[0] * sc, o.y - camY + vg[1] * sc, vg[2] * sc * 1.15, .5 * n); } }
       }
       }
-      { const du = dusk(), dw0 = dawnK(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      { const du = 0, dw0 = 0; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
         if (du > .02) { g.fillStyle = `rgba(255,110,30,${(.32 * du).toFixed(3)})`; g.fillRect(0, 0, dw, dh); const v2 = g.createRadialGradient(dw / 2, dh / 2, Math.min(dw, dh) * .3, dw / 2, dh / 2, Math.max(dw, dh) * .7); v2.addColorStop(0, 'rgba(0,0,0,0)'); v2.addColorStop(1, `rgba(150,35,40,${(.45 * du).toFixed(3)})`); g.fillStyle = v2; g.fillRect(0, 0, dw, dh); }
         if (dw0 > .02) { g.fillStyle = `rgba(255,140,185,${(.22 * dw0).toFixed(3)})`; g.fillRect(0, 0, dw, dh); g.fillStyle = `rgba(150,180,255,${(.06 * dw0).toFixed(3)})`; g.fillRect(0, 0, dw, dh); const v3 = g.createLinearGradient(0, 0, 0, dh); v3.addColorStop(0, 'rgba(255,200,170,0)'); v3.addColorStop(1, `rgba(220,225,255,${(.2 * dw0).toFixed(3)})`); g.fillStyle = v3; g.fillRect(0, 0, dw, dh); } }   /* entardecer alaranjado forte / amanhecer rosado com névoa fria */
       g.globalAlpha = 1; }
@@ -6712,7 +6720,7 @@ const Weather = (() => {
     cam.x = camX; cam.y = camY; overlays(vw, vh);
     // tinta (chuva azulada / calor alaranjado) e gotas: desenhadas no canvas do jogo (poucos pixels) em vez de camadas do navegador na tela física inteira
     const tk = rain > .02 ? 'r' + Math.round(rain * 30) : heat > .02 ? 'h' + Math.round(heat * 30) : '';
-    if (tk !== tintKey) { tintKey = tk; tintStyle = !tk ? '' : rain > .02 ? `rgba(18,36,70,${(.3 * rain).toFixed(3)})` : `rgba(255,150,40,${(.13 * heat).toFixed(3)})`; }
+    if (tk !== tintKey) { tintKey = tk; tintStyle = !tk ? '' : rain > .02 ? `rgba(18,36,70,${(.3 * rain).toFixed(3)})` : ''; }
     if (tintStyle) { ctx.fillStyle = tintStyle; ctx.fillRect(0, 0, vw, vh); }
     if (vigC && !Title.active) { ctx.globalAlpha = vigC.__o; ctx.imageSmoothingEnabled = true; ctx.drawImage(vigC, 0, 0, 100, 100, 0, 0, vw, vh); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; }
     if (darkOn && darkEl.width > 1) { ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(darkEl, 0, 0, darkEl.width, darkEl.height, 0, 0, vw, vh); ctx.imageSmoothingEnabled = false; }
