@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121f';
+const ASSET_V = '2026121g';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const Assets = {
   meta: null, tiles: {}, tilesets: null, pg: [], grp: {}, sg: {}, now: 0, TTL: 3600000,
@@ -3772,7 +3772,7 @@ const Entities = (() => {
     const wanderPick = () => { for (let k = 0; k < 10; k++) { const an = Math.random() * 6.283, r = 60 + Math.random() * 260, x = a.hx + Math.cos(an) * r, y = a.hy + Math.sin(an) * r; if (World.walkable(x, y) && !World.waterNear(x, y, 90)) { a.tx = x; a.ty = y; return; } } a.tx = a.hx; a.ty = a.hy; };
     if (a.hp0 === undefined) a.hp0 = a.hp;
     if (a.hp < a.hp0) {
-      a.hp0 = a.hp; a.rage = 12; a.tgt = P; a.hitAt = World.clock; a.agro = World.clock + 14;
+      a.hp0 = a.hp; a.rage = a.kind === 'trex' ? 60 : 12; a.tgt = P; a.hitAt = World.clock; a.agro = World.clock + (a.kind === 'trex' ? 60 : 14);
       if (a.kind === 'trex') { if (a.fury > World.clock) a.fury = Math.max(a.fury, World.clock + 12); else if (Math.random() < .3) { a.fury = World.clock + 16; a.furyRoar = 1; } }
       if (false) { set('flee'); a.fleeT = 7; }
       else if (a.mode === 'rest' || a.mode === 'lie' || a.mode === 'wake' || a.mode === 'wander' || a.mode === 'idle' || a.mode === 'stalk' || a.mode === 'roar' || a.mode === 'eat' || a.mode === 'drink' || a.mode === 'drinkgo' || a.mode === 'sit' || a.mode === 'lick') set('hurt');
@@ -3838,7 +3838,7 @@ const Entities = (() => {
         if (d > 46) ok = go(T.x, T.y, K.run * .95); a.running = ok;   /* colada no alvo esperando a recarga: fica parada em vez de empurrar/tremer */
         if (a.kind === 'trex') { if (a.__bd === undefined || d < a.__bd - 25) { a.__bd = d; a.__bt = 0; } else a.__bt += dt; if (a.__bt > 1.4 && d > 110) { a.__blk = 6; a.__bt = 0; a.__bd = undefined; } }   /* 1,4 s sem chegar mais perto = barrado (rio) */
         }
-        if (a.mt > (a.agro > World.clock ? 30 : a.rage > 0 ? 14 : 8) || d > (a.rage > 0 || a.agro > World.clock ? 700 : 380)) { a.tgt = null; a.cd = 6; a.rage = 0; set('idle'); a.wait = 3; }
+        if (a.kind === 'trex' ? (a.mt > (a.agro > World.clock || a.rage > 0 ? 180 : 8) || d > (a.agro > World.clock || a.rage > 0 ? 1600 : 380)) : (a.mt > (a.agro > World.clock ? 30 : a.rage > 0 ? 14 : 8) || d > (a.rage > 0 || a.agro > World.clock ? 700 : 380))) {   /* T-Rex machucado não desiste: persegue até 1600 px / 3 min */ a.tgt = null; a.cd = 6; a.rage = 0; set('idle'); a.wait = 3; }
         break; }
       case 'attack': {
         const T = a.tgt || P; a.dir = dirOf(T.x - a.x, T.y - a.y);
