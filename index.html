@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121zc';
+const ASSET_V = '2026121zd';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -3745,8 +3745,8 @@ const Entities = (() => {
     if (LOCS[LOC].safe || LOCS[LOC].fixed || LOCS[LOC].desert) return; const P = Player.p, W2 = World.size;
     for (let i = 0; i < 9000; i++) {
       const x = 200 + Math.random() * (W2.w - 400), y = 200 + Math.random() * (W2.h - 400), dr = Math.hypot(x - P.x, y - P.y);
-      if (dr < (i < 6000 ? 450 : 350) || dr > (i < 6000 ? 800 : 1400) || World.inWater(x, y) || !World.walkable(x, y) || World.waterNear(x, y, 60)) continue;
-      animals.push({ kind: 'trex', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 1, t: Math.random() * 9, moving: false, running: false, hp: KINDS.trex.hp, mode: 'idle', mt: 0, cd: 0 }); return;
+      if (dr < (i < 6000 ? 650 : 450) || dr > (i < 6000 ? 950 : 1400) || World.inWater(x, y) || !World.walkable(x, y) || World.waterNear(x, y, 60)) continue;
+      animals.push({ kind: 'trex', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 1, t: Math.random() * 9, moving: false, running: false, hp: KINDS.trex.hp, mode: 'idle', mt: 0, cd: 0, calm: World.clock + 25 }); return;   /* 25 s sem te notar ao nascer: dá tempo de se situar no começo do mapa */
     }
   }
   const PRINTS = [], PIMG = ['pegada_a', 'pegada_b'].map(n => { const im = new Image(); im.src = 'assets/' + n + '.png?v=' + ASSET_V; return im; }); window.__prints = PRINTS;
@@ -3766,7 +3766,7 @@ const Entities = (() => {
     a.far = false; Assets.touch(K.sprite, Math.abs(a.x - P.x) < 700 && Math.abs(a.y - P.y) < 700);
     a.mt = (a.mt || 0) + dt; a.t += dt; if (a.cd > 0) a.cd -= dt; a.moving = a.running = false; a.sleeping = false;
     if (!World.walkable(a.x, a.y)) { if (!placeNear(a, a.x, a.y)) { a.x = a.hx; a.y = a.hy; } }
-    const set = m => { a.mode = m; a.mt = 0; }, dp = Math.hypot(P.x - a.x, P.y - a.y), vis = !P.hidden && !P.swim && !P.wade && !P.dead && !World.inWater(P.x, P.y) && World.clock > (a.calm || 0);   /* na água (rio/mar) ele ignora você; depois de largar, fica 8 s sem te notar (sem ir e voltar) */
+    const set = m => { a.mode = m; a.mt = 0; }, dp = Math.hypot(P.x - a.x, P.y - a.y), vis = !P.hidden && !P.swim && !P.wade && !P.dead && !P.raft && !(World.onPlat && World.onPlat(P.x, P.y)) && !World.inWater(P.x, P.y) && World.clock > (a.calm || 0);   /* na água (rio/mar) ele ignora você; depois de largar, fica 8 s sem te notar (sem ir e voltar) */
     const go = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, ox = a.x, oy = a.y; step(a, dx / d, dy / d, sp, dt); a.moving = Math.hypot(a.x - ox, a.y - oy) > .05; return a.moving; };
     if (a.mode !== 'chase') { a.__bd = undefined; a.__stuck = 0; }
     if (a.mode !== a.__pm) { if (a.mode === 'roar') Sfx.fxd('trexberro', 1.4, a.x, a.y, .95 + Math.random() * .1, 2000); a.__pm = a.mode; }
