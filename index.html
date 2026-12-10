@@ -662,7 +662,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121zn';
+const ASSET_V = '2026121zp';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -2250,7 +2250,7 @@ const Entities = (() => {
   function cocoGrow(o) { const p = Player.p; if (Math.hypot(o.x - p.x, o.y - p.y) < 300) { o.cgT = 60; return; } let n = 0; for (let _i7 = 0, q; _i7 < World.objs.length && (q = World.objs[_i7], true); _i7++) if (q.kind === 'cocochao' && !q.dead && Math.abs(q.x - o.x - 22) < 90 && Math.abs(q.y - o.y) < 70) n++; if (n >= 2) return;
     for (let k = 0; k < 8; k++) { const an = Math.random() * 6.283, rd = 30 + Math.random() * 24, x = o.x + 22 + Math.cos(an) * rd, y = o.y + 8 + Math.sin(an) * rd * .55; if (World.walkable(x, y) && !World.inWater(x, y)) { World.add({ kind: 'cocochao', x, y, ph: Math.random() * 9 }); return; } } }; // coqueiro novo em ~3 dias de jogo (1 dia = 600 s); cocos caem no chão a cada ~0,7 dia // coqueiro novo em ~3 dias de jogo (1 dia = 600 s); cocos voltam em ~0,7 dia
   let regrow = [];
-  let burnT = 0, drops = [], t = 0, hudT = 0, useT = 0; const useEl = document.getElementById('use'), atkEl = document.getElementById('atk'), batEl = document.getElementById('bat'); const invRaw = { plank: 0, canteen: true, dirty: 0, twig: 0, coconut: 0, torch: 1, straw: 0, skewer: 0, water: 3, bandage: 2, wood: 0, fiber: 0, stone: 0, meat: 0, apple: 5, axe: true, pickaxe: true, spear: true, machete: true, bow: true, carrot: true, rod: true, shovel: true, fish: 0, leather: 0, eq: null, eq2: null, arm: null, cooked: 3, campfire: 0, fence: 0, shelter: 0, chest: 0, bench: 0, floor: 0, wall: 0, roof: 0, door: 0, carp: 0, rope: 0, coal: 0, bag: 1 };
+  let burnT = 0, drops = [], t = 0, hudT = 0, useT = 0; const useEl = document.getElementById('use'), atkEl = document.getElementById('atk'), batEl = document.getElementById('bat'); const invRaw = { plank: 0, canteen: true, dirty: 0, twig: 0, coconut: 0, torch: 1, straw: 0, skewer: 0, water: 3, bandage: 2, wood: 0, fiber: 0, stone: 0, meat: 0, apple: 5, axe: true, pickaxe: true, spear: true, machete: true, bow: true, carrot: true, rod: true, fish: 0, leather: 0, eq: null, eq2: null, arm: null, cooked: 3, campfire: 0, fence: 0, shelter: 0, chest: 0, bench: 0, floor: 0, wall: 0, roof: 0, door: 0, carp: 0, rope: 0, coal: 0, bag: 1 };
   /* MOCHILA EM ESPAÇOS: cada espaço guarda até 20 do mesmo item; ferramenta e cantil ocupam 1 espaço cada. Sem mochila 16 espaços, mochila nível 1 = 28, nível 2 (reforçada) = 40.
      Tudo que entra no inventário passa por aqui (Proxy): o que não couber cai no chão aos seus pés. */
   /* PESO DA MOCHILA: cada item pesa; passando da metade da capacidade o personagem anda mais devagar (até -35%) e perde parte do sprint.
@@ -5232,7 +5232,7 @@ const Entities = (() => {
   let RXV = 12;   /* folga de detecção: a área verde aparece um pouco antes; ao apertar, o personagem anda até o ponto de uso */
   let GOTO = null, FORCE = false;
   function findUse() {
-    const p = Player.p; const RX = AUTO.on || window.NET_GUEST ? 0 : RXV; let best = null, bd = 70 + RX, label = ''; if (p.swim) return null;
+    const p = Player.p; const RX = AUTO.on || window.NET_GUEST ? 0 : RXV; let best = null, bd = 70 + RX, label = ''; if (window.Dig && Dig.ug()) return Dig.ugUse(); if (p.swim) return null; if (window.Dig) { const dg = Dig.use(); if (dg) return dg; }
     { const tr = World.trail(); if (tr && !p.carry && Math.hypot(tr.x - p.x, tr.y - p.y) < 62 + RX) return { o: { kind: 'trilha', to: tr.to }, label: '🧭 Ir para ' + LOCS[tr.to].name }; }   /* perto da placa da trilha: viajar tem prioridade */
     { const cn = World.near.find(o => o.kind === 'caetano' && Math.hypot(o.x - p.x, o.y - p.y) < 100 + RX); if (cn) return { o: cn, label: '💬 Falar com Caetano' }; }
     if (LOC === 'alvorada') { let bn = null, bd = 85 + RX; for (const o of World.near) if (o.kind === 'npc' && !o.hid && !o.nn) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bd) { bd = d; bn = o; } } if (bn) return { o: bn, label: '💬 Falar com ' + bn.nm }; }
@@ -5263,13 +5263,14 @@ const Entities = (() => {
     if (!best) { const pz = World.poolNear(p.x, p.y, 48 + RX); if (pz) return { o: { kind: 'poca', p: pz }, label: canFill() ? 'Encher cantil (poça)' : inv.canteen ? 'Cantil cheio' : 'Precisa do cantil' }; }
     if (!best && World.waterNear(p.x, p.y, 62 + RX)) return { o: { kind: 'water' }, label: waterLabel() };
     if (best) return { o: best, label };
-    if (window.Dig && inv.shovel && Dig.can() && !Dig.done()) return { o: { kind: 'digscene' }, label: '⛏ Cavar' };
     { const lt = performance.now() < (p.torchUntil || 0); if ((p.torchHold || lt) && !p.act && !p.carry && !p.raft) return { o: { kind: 'torchput' }, label: lt ? '⬇️ Colocar' : '⬇️ Dropar' }; }
     return null;
   }
   function use() {
     const f = findUse(), p = Player.p; if (!f || p.act || GOTO) return; const best = f.o;
-    if (best.kind === 'digscene') { Dig.start(); return; }
+    if (best.kind === 'getshovel') { Dig.getShovel(); return; }
+    if (best.kind === 'digscene') { Dig.start({ game: true }); return; }
+    if (best.kind === 'ugact') { Dig.ugDo(); return; }
     if (best.kind === 'fishact') { Fish.press(); return; } if (best.kind === 'fish') { Fish.start(); return; }
     if (best.kind === 'torchput') { if (performance.now() < (p.torchUntil || 0)) torchUse(true); else torchDrop(); return; }
     if (best.kind === 'torchg') { const TL = best.t.out ? Entities._unlit() : Entities._torches(); if (TL.indexOf(best.t) >= 0 && !p.act) { Player.startAct('pickup', best.t, () => { const j = TL.indexOf(best.t); if (j < 0) return; TL.splice(j, 1); inv.torch = (inv.torch | 0) + 1;
@@ -5841,7 +5842,8 @@ const __ay = w.y - camY - (w.alt || 0) + (an2 === 'run' && !(w.alt > 3) && GDY[w
       ctx.fillStyle = 'rgba(220,40,30,' + pulse + ')'; ctx.fillRect(0, -W, L, W * 2);
       ctx.strokeStyle = 'rgba(255,90,70,' + Math.min(.9, pulse + .3) + ')'; ctx.lineWidth = 2; ctx.strokeRect(0, -W, L, W * 2); ctx.setTransform(window.RS || 1, 0, 0, window.RS || 1, 0, 0); ctx.lineWidth = 1; });
     if (PRINTS.length) addF(-1e9 + 1, () => drawPrints(ctx, camX, camY, vw, vh));
-    if (window.Dig && Dig.on) addF(-1e9 + 2, () => Dig.ground(ctx, camX, camY));
+    if (window.Dig && (Dig.on || Dig.hole())) addF(-1e9 + 2, () => Dig.ground(ctx, camX, camY));
+    if (window.Dig && Dig.markOn()) addF(-1e9 + 3, () => Dig.mark(ctx, camX, camY));
     if (!window.NET_GUEST) for (let _i66 = 0, w; _i66 < animals.length && (w = animals[_i66], true); _i66++) { const mm = m; if (w.x > camX - mm && w.x < camX + vw + mm && w.y > camY - 30 - (mm - m) && w.y < camY + vh + mm) if (!(w.inDen > 0) && !(window.NOL && window.NOL.animals)) add(w.y + (w.alt > 8 ? 400 : 0), 3, w); }
     if (window.NET_GUEST && window.Net) for (const r of window.Net.remoteAnimals().values()) if (r.x > camX - m && r.x < camX + vw + m && r.y > camY - 30 && r.y < camY + vh + m) add(r.y + (r.alt > 8 ? 400 : 0), 4, r);   /* bichos do dono do mundo */
     if (!(typeof Title !== "undefined" && Title.active)) add(player.p.y, 4, player);
@@ -7876,7 +7878,8 @@ const Title = (() => {
   /* ===== CENA DO BURACO (teste): cavar -> barulho -> Rex -> chão racha -> queda -> escuro -> tocha -> túnel ===== */
   window.Dig = (() => {
     const P = Player.p, DV = { south: [0, 1], 'south-west': [-.7, .7], west: [-1, 0], 'north-west': [-.7, -.7], north: [0, -1], 'north-east': [.7, -.7], east: [1, 0], 'south-east': [.7, .7] };
-    const X = { strikes: [0, 1.5, 6.8, 8.3, 9.8, 11.3, 12.8, 14.3], look: 3.2, lookEnd: 6.8, rexT0: 11.6, rexT1: 17.2, cB: 11.6, cC: 14.4, cD: 16.2, fall: 17.8, black: 25.0, under: 27.0, underEnd: 27.0 + 3.0 + 23.3 };
+    const X = { strikes: [0, 1.5, 6.8, 8.3, 9.8, 11.3, 12.8, 14.3], look: 3.2, lookEnd: 6.8, rexT0: 11.6, rexT1: 17.2, col: 15.2, cB: 11.6, cC: 14.4, cD: 16.2, fall: 17.8, black: 25.0, under: 27.0, underEnd: 27.0 + 3.0 + 23.3 };
+    const XD = Object.assign({}, X); let GM = false; const UV = () => GM ? { FU: 1.6, get: .2, getEnd: 3.0, conf: 3.0, confEnd: 5.6, torch: 5.8, lit: 7.2, idle: 8.8, walk: 9.4 } : { FU: 3.0, get: .35, getEnd: 5.0, conf: 5.0, confEnd: 8.6, torch: 9.8, lit: 11.2, idle: 12.8, walk: 14.3 };
     let T = -1, H = null, rex = null, side = 1, hits = 0, fl = {}, shk = 0, stepT = 0, btn = null, cap = null, capEl = null, base = null, tun = null, dk = null, dkg = null, ui = null;
     const parts = [], rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => 1 - (1 - k) * (1 - k), SK = () => window.SKIN || 'hm';
     const say = m => { try { Save.flash(m); } catch (e) {} };
@@ -7922,12 +7925,14 @@ const Title = (() => {
     }
     function start(opts) {
       if (T >= 0 || P.act || P.swim || P.wade || P.raft || P.dying !== undefined || P.dead || (typeof Title !== 'undefined' && Title.active)) return false;
+      if (opts && opts.game) return hit();
+      GM = false; Object.assign(X, XD);
       try { for (const n of ['dig', 'torchoff', 'torch']) { const g = Assets.grp[n]; if (g) Assets.urgent(g); } const tg = Assets.grp.trex; if (tg) Assets.urgent(tg); } catch (e) {}
       const v = DV.south; H = { x: P.x + 1, y: P.y + 5, g: 0, pit: 0, cr: [], crP: 0, seed: Math.random() };
       if (World.inWater(H.x, H.y) || !World.walkable(H.x, H.y)) { say('Aqui não dá para cavar'); H = null; return false; }
       try { const O2 = World.objs; for (let i = O2.length - 1; i >= 0; i--) { const o = O2[i]; if ((o.kind === 'bench' || o.kind === 'carp' || o.kind === 'chest' || o.kind === 'shelter') && Math.hypot(o.x - H.x, o.y - H.y) < 700) O2.splice(i, 1); } World.ed.bump(); } catch (e) {}   /* tira a bancada do cenário */
       try { const sd0 = (opts && opts.side) || 1, ax = H.x + 70, ay = H.y - 1150, bx = H.x + 70, by = H.y - 110, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, O = World.objs; for (let i = O.length - 1; i >= 0; i--) { const o = O[i]; if (!/^(ft|pine|oak|fir|palm|appletree|mato|bush|dead|sap|tuft|boulder|stump)/.test(o.kind)) continue; const t = Math.max(0, Math.min(1, ((o.x - ax) * dx + (o.y - ay) * dy) / L2)), d = Math.hypot(o.x - (ax + dx * t), (o.y - (ay + dy * t)) * 1.2); if (d < 150) O.splice(i, 1); } World.clearArea(ax, ay - 2000, 1, 1); } catch (e) {}   /* abre clareira no caminho do Rex */
-      T = 0; hits = 0; fl = {}; shk = 0; parts.length = 0; side = (opts && opts.side) || (Math.random() < .5 ? 1 : -1); base = { x: P.x, y: P.y }; window.__aud.length = 0; window.Dig.on = true; P.dir = 'south'; window.DIG_LOCK = true; cine(true); return true;
+      T = 0; hits = 0; fl = {}; shk = 0; parts.length = 0; side = (opts && opts.side) || (Math.random() < .5 ? 1 : -1); base = { x: P.x, y: P.y }; window.__aud.length = 0; window.Dig.on = true; P.dir = 'south'; window.DIG_LOCK = true; if (!GM) cine(true); return true;
     }
     const burst = (x, y, n, up) => { for (let i = 0; i < n; i++) parts.push({ x: x + rnd(-6, 6), y, z: rnd(0, 6), vx: rnd(-70, 70), vy: rnd(-30, 30), vz: rnd(up * .6, up), l: rnd(.5, 1), c: Math.random() < .5 ? '#6d4a2c' : Math.random() < .5 ? '#4a3220' : '#8a6440' }); };
     const hasA = (s, a) => { try { return Assets.hasAnim(SK() + s, a); } catch (e) { return false; } };
@@ -7956,6 +7961,137 @@ const Title = (() => {
       H.cr.push(jag(H.x, H.y, P.x + 8, P.y + 4, 5, 10), jag(H.x, H.y, P.x - 10, P.y + 8, 5, 10), jag(H.x, H.y, H.x + side * 110, H.y - 25, 6, 14));
     }
     function setCap(txt, x, y) { cap = txt ? { t: txt, x, y } : null; }
+
+    /* ===== MISSÃO: cavar no marcador -> túnel jogável -> corda + escada -> subir numa clareira ===== */
+    const MK = { x: 931, y: 1620 }, SH = { x: 1010, y: 1590 }, UGK = 'uc_ug';
+    let ug = null, ugPost = 0, misEl = null, fadeEl = null;
+    const UGN = [{ k: 'root', x: 500, y: 880 }, { k: 'beam', x: 590, y: 790 }, { k: 'root', x: 590, y: 640 }, { k: 'beam', x: 495, y: 520 }, { k: 'root', x: 505, y: 360 }, { k: 'exit', x: 540, y: 120 }];
+    const ugSave = () => { try { if (ug) localStorage.setItem(UGK, JSON.stringify({ f: ug.f, w: ug.w, rope: ug.rope, lad: ug.lad, took: ug.took })); } catch (e) {} };
+    const mkFade = () => { if (fadeEl) return fadeEl; fadeEl = document.createElement('div'); fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:70;transition:none'; document.body.appendChild(fadeEl); return fadeEl; };
+    const nearNode = () => { if (!ug) return null; let b = null, bd = 64; UGN.forEach((n, i) => { if (ug.took[i]) return; const d = Math.hypot(n.x - ug.x, n.y - ug.y); if (d < bd) { bd = d; b = n; } }); return b; };
+    function ugOn(res) {
+      if (!tun) buildTunnel();
+      ug = { on: true, x: 540, y: TH - 150, dir: 'north', moving: false, t: 0, f: 0, w: 0, rope: 0, lad: 0, took: {}, work: null, exitT: -1 };
+      if (res) Object.assign(ug, res);
+      T = -1; window.Dig.on = true; window.DIG_LOCK = true; window.DIG_HIDE = true; window.DIG_CAM = null; window.DIG_K = 1.5; window.DIG_ZF = 100; cine(false);
+      for (const id of ['dark', 'vig']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+      if (!base) base = { x: MK.x, y: MK.y }; try { localStorage.setItem('uc_dig_done', '1'); } catch (e) {}
+      ugSave();
+    }
+    function ugEnd() {
+      ug = null; try { localStorage.removeItem(UGK); } catch (e) {}
+      window.Dig.on = false; window.DIG_LOCK = false; window.DIG_HIDE = false; window.DIG_K = 0; window.DIG_ZF = 0; window.DIG_CAM = null; setCap('');
+      for (const id of ['dark', 'vig']) { const e = document.getElementById(id); if (e) e.style.display = ''; }
+    }
+    function clearing() {
+      const ok = (x, y) => { try { if (!World.walkable(x, y) || World.inWater(x, y)) return false; for (let a = 0; a < 8; a++) { const px = x + Math.cos(a * .785) * 380, py = y + Math.sin(a * .785) * 380; if (World.inWater(px, py)) return false; } return true; } catch (e) { return false; } };
+      for (let r = 1400; r <= 3000; r += 100) for (const a of [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90]) { const an = a * Math.PI / 180, x = MK.x + Math.cos(an) * r, y = MK.y + Math.sin(an) * r; if (ok(x, y)) return { x: Math.round(x), y: Math.round(y) }; }
+      return { x: MK.x + 600, y: MK.y - 300 };
+    }
+    function ugSurface() {
+      const c = clearing(); try { World.clearArea(c.x, c.y, 170, 120); World.ed.bump(); } catch (e) {}
+      P.x = c.x; P.y = c.y; P.dir = 'south'; P.moving = false; P.act = null; ugEnd(); ugPost = 1.6; say('🌲 Você saiu do túnel, no meio da floresta!');
+    }
+    function ugUse() {
+      if (!ug || !ug.on) return null;
+      if (ug.work || ug.exitT >= 0) return { o: { kind: 'ugact' }, label: '…' };
+      const n = nearNode();
+      if (n) return { o: { kind: 'ugact' }, label: n.k === 'root' ? '🌿 Arrancar raízes' : n.k === 'beam' ? '🪵 Soltar tábua' : ug.lad ? '🪜 Subir' : '🪜 Alto demais' };
+      if (!ug.rope && ug.f >= 4) return { o: { kind: 'ugact' }, label: '🧵 Fabricar corda' };
+      if (ug.rope && !ug.lad && ug.w >= 4) return { o: { kind: 'ugact' }, label: '🪜 Fabricar escada' };
+      return null;
+    }
+    function ugDo() {
+      if (!ug || !ug.on || ug.work || ug.exitT >= 0) return; const n = nearNode();
+      if (n && (n.k === 'root' || n.k === 'beam')) { ug.work = { n, t: 0 }; snd('cavarpa', .5); return; }
+      if (n && n.k === 'exit') { if (ug.lad) ug.exitT = 0; else say('Alto demais… preciso de uma escada.'); return; }
+      if (!ug.rope && ug.f >= 4) { ug.f -= 4; ug.rope = 1; say('🧵 Corda pronta! Agora a escada: 4 madeiras.'); ugSave(); return; }
+      if (ug.rope && !ug.lad && ug.w >= 4) { ug.w -= 4; ug.lad = 1; say('🪜 Escada pronta! Leve até a saída, no fim do túnel.'); ugSave(); return; }
+    }
+    function misText() {
+      if (ug && ug.on) return ug.lad ? '🪜 Suba pela saída, no fim do túnel (norte)' : ug.rope ? '🪵 Junte madeira nas tábuas velhas: ' + ug.w + '/4, e fabrique a escada' : '🔦 Ache a saída: fibras ' + ug.f + '/4 (raízes) · madeira ' + ug.w + '/4 (tábuas)';
+      if (T >= 0 || done() || (typeof Title !== 'undefined' && Title.active)) return '';
+      const sv = Entities.inv.shovel, tg = sv ? MK : SH, dx = tg.x - P.x, dy = tg.y - P.y, d = Math.hypot(dx, dy), ar = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '→' : '←') : (dy > 0 ? '↓' : '↑');
+      return d < 70 ? (sv ? '⛏ Aperte Cavar várias vezes!' : '🪏 Pegue a pá!') : sv ? '📍 Missão: cave onde está marcado ' + ar + ' ' + Math.round(d / 32) + ' m' : '🪏 Missão: ache a pá caída na praia ' + ar + ' ' + Math.round(d / 32) + ' m';
+    }
+    function misUpdate() {
+      const t = misText(); if (!misEl) { misEl = document.createElement('div'); misEl.id = 'digmis'; misEl.style.cssText = 'position:fixed;left:10px;top:104px;max-width:62vw;z-index:40;padding:7px 11px;border-radius:12px;border:2px solid #f0c040;background:rgba(30,20,8,.82);color:#ffe9a8;font:700 13px/1.25 system-ui,sans-serif;pointer-events:none;display:none'; document.body.appendChild(misEl); }
+      if (!t) { if (misEl.style.display !== 'none') misEl.style.display = 'none'; return; } if (misEl.textContent !== t) misEl.textContent = t; if (misEl.style.display !== 'block') misEl.style.display = 'block';
+    }
+    function tickUG(dt) {
+      const k = ug; k.t += dt;
+      if (P.dying !== undefined || P.dead) { ugEnd(); return; }
+      window.DIG_LOCK = true; window.DIG_HIDE = true; window.DIG_K = 1.5; window.DIG_CAM = null; P.x = base.x; P.y = base.y; P.moving = false;
+      if (k.t < 1.2) { mkFade().style.opacity = 1 - k.t / 1.2; } else if (k.exitT < 0 && fadeEl) fadeEl.style.opacity = 0;
+      if (k.exitT >= 0) { k.exitT += dt; mkFade().style.opacity = cl(k.exitT / 1.2, 0, 1); k.moving = false; if (k.exitT > 1.4) ugSurface(); return; }
+      if (k.work) { k.moving = false; k.work.t += dt; if (k.work.t >= 1.1) { const n = k.work.n; k.took[UGN.indexOf(n)] = 1; if (n.k === 'root') { k.f += 2; say('🌿 +2 fibras'); } else { k.w += 3; say('🪵 +3 madeiras'); } k.work = null; ugSave(); } return; }
+      let a = { x: 0, y: 0, sprint: false }; try { a = Input.axis() || a; } catch (e) {}
+      const mx = a.x || 0, my = a.y || 0, m = Math.hypot(mx, my); k.moving = m > .15;
+      if (k.moving) { const sp = (a.sprint ? 150 : 100) * Math.min(1, m); k.x = cl(k.x + mx / m * sp * dt, FX0 + 30, FX1 - 30); k.y = cl(k.y + my / m * sp * dt, 80, TH - 110); k.dir = Entities._dirOf(mx, my) || k.dir; }
+      if (k.t > 1.5 && k.t < 5) setCap('Preciso achar a saída…', -1, 0); else if (k.t >= 5) { if (cap) setCap(''); }
+    }
+    function ugResume() { try { const r = JSON.parse(localStorage.getItem(UGK) || 'null'); if (!r) return false; base = { x: MK.x, y: MK.y }; ugOn(r); return true; } catch (e) { return false; } }
+    function overUG(ctx, vw, vh) {
+      const K = window.SKS || 1, SKn = SK(), cx = Math.round(vw / 2), cy = Math.round(vh * .66), k = ug, tt = k.t;
+      ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh);
+      const ox = Math.round(cx - k.x), oy = Math.round(cy - k.y); try { ctx.drawImage(tun, 0, 0, TW, TH, ox, oy, TW, TH); } catch (e) {}
+      /* raízes, tábuas e saída */
+      UGN.forEach((n, i) => { const x = ox + n.x, y = oy + n.y; if (n.k === 'root') { if (k.took[i]) return; ctx.fillStyle = '#2a1a0c'; for (let q = 0; q < 6; q++) ctx.fillRect(x - 14 + q * 5, y - 40, 3, 34 + (q * 7 % 14)); ctx.fillStyle = '#6a4a2a'; for (let q = 0; q < 6; q++) ctx.fillRect(x - 13 + q * 5, y - 40, 1, 30 + (q * 7 % 14)); }
+        else if (n.k === 'beam') { if (k.took[i]) return; ctx.fillStyle = '#2a1a0c'; ctx.fillRect(x - 26, y - 6, 54, 12); ctx.fillStyle = '#8a6238'; ctx.fillRect(x - 25, y - 5, 52, 4); ctx.fillStyle = '#5a3c1e'; ctx.fillRect(x - 25, y, 52, 4); ctx.fillStyle = '#3a2714'; ctx.fillRect(x + 10, y - 6, 2, 12); }
+        else { for (let q = 0; q < 10; q++) { ctx.fillStyle = 'rgba(255,240,170,' + (.34 - q * .033).toFixed(3) + ')'; ctx.fillRect(x - 46 + q * 2, y - 40 + q * 36, 92 - q * 4, 36); } ctx.fillStyle = '#fff6c8'; ctx.fillRect(x - 40, y - 52, 80, 12);
+          if (k.lad) { ctx.fillStyle = '#5a3c1e'; ctx.fillRect(x - 14, y - 40, 5, 150); ctx.fillRect(x + 9, y - 40, 5, 150); ctx.fillStyle = '#8a6238'; for (let q = 0; q < 8; q++) ctx.fillRect(x - 14, y - 30 + q * 19, 28, 4); } } });
+      const nn = nearNode(); if (nn && !k.work) { const x = ox + nn.x, y = oy + nn.y - (nn.k === 'exit' ? 0 : 52); ctx.fillStyle = '#ffd24a'; const b = Math.round(3 * Math.sin(tt * 6)); ctx.fillRect(x - 5, y - 26 + b, 10, 4); ctx.fillRect(x - 3, y - 22 + b, 6, 4); ctx.fillRect(x - 1, y - 18 + b, 2, 3); }
+      const tx = ox + TORCH.x, ty = oy + TORCH.y, tf = 1 + .09 * Math.sin(tt * 13) + .06 * Math.sin(tt * 31 + 2) + .05 * Math.sin(tt * 7.3), fh = 8 + 3 * Math.sin(tt * 17) + 2 * Math.sin(tt * 41);
+      ctx.fillStyle = '#ff8a1e'; ctx.fillRect(tx - 6, ty - fh + 6, 6, fh); ctx.fillStyle = '#ffd24a'; ctx.fillRect(tx - 5, ty - fh * .6 + 6, 4, fh * .6); ctx.fillStyle = '#fff3b0'; ctx.fillRect(tx - 4, ty + 1, 2, 3);
+      /* jogador com tocha */
+      let set = SKn + '_torch', an = k.moving ? 'walk' : 'idle', dir = k.dir || 'north', fi = 0;
+      try { const nf = Assets.frames(set, an, dir) || 8; fi = k.moving ? Math.floor(tt * Assets.fps(set, an) * 1.45) % nf : Math.floor(tt * 6) % nf; Assets.draw(ctx, set, an, dir, fi, cx, cy, K); } catch (e) { if (!k.er) { k.er = 1; console.error('ugdraw', e && e.message); } }
+      if (k.work) { const pr = cl(k.work.t / 1.1, 0, 1); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(cx - 28, cy - 100, 56, 8); ctx.fillStyle = '#ffd24a'; ctx.fillRect(cx - 26, cy - 98, 52 * pr, 4); }
+      /* escuridão: luz da tocha do jogador + tocha da parede + luz da saída */
+      const g = darkLayer(vw, vh), w = dk.width, h = dk.height, fl2 = 1 + .045 * Math.sin(tt * 17) + .03 * Math.sin(tt * 29 + 1) + .02 * Math.sin(tt * 53);
+      g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,4,.985)'; g.fillRect(0, 0, w, h);
+      const hole = (X0, Y0, R0, a0) => { g.globalCompositeOperation = 'destination-out'; const gr = g.createRadialGradient(X0, Y0, 0, X0, Y0, R0); gr.addColorStop(0, 'rgba(0,0,0,' + a0 + ')'); gr.addColorStop(.55, 'rgba(0,0,0,' + a0 * .8 + ')'); gr.addColorStop(.85, 'rgba(0,0,0,' + a0 * .3 + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; };
+      const warm = (X0, Y0, R0, a0) => { const wg = g.createRadialGradient(X0, Y0, 0, X0, Y0, R0); wg.addColorStop(0, 'rgba(255,150,50,' + a0 + ')'); wg.addColorStop(1, 'rgba(255,110,30,0)'); g.fillStyle = wg; g.fillRect(0, 0, w, h); };
+      hole((tx - 3) / 3, (ty - 2) / 3, 150 * tf / 3, .62); warm((tx - 3) / 3, (ty - 2) / 3, 110 * tf / 3, .2);
+      const ex = UGN[UGN.length - 1]; hole((ox + ex.x) / 3, (oy + ex.y + 40) / 3, 190 / 3, .85);
+      hole(cx / 3, (cy - 26) / 3, 190 * fl2 / 3, 1); warm(cx / 3, (cy - 26) / 3, 170 * fl2 / 3, .26);
+      dk.__glv = (dk.__glv | 0) + 1; dk.__lin = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(dk, 0, 0, w, h, 0, 0, vw, vh); ctx.imageSmoothingEnabled = false;
+      capPos(vw, vh, cx, cy - 92 * K);
+    }
+    /* marcador no chão (missão) */
+    function mark(ctx, camX, camY) {
+      if (ug || T >= 0 || done() || (typeof Title !== 'undefined' && Title.active)) return;
+      const t = performance.now() / 1000, pu = .5 + .5 * Math.sin(t * 3);
+      if (!Entities.inv.shovel) { const sx = Math.round(SH.x - camX), sy = Math.round(SH.y - camY); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(sx, sy + 8, 26, 7, 0, 0, 6.283); ctx.fill(); ctx.translate(sx, sy); ctx.rotate(-.5);
+        ctx.fillStyle = '#4a2c14'; ctx.fillRect(-4, -34, 8, 6); ctx.fillRect(-2, -30, 4, 40); ctx.fillStyle = '#9a6a3c'; ctx.fillRect(-1, -29, 2, 38); ctx.fillStyle = '#2a2a32'; ctx.fillRect(-11, 8, 22, 22); ctx.fillStyle = '#9aa4b4'; ctx.fillRect(-9, 10, 18, 18); ctx.fillStyle = '#d4dce8'; ctx.fillRect(-6, 12, 5, 11); ctx.restore();
+        ctx.save(); ctx.globalAlpha = .6 + .3 * pu; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(sx, sy + 4, 34, 18, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; const by0 = sy - 58 + Math.round(4 * Math.sin(t * 4)); ctx.fillStyle = '#3a2410'; ctx.fillRect(sx - 9, by0 - 2, 18, 8); ctx.fillRect(sx - 6, by0 + 5, 12, 6); ctx.fillRect(sx - 3, by0 + 10, 6, 5); ctx.fillStyle = '#ffd24a'; ctx.fillRect(sx - 7, by0, 14, 5); ctx.fillRect(sx - 4, by0 + 5, 8, 4); ctx.fillRect(sx - 1, by0 + 8, 2, 4); ctx.restore(); return; }
+      if (H) return; const x = Math.round(MK.x - camX), y = Math.round(MK.y - camY);
+      
+      ctx.save(); ctx.globalAlpha = .55 + .35 * pu; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.ellipse(x, y, 36 + 3 * pu, 20 + 2 * pu, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x - 13, y - 8); ctx.lineTo(x + 13, y + 8); ctx.moveTo(x + 13, y - 8); ctx.lineTo(x - 13, y + 8); ctx.stroke();
+      ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.globalAlpha = 1; const by = y - 52 + Math.round(4 * Math.sin(t * 4)); ctx.fillStyle = '#3a2410'; ctx.fillRect(x - 9, by - 2, 18, 8); ctx.fillRect(x - 6, by + 5, 12, 6); ctx.fillRect(x - 3, by + 10, 6, 5); ctx.fillStyle = '#ffd24a'; ctx.fillRect(x - 7, by, 14, 5); ctx.fillRect(x - 4, by + 5, 8, 4); ctx.fillRect(x - 1, by + 8, 2, 4);
+      ctx.restore();
+    }
+
+    /* ---- modo jogo: o jogador cava (1 golpe por toque); depois de muitos golpes a tela treme, ele olha em volta, o chão abre e ele cai ---- */
+    let ishk = 0;
+    function hit() {
+      if (T >= 0 || P.act || ug || !Entities.inv.shovel) return false;
+      if (!H) {
+        P.x = MK.x; P.y = MK.y; base = { x: P.x, y: P.y }; hits = 0;
+        try { for (const n of ['dig', 'torchoff', 'torch']) { const g = Assets.grp[n]; if (g) Assets.urgent(g); } } catch (e) {}
+        H = { x: P.x + 1, y: P.y + 5, g: 0, pit: 0, cr: [], crP: 0, seed: Math.random() };
+        try { const O2 = World.objs; for (let i = O2.length - 1; i >= 0; i--) { const o = O2[i]; if ((o.kind === 'bench' || o.kind === 'carp' || o.kind === 'chest' || o.kind === 'shelter') && Math.hypot(o.x - H.x, o.y - H.y) < 700) O2.splice(i, 1); } World.ed.bump(); } catch (e) {}
+      }
+      P.dir = 'south';
+      if (Player.startAct('dig', null, () => { strike(); ishk = 1; if (hits >= 8) startScene(); }, 'player_pa', 1.5)) P.act.hitK = .62;
+      return true;
+    }
+    function startScene() {
+      GM = true; Object.assign(X, XD, { strikes: [], look: .4, lookEnd: 3.6, rexT0: 1e9, rexT1: 1e9, cB: 1e9, cC: 1e9, cD: 1e9, col: 2.7, fall: 5.4, black: 8.6, under: 9.8 });
+      T = 0; fl = {}; shk = 1; side = 1; window.__aud.length = 0; window.Dig.on = true; window.DIG_LOCK = true; P.dir = 'south';
+    }
     function finish() {
       try { localStorage.setItem('uc_dig_done', '1'); } catch (e) {}
       clearFauna();
@@ -7965,9 +8101,13 @@ const Title = (() => {
     }
     function tick(dt) {
       mkUI(); const idle = T < 0;
-      btn.style.display = (idle && !(typeof Title !== 'undefined' && Title.active) && !Death.active) ? '' : 'none';
+      btn.style.display = (idle && !ug && DEVB && !(typeof Title !== 'undefined' && Title.active) && !Death.active) ? '' : 'none';
+      try { misUpdate(); } catch (e) {}
+      if (ugPost > 0) { ugPost -= dt; mkFade().style.opacity = cl(ugPost / 1.6, 0, 1); }
+      if (!ug && T < 0 && !(typeof Title !== 'undefined' && Title.active) && !Death.active) { try { if (localStorage.getItem(UGK)) ugResume(); } catch (e) {} }
+      if (ug && ug.on) { tickUG(dt); return; }
       for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.l -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vz -= 380 * dt; if (q.z < 0) { q.z = 0; q.vz *= -.25; q.vx *= .5; q.vy *= .5; } if (q.l <= 0) parts.splice(i, 1); }
-      if (idle) { window.DIG_SX = window.DIG_SY = 0; if (capEl) capEl.style.display = 'none'; return; }
+      if (idle) { if (H && !ug && hits >= 3) { ishk = Math.max(0, ishk - dt * 1.6); const a = (hits - 2) * .7 * ishk; window.DIG_SX = a > .2 ? Math.round(rnd(-a, a)) : 0; window.DIG_SY = a > .2 ? Math.round(rnd(-a, a) * .6) : 0; } else window.DIG_SX = window.DIG_SY = 0; if (capEl) capEl.style.display = 'none'; return; }
       T += dt; shk = Math.max(0, shk - dt * 2.2); const sa = shk * 2.2; window.DIG_SX = sa ? Math.round(rnd(-sa, sa)) : 0; window.DIG_SY = sa ? Math.round(rnd(-sa, sa) * .6) : 0;
       if (P.dying !== undefined || P.dead) { finish(); return; }
       const hx = H.x, hy = H.y;
@@ -7984,9 +8124,9 @@ const Title = (() => {
         if (T >= X.lookEnd && P.dir !== 'south' && !P.act) P.dir = 'south';
       }
       /* --- som e legendas --- */
-      if (T >= 2.9) once('r1', () => snd('trexberro', .9, base.x + 60, base.y - 900, 2600));
-      if (T >= 9.2) once('r2', () => snd('trexberro', 1, base.x + 60, base.y - 560, 2600));
-      if (T >= X.look + .3 && T < X.lookEnd - .2) setCap('Que barulho foi esse?', 0, 0); else setCap('');
+      if (!GM && T >= 2.9) once('r1', () => snd('trexberro', .9, base.x + 60, base.y - 900, 2600));
+      if (!GM && T >= 9.2) once('r2', () => snd('trexberro', 1, base.x + 60, base.y - 560, 2600));
+      if (T >= X.look + .3 && T < X.lookEnd - .2) setCap(GM ? 'O chão tá tremendo…' : 'Que barulho foi esse?', 0, 0); else setCap('');
       if (H && ((T * 10) | 0) % 5 === 0) { try { const A = Entities._animals(); for (let i = A.length - 1; i >= 0; i--) { const a = A[i]; if (a !== rex && !a.dig && Math.hypot(a.x - H.x, a.y - H.y) < 1400) A.splice(i, 1); } } catch (e) {} }   /* sem outros bichos perto da cena */
       /* --- Rex --- */
       if (T >= X.rexT0 - 1.6) once('mkf', makeFauna);
@@ -8003,24 +8143,25 @@ const Title = (() => {
         rex.mt += dt; if (rex.mode === 'roar' && rex.mt > 1.05) rex.mode = 'idle';
         H.crP = 1; shk = Math.max(shk, 3);
       } else if (T > X.rexT0 && T < X.rexT1) { H.crP = cl((T - 13.8) / 3.0, 0, 1); if (!H.cr.length && T > 13.5) genCracks(); if (T > 14.4) { P.x = base.x + Math.sin(T * 34) * 2.2 * cl((T - 14.4) / 1, 0, 1); shk = Math.max(shk, 1.5 + (T - 14.4)); } }
-      if (T >= 15.2) once('col', () => { snd('pedrascaindo', 1); burst(H.x, H.y, 36, 220); shk = 5; });
-      if (T >= 15.2 && T < X.fall) { const kk = cl((T - 15.2) / 2.5, 0, 1); H.pit = kk * kk * (3 - 2 * kk); shk = Math.max(shk, 2 + 3 * kk); const a = rnd(0, 6.283), rr = 20 + 60 * kk; burst(H.x + Math.cos(a) * rr, H.y + Math.sin(a) * rr * .6, 2, 90 + 60 * kk); P.y = base.y + 8 * kk * kk; }
+      if (GM && T < X.fall) { if (T >= 1.0) { once('gc', genCracks); H.crP = cl((T - 1.0) / 2.6, 0, 1); shk = Math.max(shk, 1.2 + T * .45); } if (T > 1.6 && T < X.col) P.x = base.x + Math.sin(T * 34) * 1.8; }
+      if (T >= X.col) once('col', () => { snd('pedrascaindo', 1); burst(H.x, H.y, 36, 220); shk = 5; });
+      if (T >= X.col && T < X.fall) { const kk = cl((T - X.col) / 2.5, 0, 1); H.pit = kk * kk * (3 - 2 * kk); shk = Math.max(shk, 2 + 3 * kk); const a = rnd(0, 6.283), rr = 20 + 60 * kk; burst(H.x + Math.cos(a) * rr, H.y + Math.sin(a) * rr * .6, 2, 90 + 60 * kk); P.y = base.y + 8 * kk * kk; }
       if (T >= X.fall) { once('fall', () => { window.DIG_HIDE = true; P.act = null; snd('quedagrito', 1); burst(H.x, H.y, 24, 160); }); H.pit = 1; if (rex) { rex.mt += dt; if (rex.mode === 'roar' && rex.mt > 1.05) rex.mode = 'idle'; } if (T < X.fall + 1.2) shk = Math.max(shk, 3); }
       if (T >= X.black) once('blk', () => { if (rex) { const A = Entities._animals(), i = A.indexOf(rex); if (i >= 0) A.splice(i, 1); rex = null; } window.DIG_SX = window.DIG_SY = 0; });
       if (T >= X.under) once('scr2', () => snd('quedagrito', .85));
-      if (T >= X.under + 2.9) once('thud', () => snd('quedabaque', 1));
+      if (T >= X.under + UV().FU - .1) once('thud', () => snd('quedabaque', 1));
       if (T >= X.under) once('tn', () => { if (!tun) buildTunnel(); });
       /* --- câmeras (cortes) --- */
-      let cam = null, z = T < X.cB ? 2.1 : 1, zf = T < 1 ? 100 : 2;
+      let cam = null, z = T < X.cB ? (GM ? 1.7 : 2.1) : 1, zf = T < 1 ? 100 : 2;
       if (T >= X.cB && T < X.cC && rex) { cam = { x: rex.x + 20, y: rex.y + 230 }; z = .7; }
       else if (T >= X.cC && T < X.cD) { cam = null; z = 2.2; }
       else if (T >= X.cD && T < X.fall && rex) { cam = { x: (rex.x + hx) / 2, y: hy - 20 }; z = .8; }
-      else if (T >= X.fall && T < X.under) { cam = null; const f = cl((T - X.fall) / 7, 0, 1); z = 1.5 + 1.4 * f * f * (3 - 2 * f); zf = 3; if (T < X.fall + .1) zf = 100; }
+      else if (T >= X.fall && T < X.under) { cam = null; const f = cl((T - X.fall) / (X.black - X.fall), 0, 1); z = 1.5 + 1.4 * f * f * (3 - 2 * f); zf = 3; if (T < X.fall + .1) zf = 100; }
       else if (T >= X.under) { cam = null; z = 1.5; zf = 100; }
       window.DIG_CAM = cam; window.DIG_K = z; window.DIG_ZF = zf;
       /* --- legenda embaixo do mundo --- */
-      if (T >= X.under) { const u = T - X.under - 3.0; if (u > .3 && u < 2.4) setCap('Aaagh… minhas costas…', -1, 0); else if (u >= 5.4 && u < 8.6) setCap('Onde eu tô?', -1, 0); else if (u >= 14.3 && u < 17.6) setCap('Preciso achar a saída…', -1, 0); else setCap(''); }
-      if (T >= X.underEnd) finish();
+      if (T >= X.under) { const V = UV(), u = T - X.under - V.FU, d = V.getEnd - V.get; if (u > V.get && u < V.get + d * .5) setCap('Aaagh… minhas costas…', -1, 0); else if (u >= V.conf + .4 && u < V.confEnd) setCap('Onde eu tô?', -1, 0); else if (u >= V.walk && u < V.walk + 3) setCap('Preciso achar a saída…', -1, 0); else setCap(''); }
+      if (T >= X.under + UV().FU + UV().walk) { setCap(''); ugOn(); return; }
     }
     function ground(ctx, camX, camY) {
       if (!H) return; const hx = Math.round(H.x - camX), hy = Math.round(H.y - camY), g = H.g, pit = H.pit;
@@ -8043,20 +8184,21 @@ const Title = (() => {
     const HIMG = ['a', 'b', 'c'].map(k => { const i = new Image(); i.src = 'assets/hole_' + k + '.png?v=' + ASSET_V; return i; });
     function capPos(vw, vh, sx, sy) { if (!capEl) return; const cv = document.getElementById('game'), r = cv.getBoundingClientRect(); if (!cap) { capEl.style.display = 'none'; return; } if (capEl.textContent !== cap.t) capEl.textContent = cap.t; capEl.style.display = 'block'; capEl.style.left = (r.left + sx / vw * r.width) + 'px'; capEl.style.top = (r.top + sy / vh * r.height) + 'px'; }
     function over(ctx, vw, vh, camX, camY) {
+      if (ug && ug.on) { try { overUG(ctx, vw, vh); } catch (e) { if (!ug.er2) { ug.er2 = 1; console.error('ugover', e && e.stack); } } return; }
       if (T < 0) { if (capEl) capEl.style.display = 'none'; return; } const K = window.SKS || 1, SKn = SK();
       if (T < X.fall) { if (cap) capPos(vw, vh, P.x - camX, P.y - camY - 84 * K); else capPos(vw, vh, 0, 0); return; }
       if (T < X.black) {
-        const f = T - X.fall, sx = Math.round(P.x - camX), sy = Math.round(P.y - camY), n = Assets.frames(SKn + '_cut', 'fall', 'south') || 1, fi = Math.min(n - 1, Math.floor(f * 4.4)), k = cl(f / 7, 0, 1);
+        const FK = X.black - X.fall, f = T - X.fall, sx = Math.round(P.x - camX), sy = Math.round(P.y - camY), n = Assets.frames(SKn + '_cut', 'fall', 'south') || 1, fi = Math.min(n - 1, Math.floor(f * 4.4 * 7.2 / FK)), k = cl(f / FK, 0, 1);
         ctx.globalAlpha = 1; try { Assets.draw(ctx, SKn + '_cut', 'fall', 'south', fi, sx, sy + 6 + k * 16, K * (1 - .35 * k)); } catch (e) {}
-        const a = cl((f - 1.6) / 5.2, 0, 1), g = darkLayer(vw, vh), w = dk.width, h = dk.height; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,' + a + ')'; g.fillRect(0, 0, w, h);
+        const a = cl((f - FK * .22) / (FK * .72), 0, 1), g = darkLayer(vw, vh), w = dk.width, h = dk.height; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,' + a + ')'; g.fillRect(0, 0, w, h);
         if (a > 0 && a < 1) { const Rr = (260 * (1 - .8 * a)) / 3, X0 = sx / 3, Y0 = (sy - 8 + k * 40) / 3; g.globalCompositeOperation = 'destination-out'; const gr = g.createRadialGradient(X0, Y0, 0, X0, Y0, Rr); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.6, 'rgba(0,0,0,.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
-        if (f > 6.4) { g.fillStyle = 'rgba(0,0,0,' + cl((f - 6.4) / .6, 0, 1) + ')'; g.fillRect(0, 0, w, h); }
+        if (f > FK * .89) { g.fillStyle = 'rgba(0,0,0,' + cl((f - FK * .89) / (FK * .1), 0, 1) + ')'; g.fillRect(0, 0, w, h); }
         dk.__glv = (dk.__glv | 0) + 1; dk.__lin = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(dk, 0, 0, w, h, 0, 0, vw, vh); ctx.imageSmoothingEnabled = false; capPos(vw, vh, 0, 0); return;
       }
       if (T < X.under) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); capPos(vw, vh, 0, 0); return; }
       /* --- embaixo: tunel escuro --- */
-      const FU = 3.0, u0 = T - X.under, u = Math.max(0, u0 - FU), cx = Math.round(vw / 2), cy = Math.round(vh * .66), fallP = u0 < FU;
-      const U = { get: .35, getEnd: 5.0, conf: 5.0, confEnd: 8.6, torch: 9.8, lit: 11.2, idle: 12.8, walk: 14.3, walkEnd: 23.3, end: 23.3 };
+      const FU = UV().FU, u0 = T - X.under, u = Math.max(0, u0 - FU), cx = Math.round(vw / 2), cy = Math.round(vh * .66), fallP = u0 < FU;
+      const U = Object.assign({ walkEnd: 99, end: 99 }, UV());
       let py = TH - 150, an = 'getup', set = SKn + '_cut', fi = 0, dir = 'south', lit = 0;
       if (u < U.get) { an = 'getup'; fi = 0; }
       else if (u < U.getEnd) { an = 'getup'; fi = Math.min(39, Math.floor((u - U.get) / (U.getEnd - U.get) * 40)); }
@@ -8083,9 +8225,10 @@ const Title = (() => {
       if (u > U.end - 1.5) { ctx.globalAlpha = cl((u - (U.end - 1.5)) / 1.4, 0, 1); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; }
       capPos(vw, vh, cx, cy - 92 * K);
     }
-    setInterval(() => { try { if (Title.active || localStorage.getItem('uc_shovel') === '1') return; const I = Entities.inv; if (!I.shovel) { I.shovel = true; Entities.refresh && Entities.refresh(true); } localStorage.setItem('uc_shovel', '1'); } catch (e) {} }, 1500);   /* saves antigos também ganham a pá (1 vez) */
+    const DEVB = /[?&]dev\b/.test(location.search) || (() => { try { return localStorage.getItem('uc_dev') === '1'; } catch (e) { return false; } })();
     const DKEY = 'uc_dig_done'; const done = () => { try { return localStorage.getItem(DKEY) === '1'; } catch (e) { return false; } }, can = () => T < 0 && !P.act && !P.swim && !P.wade && !P.raft && P.dying === undefined && !P.dead && !P.carry && !(typeof Title !== 'undefined' && Title.active) && !(typeof Death !== 'undefined' && Death.active) && World.walkable(P.x + 1, P.y + 5) && !World.inWater(P.x + 1, P.y + 5);
-    return { tick, ground, over, start, can, done, on: false, get T() { return T; }, get dur() { return X.underEnd; }, aud: () => window.__aud, setT: v => { T = v; } };
+    const canMk = () => can() && Math.hypot(P.x - MK.x, P.y - MK.y) < 60;
+    return { tick, ground, over, start, can, done, mark, ug: () => !!(ug && ug.on), ugUse, ugDo, use: () => { if (done() || ug || T >= 0) return null; if (!Entities.inv.shovel) return can() && Math.hypot(P.x - SH.x, P.y - SH.y) < 60 ? { o: { kind: 'getshovel' }, label: '🪏 Pegar pá' } : null; return canMk() || (H && Math.hypot(P.x - MK.x, P.y - MK.y) < 90 && can()) ? { o: { kind: 'digscene' }, label: '⛏ Cavar' } : null; }, getShovel: () => { Entities.inv.shovel = true; say('🪏 Você pegou a pá!'); }, hole: () => !!H && !ug, markOn: () => !ug && T < 0 && !done(), on: false, get T() { return T; }, get dur() { return X.underEnd; }, aud: () => window.__aud, setT: v => { T = v; } };
   })();
 
   requestAnimationFrame(frame);
