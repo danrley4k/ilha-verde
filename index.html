@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8">
+<html lang="pt-BR"><head>
+<script>window.NO_MISSIONS = true; window.NO_OLD_ANIMALS = true;</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b3a1f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Última Caçada"><link rel="manifest" id="mf" href="manifest.webmanifest">
 
@@ -446,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v401</div>
+<div id="tver">v404 · FPS celular fraco</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -546,6 +547,7 @@ class GL2D {
     const LAY = [['atlas_ft2.png', 0, 0], ['atlas_fv.png', 1024, 0], ['atlas_perf.png', 0, 1142], ['atlas_ft5.png', 0, 2253], ['atlas_fv2.png', 0, 2735], ['atlas_tr.png', 1024, 2735], ['atlas_ft.png', 0, 3202], ['atlas_ab.png', 1024, 3202], ['atlas_ft6.png', 0, 3513], ['atlas_pr.png', 0, 3603], ['atlas_ond.png', 512, 3603]], W = 2048, H = 3711, P = {};
     for (const [f, x, y] of LAY) { const pg = M.pages.find(q => q.file === f); if (!pg) return; if (pg.size[0] + x > W || pg.size[1] + y > H) return; P[f] = { x, y, w: pg.size[0], h: pg.size[1] }; }
     for (const f in P) if (this.pk[f]) return;
+    const J = this.pk1T; if (J && J.w >= 1024 + W && J.h >= H) { for (const f in P) this.pk[f] = { al: true, T: J, x: P[f].x + 1024, y: P[f].y, w: P[f].w, h: P[f].h, img: null }; return; }   /* junta na textura larga da folha 1 */
     this.flush(); const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); this.slots = [];
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -561,8 +563,9 @@ class GL2D {
       if (H > max) return;   /* placa não aceita textura tão alta: fica do jeito antigo (uma textura por página) */
       this.flush(); const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); this.slots = [];
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      const T = { t, w: W, h: H, u: 0, img: true }; this.sheetH = H; for (const p of L) this.pk[p.f] = { al: true, T, x: p.x, y: p.y, w: p.w, h: p.h, img: null };
+      const TW = (max >= 4096 && Math.max(H, 3711) <= 4096) ? 3072 : W, TH = TW > W ? Math.max(H, 3711) : H;   /* textura larga: a folha das árvores (2048) fica ao lado desta (1024), assim mato e árvore saem no MESMO lote (antes ~117 lotes por quadro só de trocar de textura) */
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TW, TH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      const T = { t, w: TW, h: TH, u: 0, img: true }; this.sheetH = H; this.pk1T = TW > W ? T : null; for (const p of L) this.pk[p.f] = { al: true, T, x: p.x, y: p.y, w: p.w, h: p.h, img: null };
     } catch (e) { this.pk = {}; }
   }
   tex(src) {
@@ -628,7 +631,7 @@ class GL2D {
   rect(x, y, w, h) { const s = this.sub(); this.pt(s, x, y); this.pt(s, x + w, y); this.pt(s, x + w, y + h); this.pt(s, x, y + h); s.closed = true; this.moveTo(x, y); }
   ellipse(x, y, rx, ry, rot, a0, a1, ccw) {
     rx = Math.abs(rx); ry = Math.abs(ry); let sweep = a1 - a0; if (ccw) { if (sweep > 0) sweep -= Math.PI * 2; } else if (sweep < 0) sweep += Math.PI * 2; if (Math.abs(sweep) > Math.PI * 2) sweep = Math.sign(sweep) * Math.PI * 2;
-    const sc = Math.sqrt(Math.abs(this.s.m[0] * this.s.m[3] - this.s.m[1] * this.s.m[2])) || 1, n = Math.max(8, Math.min(48, Math.ceil(Math.max(rx, ry) * sc * Math.abs(sweep) / 3))), cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
+    const sc = Math.sqrt(Math.abs(this.s.m[0] * this.s.m[3] - this.s.m[1] * this.s.m[2])) || 1, n = Math.max(8, Math.min(window.LOWFX ? 16 : 24, Math.ceil(Math.max(rx, ry) * sc * Math.abs(sweep) / 7))), cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
     if (!this.cur) this.cur = this.sub(); const s = this.cur;
     for (let i = 0; i <= n; i++) { const a = a0 + sweep * i / n, ex = Math.cos(a) * rx, ey = Math.sin(a) * ry; this.pt(s, x + ex * cr - ey * sr, y + ex * sr + ey * cr); }
     if (Math.abs(sweep) >= Math.PI * 2 - 1e-6) s.closed = true;
@@ -662,7 +665,7 @@ class GL2D {
 const WANIM = { vp_caldeirao_grande: 'bubble', water_wave: 'wave', wfall: 'flow', wfstream: 'flow', wfstream2: 'flow', waterfall: 'flow' }; /* sprites de água animada (colocáveis no editor) */
 const DIAG = {"vm_southwest":[[-46,-9],[-32,1],[-18,-2],[-4,-15],[10,-21],[24,-22],[38,-24]],"vm_southeast":[[-48,-30],[-34,-25],[-20,-20],[-6,-11],[8,-1],[22,-2],[36,0],[50,-10]],"vm_northwest":[[-45,-4],[-31,-1],[-17,1],[-3,-11],[11,-22],[25,-26],[39,-28]],"vm_northeast":[[-45,-27],[-31,-24],[-17,-19],[-3,-10],[11,-1],[25,-1],[39,0]]};
 const DIAGY = (sp, dx) => { const P = DIAG[sp]; if (!P) return 0; if (dx <= P[0][0]) return P[0][1] + 4; for (let i = 1; i < P.length; i++) if (dx <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (dx - a[0]) / (b[0] - a[0]) + 4; } return P[P.length - 1][1] + 4; };   /* y da base de uma muralha diagonal na posição dx: ordena o desenho certo com o jogador */
-const ASSET_V = '2026121zs';
+const ASSET_V = '2026121zv';
 async function getJSON(u) { (window.__pend = window.__pend || {})[u] = 1; let r; try { r = await fetch(u + '?v=' + ASSET_V); } catch (e) { window.__fail = (window.__fail || 0) + 1; const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (' + (e && e.message) + ')'; throw e; } if (!r.ok) { const t = document.getElementById('tltip'); if (t) t.textContent = '⚠ Falhou: ' + u + ' (HTTP ' + r.status + ')'; } if (!r.ok) throw new Error('Não achei ' + u + ' — suba a pasta assets junto com o index.html'); return r.json(); }
 const SBK = { deer: 1, fawn: 1, rabbit: 1, gull: 1, woodpecker: 1, boar: 1, lion: 1, dragon: 1, urubu: 1 };   /* só bichos: árvores/mato têm milhares de variantes de escala */
 const Assets = {
@@ -2309,7 +2312,7 @@ const Entities = (() => {
   /* ---------- Caetano: missão dos lobos e troca de couro e carne ---------- */
   function caeTalk(o) {
     let el = document.getElementById('cae'); if (!el) { el = document.createElement('div'); el.id = 'cae'; document.body.appendChild(el); }
-    const c = inv.cae || (inv.cae = { m: 0, w: 0 }), close = () => { el.style.display = 'none'; window.CAE_T = 0; };
+    const c = inv.cae || (inv.cae = { m: 0, w: 0 }); if (window.NO_MISSIONS && c.m !== 2) c.m = 2; const close = () => { el.style.display = 'none'; window.CAE_T = 0; };
     const draw = () => {
       const done = c.m === 1 && (c.w | 0) >= 2; let txt;
       if (c.m === 0) txt = 'Ei, forasteiro! Sobreviveu à primeira noite, hein? Eu sou Caetano, caço por aqui há trinta anos. Os lobos andam rondando minha cerca e meus couros. Me ajude a afastar dois deles.';
@@ -2342,6 +2345,7 @@ const Entities = (() => {
   function mqVal(q, k) { const g = q.got; if (k === 'meat') return Math.max(g.meat | 0, g.leather | 0); if (k === 'night') return q.night | 0; return g[k] | 0; }
   function mqTick() {
     const now = performance.now(); if (now - mqT < 400) return; mqT = now;
+    if (window.NO_MISSIONS) { const e = document.getElementById('mq'); if (e) e.style.display = 'none'; return; }
     if (!mqEl) { mqEl = document.createElement('div'); mqEl.id = 'mq'; document.body.appendChild(mqEl); try { if (localStorage.getItem('iv_mqmin') === '1') mqEl.classList.add('min'); } catch (e) {} const tg = e => { e.preventDefault(); e.stopPropagation(); const m = mqEl.classList.toggle('min'); try { localStorage.setItem('iv_mqmin', m ? '1' : '0'); } catch (_) {} }; mqEl.addEventListener('click', tg); mqEl.addEventListener('pointerdown', e => e.stopPropagation()); mqEl.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); }   /* toque na missão: minimiza (só o título); toque de novo: volta */
     const q = mqInit();
     if (q.step >= MQ_STEPS.length) { if (mqEl.style.display !== 'none') mqEl.style.display = 'none'; return; }
@@ -2703,14 +2707,14 @@ const Entities = (() => {
     if (LOCS[LOC].desert) { animals.length = 0; dens.length = 0; const P0 = Player.p, W0 = World.size; for (let n = 0, t = 0; n < 3 && t < 4000; t++) { const x = 300 + Math.random() * (W0.w - 600), y = 300 + Math.random() * (W0.h - 600); if (!World.walkable(x, y) || World.waterNear(x, y, 120) || Math.hypot(x - P0.x, y - P0.y) < 700 || animals.some(o => Math.hypot(o.x - x, o.y - y) < 500)) continue; n++; animals.push({ kind: 'lion', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 1 + Math.random() * 3, t: Math.random() * 9, moving: false, running: false, hp: KINDS.lion.hp, hunger: Math.random() * 60, eat: 0, cd: 0, angry: 0, mode: 'rest', mt: 0, restT: 15 + Math.random() * 25 }); } }   if (LOCS[LOC].desert) for (const L0 of animals.slice()) { L0.hunger = 72; for (let k = 0, t = 0; k < 3 && t < 200; t++) { const an = Math.random() * 6.283, r = 140 + Math.random() * 90, x = L0.x + Math.cos(an) * r, y = L0.y + Math.sin(an) * r; if (!World.walkable(x, y) || World.waterNear(x, y, 80)) continue; const kd = k < 2 ? 'rabbit' : 'deer'; k++; animals.push({ kind: kd, x, y, dir: 'south', vx: 0, vy: 0, wait: Math.random() * 3, t: Math.random() * 9, moving: false, running: false, hp: KINDS[kd].hp, hunger: Math.random() * 40, eat: 0, cd: 0, angry: 0 }); } }   /* presas ao lado de cada leão (coelhos e um cervo), para ele caçar: espreita e salta */
     if (LOCS[LOC].desert) for (let n = 0, t = 0; n < 7 && t < 4000; t++) { const x = 300 + Math.random() * (World.size.w - 600), y = 300 + Math.random() * (World.size.h - 600); if (!World.walkable(x, y) || World.waterNear(x, y, 120) || Math.hypot(x - Player.p.x, y - Player.p.y) < 500 || animals.some(o => o.kind === 'scorpion' && Math.hypot(o.x - x, o.y - y) < 350)) continue; n++; animals.push({ kind: 'scorpion', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 1 + Math.random() * 3, t: Math.random() * 9, moving: false, running: false, hp: KINDS.scorpion.hp, hunger: 0, eat: 0, cd: 0, angry: 0 }); }
     window.__an = animals; /* Deserto (teste): 3 leões + 7 escorpiões */
-    if (LOCS[LOC].clean) { animals.length = 0; dens.length = 0; }   /* Alvorada: nenhum animal */
+    if (LOCS[LOC].clean || window.NO_OLD_ANIMALS) { animals.length = 0; dens.length = 0; }   /* Alvorada: nenhum animal (e sistema antigo de animais desligado) */
     if (LOCS[LOC].fixed && window.__homeAC) { const AC = window.__homeAC, cnt = {}; { let dn = animals.filter(a => a.kind === 'deer').length; for (const a of animals) if (a.kind === 'fawn' && dn < (AC.deer | 0) && animals.filter(b => b.kind === 'fawn').length > (AC.fawn | 0)) { a.kind = 'deer'; a.hp = KINDS.deer.hp; a.mom = null; a.grow = 0; dn++; } }   /* filhote que já cresceu (virou cervo) continua cervo ao carregar */ for (let i = 0; i < animals.length; i++) { const k = animals[i].kind; cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > (AC[k] | 0)) { animals.splice(i, 1); i--; } } }   /* Casa: quem morreu não volta */
     { const live = new Set(); for (const a of animals) if (a.kind === 'crab' && a.den) live.add(a.den); for (let i = dens.length - 1; i >= 0; i--) if (dens[i].kind === 'buraco' && !live.has(dens[i])) dens.splice(i, 1); }   /* buraco sem dono some */
-    if (!LOCS[LOC].safe && !LOCS[LOC].clean && !LOCS[LOC].desert) { const sp0 = World.spawn(), W0 = World.size; for (let n = 0, t = 0; n < window.__bearN && t < 5000; t++) { const x = 300 + Math.random() * (W0.w - 600), y = 300 + Math.random() * (W0.h - 600); if (!World.walkable(x, y) || World.waterNear(x, y, 140) || Math.hypot(x - sp0.x, y - sp0.y) < 1700 || animals.some(o => o.kind === 'bear' && Math.hypot(o.x - x, o.y - y) < 700)) continue; n++; animals.push({ kind: 'bear', x, y, dir: 'south', vx: 0, vy: 0, wait: 2, t: Math.random() * 9, moving: false, running: false, hp: KINDS.bear.hp, hunger: 0, eat: 0, cd: 0, angry: 0, home: { x, y } }); } }   /* urso livre pelo mapa */
+    if (!LOCS[LOC].safe && !LOCS[LOC].clean && !LOCS[LOC].desert && !window.NO_OLD_ANIMALS) { const sp0 = World.spawn(), W0 = World.size; for (let n = 0, t = 0; n < window.__bearN && t < 5000; t++) { const x = 300 + Math.random() * (W0.w - 600), y = 300 + Math.random() * (W0.h - 600); if (!World.walkable(x, y) || World.waterNear(x, y, 140) || Math.hypot(x - sp0.x, y - sp0.y) < 1700 || animals.some(o => o.kind === 'bear' && Math.hypot(o.x - x, o.y - y) < 700)) continue; n++; animals.push({ kind: 'bear', x, y, dir: 'south', vx: 0, vy: 0, wait: 2, t: Math.random() * 9, moving: false, running: false, hp: KINDS.bear.hp, hunger: 0, eat: 0, cd: 0, angry: 0, home: { x, y } }); } }   /* urso livre pelo mapa */
     { const sp1 = World.spawn(), W1 = World.size; __st.x = sp1.x; __st.y = sp1.y; if (!LOCS[LOC].fixed && !LOCS[LOC].safe && !LOCS[LOC].desert && !LOCS[LOC].clean) for (const a of animals) { const ca1 = window.__cae; if (!PRED_AVOID[a.kind] || (Math.hypot(a.x - sp1.x, a.y - sp1.y) >= START_SAFE && !(ca1 && Math.hypot(a.x - ca1.x, a.y - ca1.y) < 620))) continue; for (let t = 0; t < 400; t++) { const x = 200 + Math.random() * (W1.w - 400), y = 200 + Math.random() * (W1.h - 400); if (Math.hypot(x - sp1.x, y - sp1.y) < START_SAFE + 200 || (ca1 && Math.hypot(x - ca1.x, y - ca1.y) < 800) || !World.walkable(x, y)) continue; if (a.kind === 'gator' && !World.waterNear(x, y, 140)) continue; a.x = x; a.y = y; if (a.hx !== undefined) { a.hx = x; a.hy = y; } if (a.home) a.home = { x, y }; break; } } }   /* afasta lobo, javali, urso, onça, jacaré e raposa do início */
     anReady = true; applyAn();
-    setTimeout(() => { if (!animals.some(o => o.kind === 'trex')) spawnTrex(); }, 2500);
-    setInterval(() => {   /* o rex sempre existe e fica por perto: se sumiu ou ficou longe demais (>1300 px), reaparece a 450-800 px de você */
+    if (!window.NO_OLD_ANIMALS) setTimeout(() => { if (!animals.some(o => o.kind === 'trex')) spawnTrex(); }, 2500);
+    if (!window.NO_OLD_ANIMALS) setInterval(() => {   /* o rex sempre existe e fica por perto: se sumiu ou ficou longe demais (>1300 px), reaparece a 450-800 px de você */
       if (document.hidden || LOCS[LOC].safe || LOCS[LOC].fixed || LOCS[LOC].desert || Title.active) return;
       const r = animals.find(o => o.kind === 'trex'), P = Player.p; if (!r) { spawnTrex(); return; }
       if (r.mode !== 'chase' && r.mode !== 'attack' && Math.hypot(r.x - P.x, r.y - P.y) > 1300) { animals.splice(animals.indexOf(r), 1); spawnTrex(); }
@@ -2718,6 +2722,7 @@ const Entities = (() => {
   }
   let breedT = 0;
   function breedTick(dt) {
+    if (window.NO_OLD_ANIMALS) return;
     for (let _i9 = 0, a; _i9 < animals.length && (a = animals[_i9], true); _i9++) if (a.baby) { a.grow = (a.grow || 0) + dt; if (a.grow > BREED[a.kind].kitGrow) { a.baby = false; a.grow = 0; } }
     breedT += dt; if (breedT < 1) return; const d = breedT; breedT = 0;
     for (let _i10 = 0, a; _i10 < animals.length && (a = animals[_i10], true); _i10++) if ((a.bcd || 0) > 0) a.bcd = Math.max(0, a.bcd - d);   // descanso entre filhotes
@@ -4319,6 +4324,7 @@ const Entities = (() => {
   let lodF = 0;
   function nearGuest(a, r) { const G = window.NET_PTS; if (!G) return false; for (let i = 0; i < G.length; i++) if (Math.abs(a.x - G[i].x) < r && Math.abs(a.y - G[i].y) < r) return true; return false; }
   function updateAnimals(DT) {
+    if (window.NO_OLD_ANIMALS) return;
     const PR = Player.p; lodF++; const lvw = cam.vw > 1 ? cam.vw / 2 + 220 : 860, lvh = cam.vh > 1 ? cam.vh / 2 + 220 : 520; if (PR.sneak) PR.sneakT = World.clock;
     const hid = !PR.swim && !PR.raft && World.inMato(PR.x, PR.y, 22); PR.hidden = hid;   // última vez que você estava agachado
     for (let _i44 = 0, a; _i44 < animals.length && (a = animals[_i44], true); _i44++) {
@@ -5079,7 +5085,7 @@ const Entities = (() => {
         Otávio: { title: 'Comerciante Otávio', ic: '🪙', hi: 'Olá, aventureiro! Precisando comprar, vender ou trocar alguns itens? Dê uma olhada nas minhas mercadorias!', opts: [['🛒', 'Comprar Itens', 'buy'], ['💰', 'Vender Itens', 'sell'], ['🔄', 'Trocar Materiais', 'soon'], ['💬', 'Conversar', 'talk']] }, Magnus: { title: 'Ferreiro Magnus', ic: '⚒️', hi: 'Olá, aventureiro! Posso forjar ferramentas de ferro e reparar as suas. O que precisa?', opts: [['⚒️', 'Forjar Ferramentas', 'forge'], ['🔧', 'Reparar Ferramentas', 'repair'], ['📖', 'Aprender Receitas', 'learn'], ['💬', 'Conversar', 'talk']] },
         Helena: { title: 'Curandeira Helena', ic: '🌿', hi: 'Olá, aventureiro! Precisa de curativos, remédios ou tem alguma erva para trocar? Posso preparar o que precisar!', opts: [['🧪', 'Preparar Remédios', 'brew'], ['🩹', 'Curar Ferimentos', 'cure'], ['🌿', 'Trocar Ervas', 'soon'], ['🪴', 'Cultivar Plantas', 'garden'], ['📖', 'Aprender Receitas', 'learn'], ['💬', 'Conversar', 'talk']] },
         Bento: { title: 'Pescador Bento', ic: '🐟', hi: 'Olá, aventureiro! Precisa de equipamentos de pesca, iscas ou quer trocar alguns peixes? Estou à disposição!', opts: [['🎣', 'Comprar Itens de Pesca', 'soon'], ['🛠️', 'Reparar Equipamento', 'soon'], ['🔄', 'Trocar Peixes', 'soon'], ['🍳', 'Preparar Alimentos', 'soon'], ['📖', 'Aprender Receitas', 'learn'], ['💬', 'Conversar', 'talk']] },
-        Tomás: { title: 'Lenhador Tomás', ic: '🪓', hi: 'A floresta é generosa com quem sabe respeitá-la. Fabrico ferramentas reforçadas para quem trabalha duro. O que precisa?', opts: [['📜', 'Missões', 'quests'], ['🪓', 'Fabricar Ferramentas', 'make'], ['📖', 'Aprender Receitas', 'learn'], ['💬', 'Conversar', 'talk']] } }[o.nm];
+        Tomás: { title: 'Lenhador Tomás', ic: '🪓', hi: 'A floresta é generosa com quem sabe respeitá-la. Fabrico ferramentas reforçadas para quem trabalha duro. O que precisa?', opts: [['🪓', 'Fabricar Ferramentas', 'make'], ['📖', 'Aprender Receitas', 'learn'], ['💬', 'Conversar', 'talk']] } }[o.nm];
       /* MISSÕES DO LENHADOR: estado em inv.qs (1 = aceita, 2 = concluída). Objetivos de coleta contam o que você tem na mochila; entrega consome. */
       const QL = [{ id: 'ferr', t: 'Ferramentas Básicas', d: 'Aprenda a fabricar suas primeiras ferramentas e ajude no trabalho da vila.', ob: [['Ter 5 madeiras', 5, () => inv.wood | 0], ['Ter 3 pedras', 3, () => inv.stone | 0], ['Ter um machado', 1, () => inv.axe ? 1 : 0]], rw: { plank: 4 } },
         { id: 'mad', t: 'Coleta de Madeira', d: 'Ajude a vila reunindo madeira para novas construções.', ob: [['Entregar 20 madeiras', 20, () => inv.wood | 0]], take: { wood: 20 }, rw: { coal: 6, fiber: 4 } },
@@ -5484,7 +5490,7 @@ const Entities = (() => {
     /* sombra no chão (para a direita, como a das outras árvores) */
     const shx = d.sh[0] * (o.v || 1), shy = d.sh[1] * (o.v || 1);
     ctx.fillStyle = 'rgba(8,30,12,.24)'; ctx.beginPath(); ctx.ellipse(sx + shx * .35, sy - 2, shx, shy, 0, 0, 6.283); ctx.fill();
-    ctx.fillStyle = 'rgba(8,30,12,.3)'; ctx.beginPath(); ctx.ellipse(sx + shx * .4, sy - 2, shx * .66, shy * .7, 0, 0, 6.283); ctx.fill();
+    if (!(window.LOWFX || window.__lite)) { ctx.fillStyle = 'rgba(8,30,12,.3)'; ctx.beginPath(); ctx.ellipse(sx + shx * .4, sy - 2, shx * .66, shy * .7, 0, 0, 6.283); ctx.fill(); }   /* celular fraco: 1 elipse de sombra em vez de 2 */
     /* profundidade: a copa fica transparente quando o jogador está atrás dela */
     const P = Player.p, w = f[2] * sc, h = f[3] * sc; let tgt = 1;
     if (Math.abs(P.x - o.x) < w * .5 && P.y < o.y - 6 && P.y > o.y - h * .92) tgt = .5;
@@ -8226,7 +8232,7 @@ const Title = (() => {
       capPos(vw, vh, cx, cy - 92 * K);
     }
     const DEVB = /[?&]dev\b/.test(location.search) || (() => { try { return localStorage.getItem('uc_dev') === '1'; } catch (e) { return false; } })();
-    const DKEY = 'uc_dig_done'; const done = () => { try { return localStorage.getItem(DKEY) === '1'; } catch (e) { return false; } }, can = () => T < 0 && !P.act && !P.swim && !P.wade && !P.raft && P.dying === undefined && !P.dead && !P.carry && !(typeof Title !== 'undefined' && Title.active) && !(typeof Death !== 'undefined' && Death.active) && World.walkable(P.x + 1, P.y + 5) && !World.inWater(P.x + 1, P.y + 5);
+    const DKEY = 'uc_dig_done'; const done = () => { if (window.NO_MISSIONS) return true; try { return localStorage.getItem(DKEY) === '1'; } catch (e) { return false; } }, can = () => T < 0 && !P.act && !P.swim && !P.wade && !P.raft && P.dying === undefined && !P.dead && !P.carry && !(typeof Title !== 'undefined' && Title.active) && !(typeof Death !== 'undefined' && Death.active) && World.walkable(P.x + 1, P.y + 5) && !World.inWater(P.x + 1, P.y + 5);
     const canMk = () => can() && Math.hypot(P.x - MK.x, P.y - MK.y) < 60;
     return { tick, ground, over, start, can, done, mark, ug: () => !!(ug && ug.on), ugUse, ugDo, use: () => { if (done() || ug || T >= 0) return null; if (!Entities.inv.shovel) return can() && Math.hypot(P.x - SH.x, P.y - SH.y) < 60 ? { o: { kind: 'getshovel' }, label: '🪏 Pegar pá' } : null; if (H && base && Math.hypot(P.x - base.x, P.y - base.y) > 70) { H = null; hits = 0; }
  return can() ? { o: { kind: 'digscene' }, label: '⛏ Cavar' } : null; }, getShovel: () => { try { const g = Assets.grp.dig; if (g) Assets.urgent(g); } catch (e) {} Entities.inv.shovel = true; say('🪏 Você pegou a pá!'); }, hole: () => !!H && !ug, markOn: () => !ug && T < 0 && !done(), on: false, get T() { return T; }, get dur() { return X.underEnd; }, aud: () => window.__aud, setT: v => { T = v; } };
