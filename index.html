@@ -447,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v456 · log completo: lógica, interface, chão e mar por parte</div>
+<div id="tver">v457 · menos varreduras repetidas (findUse) e leitura do nome no HUD</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -5485,7 +5485,7 @@ function skTick(...__A) { const __T = performance.now(); try { return skTick__w.
     const cv = document.getElementById('game'); if (!cv || !vw || !vh) return; const r = cv.getBoundingClientRect(), p = Player.p, txt = sayL.map(x => x.m).join('\n');
     if (el.textContent !== txt) el.textContent = txt; el.style.display = 'block'; el.style.opacity = Math.min(1, (sayL[sayL.length - 1].u - n) / 300);
     el.style.left = (r.left + (p.x - camX) / vw * r.width) + 'px'; el.style.top = (r.top + (p.y - camY - 56) / vh * r.height) + 'px'; }
-  function ctxPress() { if (Player.p.act) return; const f = findUse(); if (!f) { say('Nada por perto'); return; } if (mainCtx()) use(); else if (/precisa/.test(f.label)) say(f.label); else use(); }
+  function ctxPress() { if (Player.p.act) return; const f = findUse(true); if (!f) { say('Nada por perto'); return; } if (mainCtx()) use(); else if (/precisa/.test(f.label)) say(f.label); else use(); }
   /* botão secundário: usa a ferramenta/arma secundária só quando faz sentido aqui (machadinha perto de árvore, picareta perto de pedra); senão fica bloqueado */
   function secNeed(f) { if (!f) return ''; const k = f.o.kind; if (TREES[k] || k === 'palm' || k === 'fallenpalm' || k === 'palmcrown') return 'axe'; if (k === 'rock' || k === 'boulder') return 'pickaxe'; return ''; }
   function secKey() { return inv.eq2 && inv[inv.eq2] ? inv.eq2 : ''; }
@@ -5679,7 +5679,11 @@ function skTick(...__A) { const __T = performance.now(); try { return skTick__w.
   })();
   let RXV = 12;   /* folga de detecção: a área verde aparece um pouco antes; ao apertar, o personagem anda até o ponto de uso */
   let GOTO = null, FORCE = false;
-function findUse(...__A) { const __T = performance.now(); try { return findUse__w.apply(this, __A); } finally { window.__uiAdd('interação (findUse)', performance.now() - __T); } }
+const FUC = { k: '', t: -1e9, v: null };
+  function findUse(...__A) { const __T = performance.now(), p = Player.p;   /* o HUD e o jogo chamavam findUse ~35x por segundo (cada uma varre os objetos perto): repete o resultado por 50 ms; apertar o botão sempre calcula na hora */
+    const key = (p.x | 0) + ',' + (p.y | 0) + ',' + RXV + (p.carry || '') + (p.fish ? 1 : 0) + (p.act ? 1 : 0) + (p.raft ? 1 : 0) + (p.swim ? 1 : 0) + (inv.eq || '') + (AUTO.on ? 1 : 0);
+    if (__A[0] !== true && key === FUC.k && __T - FUC.t < 50) return FUC.v;
+    try { const v = findUse__w.apply(this, __A); FUC.k = key; FUC.t = __T; FUC.v = v; return v; } finally { window.__uiAdd('interação (findUse)', performance.now() - __T); } }
   function findUse__w() {
     const p = Player.p; const RX = AUTO.on || window.NET_GUEST ? 0 : RXV; let best = null, bd = 70 + RX, label = ''; if (window.Dig && Dig.ug()) return Dig.ugUse(); if (p.swim) return null; if (window.Dig) { const dg = Dig.use(); if (dg) return dg; }
     { const tr = World.trail(); if (tr && !p.carry && Math.hypot(tr.x - p.x, tr.y - p.y) < 62 + RX) return { o: { kind: 'trilha', to: tr.to }, label: '🧭 Ir para ' + LOCS[tr.to].name }; }   /* perto da placa da trilha: viajar tem prioridade */
@@ -5716,7 +5720,7 @@ function findUse(...__A) { const __T = performance.now(); try { return findUse__
     return null;
   }
   function use() {
-    const f = findUse(), p = Player.p; if (!f || p.act || GOTO) return; const best = f.o;
+    const f = findUse(true), p = Player.p; if (!f || p.act || GOTO) return; const best = f.o;
     if (best.kind === 'getshovel') { Dig.getShovel(); return; }
     if (best.kind === 'digscene') { Dig.start({ game: true }); return; }
     if (best.kind === 'ugact') { Dig.ugDo(); return; }
@@ -6419,7 +6423,7 @@ const Bag = (() => {
     sig = JSON.stringify(inv) + sel + (isEq('torch') ? 'T' : '');
     const S = Entities.STACK, CAP = Entities.bagCap(), list = arrange();   /* cada pilha de até 20 ocupa um espaço, na posição que o jogador escolheu; o equipado fica fora */
     const used = list.filter(Boolean).length, LV = ['Sem mochila', 'Mochila', 'Mochila reforçada'][inv.bag | 0], P = Player.p;
-    const nm = (() => { try { return (JSON.parse(localStorage.getItem('iv_char') || '{}').nome || '').trim(); } catch (e) { return ''; } })() || 'Sobrevivente';
+    const nm = (() => { const n0 = performance.now(); if (window.__nmC !== undefined && n0 - (window.__nmT || 0) < 5000) return window.__nmC; let r = ''; try { r = (JSON.parse(localStorage.getItem('iv_char') || '{}').nome || '').trim(); } catch (e) {} window.__nmC = r; window.__nmT = n0; return r; })() || 'Sobrevivente';   /* antes lia e interpretava o localStorage a cada 120 ms */
     let h = `<div class="bh"><b>🎒 Inventário</b><span class="bc">${LV} · ${used}/${CAP}</span><span id="bx">✕</span></div><div class="bw"><div class="bl"><div class="bg">`;
     for (let n = 0; n < Math.max(CAP, list.length); n++) { const e = list[n], it = e && e[0]; h += it ? `<div class="bs${sel === it[0] && selI === n ? ' on' : ''}${isEq(it[0]) ? ' eqd' : ''}${e[1] >= S ? ' fullst' : ''}" data-k="${it[0]}" data-i="${n}"><i></i>${it[3] === 'tool' || it[3] === 'misc' || it[3] === 'arm' ? '' : `<em>${e[1]}</em>`}</div>` : `<div class="bs empty" data-i="${n}"></div>`; }
     h += '</div>'; const it = ITEMS.find(i => i[0] === sel && have(i[0]));
@@ -6559,7 +6563,7 @@ const HUD2 = (() => {
   function update__w() {
     if (!Assets.meta || typeof Player === 'undefined') return; const P = Player.p;
     face(); try { const st = Entities.secState(); if (swapb._st !== st) { swapb._st = st; swapb.classList.toggle('lk', st === 'lk'); } } catch (e) {}
-    const nm = (() => { try { return (JSON.parse(localStorage.getItem('iv_char') || '{}').nome || '').trim(); } catch (e) { return ''; } })() || 'Sobrevivente';
+    const nm = (() => { const n0 = performance.now(); if (window.__nmC !== undefined && n0 - (window.__nmT || 0) < 5000) return window.__nmC; let r = ''; try { r = (JSON.parse(localStorage.getItem('iv_char') || '{}').nome || '').trim(); } catch (e) {} window.__nmC = r; window.__nmT = n0; return r; })() || 'Sobrevivente';   /* antes lia e interpretava o localStorage a cada 120 ms */
     const hp = Math.max(0, Math.round(P.hp)), fo = Math.max(0, Math.round(P.food ?? 100)), th = Math.max(0, Math.round(P.thirst)); let ex = ''; if (P.warm < 35) ex += '🥶'; if (P.sick > 0) ex += '🤢'; if (P.bleeding) ex += '🩸';
     const ps = nm + hp + '|' + fo + '|' + th + ex + '|' + Lvl.l() + ':' + Lvl.st().x; if (ps !== psig) { psig = ps; document.getElementById('pname').textContent = nm; document.getElementById('php').textContent = hp; { const LS = Lvl.st(), pl = document.getElementById('plv'); pl.textContent = 'Nv ' + LS.l; document.getElementById('pxp').style.width = (LS.l >= Lvl.MAXL ? 100 : Math.round(LS.x / Lvl.need(LS.l) * 100)) + '%'; } document.getElementById('pbar').style.width = 'calc(' + Math.min(100, hp / (P.maxhp || 100) * 100) + '% - 4px)'; document.getElementById('pfood').textContent = fo; document.getElementById('pwat').textContent = th; { const pe = document.getElementById('pst'); pe.innerHTML = ''; for (const ch of Array.from(ex)) { const sp = document.createElement('span'); sp.className = 'tl st'; sp.dataset.s = ch; if (ch === '🩸' && Assets.has('ic_bleed')) sp.appendChild(ic('bleed')); else sp.textContent = ch; pe.appendChild(sp); } }
       document.getElementById('pfood').parentNode.classList.toggle('lo', fo < 25); document.getElementById('pwat').parentNode.classList.toggle('lo', th < 25);
