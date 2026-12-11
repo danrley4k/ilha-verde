@@ -451,7 +451,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v431f · só a Floresta (Mundo Grande e Mundo Novo removidos)</div>
+<div id="tver">v431g · mundo por regiões: Floresta cresce p/ direita, cima e baixo (chão)</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r" id="tmenur">Menu inicial<button id="tmenub">⌂ Voltar ao menu</button></div><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Sombras<button id="tsh">Ligadas</button></div><div class="r">Floresta em cache<button id="tfl">Ligada</button></div><div class="r">Modo voo (teste)<button id="tfly">Desligado</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -937,11 +937,47 @@ const World = (() => {
     const big = lakes.slice(0, nb).sort((a, b) => a.cx - b.cx); let px = 24, py = big.length ? big[0].cy : H / 2;
     for (const q of big) { line(q.cx, q.cy, px, py); px = q.cx; py = q.cy; }
   }
+  /* MUNDO POR REGIÕES (estilo Minecraft): a Floresta original (casas 0..W x 0..H) fica como está; em volta (direita até EXT.x1, cima e baixo) o chão nasce por região de 32x32 casas, só quando alguém chega perto, sempre igual (vem da semente) */
+  const EXT = { x1: 2000, y0: -400, y1: 450 }, ER = new Map(), RS = 32, RH = 7, RPW = RS + 2 * RH; let EN = null;
+  const inCore = (x, y) => x >= 0 && y >= 0 && x <= W && y <= H;
+  const RIVC = H - 8;   /* o rio de baixo (no lugar do mar) corre de oeste a leste pelo mundo todo */
+  function riverY(x) { if (!EN) extInit(); const a = 1.5 + 11 * Math.min(1, Math.max(0, (x - 80) / 260)); return RIVC + (EN.r(x / 26, 3.7) - .5) * 2 * a; }
+  function extInit() { const S = CONFIG.SEED; EN = { r: noise(S + 5101), a: noise(S + 8101), b: noise(S + 8102), c: noise(S + 8103), d: noise(S + 8104), s1: noise(S), s2: noise(S + 7) }; }
+  function extBase(x, y) {   /* nível do chão (0 água, 1 areia, 2 grama) de uma casa fora da Floresta, sem acabamento */
+    if (!EN) extInit(); const N = EN;
+    const cx0 = 11 + (N.s1(y / 7, 5) - .5) * 5, left = (x - cx0) / 10;
+    let e = Math.min(left * .3, .6) + (N.s2(x / 4, y / 4) - .5) * .1 + (N.s1(x / 9, y / 9) - .5) * .1;
+    const dx = x < 0 ? -x : x > W ? x - W : 0, dy = y < 0 ? -y : y > H ? y - H : 0, dc = Math.hypot(dx, dy), f = Math.min(1, Math.max(0, (dc - 12) / 22)), g = Math.min(1, Math.max(0, (x - 30) / 30));
+    const lk = N.a(x / 46 + 31, y / 46 + 17) * .6 + N.b(x / 19 + 5, y / 19 + 9) * .4; if (lk > .66) e -= f * g * (lk - .66) * 6;   /* lagos */
+    if (g * f > .4 && N.d(x / 210 + 4, y / 210 + 8) > .44) { const cq = (a, b) => N.c(a / 64 + 3, b / 64 + 7), n0 = cq(x, y), rv = Math.abs(n0 - .5); if (rv < .05) { const gr = Math.hypot(cq(x + 1, y) - cq(x - 1, y), cq(x, y + 1) - cq(x, y - 1)) / 2; if (rv < gr * (1.1 + N.b(x / 13, y / 13) * .8)) e = Math.min(e, 0); } }   /* rios: curvas de nível do ruído, largura de ~2-3 casas (medida pelo declive) */
+    if (x > 10) { const dr = Math.abs(y - riverY(x)); if (dr < 1.7 + (N.b(x / 11, 4) - .5) * 1.2) e = Math.min(e, 0); }   /* rio de baixo */
+    const de = Math.min(EXT.x1 - x, y - EXT.y0, EXT.y1 - y); if (de < 18) e = Math.min(e, (de - 6) * .07);   /* borda do mundo: a terra vira praia e mar */
+    return e < .08 ? 0 : e < .2 ? 1 : 2;
+  }
+  function extGen(rx, ry) {
+    const ox = rx * RS - RH, oy = ry * RS - RH, P = RPW, A = new Uint8Array(P * P), F = new Uint8Array(P * P);
+    for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) { const x = ox + i, y = oy + j; if (inCore(x, y)) { A[j * P + i] = lvl[y * VW + x]; F[j * P + i] = 1; } else A[j * P + i] = extBase(x, y); }
+    for (let it = 0; it < 16; it++) { let ch = false;
+      for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) { const k = j * P + i; if (F[k]) continue; let v = A[k];
+        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ni = i + a, nj = j + b; if ((!a && !b) || ni < 0 || nj < 0 || ni >= P || nj >= P) continue; const q = nj * P + ni, o = A[q]; if (F[q]) { if (v > o + 1) v = o + 1; else if (v < o - 1) v = o - 1; } else if (v > o + 1) v = o + 1; }
+        if (v !== A[k]) { A[k] = v; ch = true; } }
+      if (!ch) break; }
+    const D = new Uint8Array(P * P); for (let k = 0; k < D.length; k++) D[k] = A[k] >= 1 ? 0 : 9;
+    for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) { const k = j * P + i; let v = D[k]; if (i) v = Math.min(v, D[k - 1] + 1); if (j) { v = Math.min(v, D[k - P] + 1); if (i) v = Math.min(v, D[k - P - 1] + 1); if (i < P - 1) v = Math.min(v, D[k - P + 1] + 1); } D[k] = v; }
+    for (let j = P - 1; j >= 0; j--) for (let i = P - 1; i >= 0; i--) { const k = j * P + i; let v = D[k]; if (i < P - 1) v = Math.min(v, D[k + 1] + 1); if (j < P - 1) { v = Math.min(v, D[k + P] + 1); if (i < P - 1) v = Math.min(v, D[k + P + 1] + 1); if (i) v = Math.min(v, D[k + P - 1] + 1); } D[k] = v; }
+    const R = { l: new Uint8Array(RS * RS), d: new Uint8Array(RS * RS) };
+    for (let j = 0; j < RS; j++) for (let i = 0; i < RS; i++) { R.l[j * RS + i] = A[(j + RH) * P + i + RH]; R.d[j * RS + i] = D[(j + RH) * P + i + RH]; }
+    ER.set((ry + 100) * 1000 + rx, R); window.__erN = ER.size; return R;
+  }
+  function extReg(x, y) { const rx = x >> 5, ry = y >> 5; return ER.get((ry + 100) * 1000 + rx) || extGen(rx, ry); }
+  function extL(x, y) { if (x < 0 || x > EXT.x1 + 2 || y < EXT.y0 - 2 || y > EXT.y1 + 2) return 0; return extReg(x, y).l[(y & 31) * RS + (x & 31)]; }
+  function extD(x, y) { if (x < 0 || x > EXT.x1 + 2 || y < EXT.y0 - 2 || y > EXT.y1 + 2) return 9; return extReg(x, y).d[(y & 31) * RS + (x & 31)]; }
+  window.__extL = extL; window.__extB = extBase; window.__EN = () => EN; window.__ry = riverY; const BK = (vx, vy) => (vy + 1000) * 4096 + vx;
   function generate() {
-    pend = null; const n1 = noise(CONFIG.SEED), n2 = noise(CONFIG.SEED + 7), n3 = noise(CONFIG.SEED + 99);
+    pend = null; ER.clear(); extInit(); const n1 = noise(CONFIG.SEED), n2 = noise(CONFIG.SEED + 7), n3 = noise(CONFIG.SEED + 99);
     lvl = new Uint8Array(VW * (H + 1)); const el = new Float32Array(VW * (H + 1));
     for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) {
-      const cx0 = 11 + (n1(y / 7, 5) - .5) * 5, left = (x - cx0) / 10, edge = Math.min(y, H - y, W - x) / 6;   // mar a oeste, praia, depois floresta
+      const cx0 = 11 + (n1(y / 7, 5) - .5) * 5, left = (x - cx0) / 10, edge = LOCS[LOC].v2 ? Math.min(y, H - y, W - x) / 6 : 9;   // mar a oeste, praia, depois floresta
       let e = Math.min(left * .3, edge * .5, .6) + (n2(x / 4, y / 4) - .5) * .1 + (n1(x / 9, y / 9) - .5) * .1;
       let l = e < .08 ? 0 : e < .2 ? 1 : 2;
       if (LOCS[LOC].big) {   /* mundo grande: continente por ruído, mar gigante em volta, lagos e golfos por dentro */
@@ -949,6 +985,7 @@ const World = (() => {
         e = (cont - .34) * 3.6 * f; l = e < .08 ? 0 : e < .16 ? 1 : 2;
         if (LOCS[LOC].v2) { const fx2 = Math.min(1, Math.max(0, (x - 8) / 46)); e = (cont - .34) * 3.6 * fx2; e = Math.max(e, Math.min(1, Math.max(0, (x - 44) / 18)) * .32); l = e < .08 ? 0 : e < .16 ? 1 : 2; } }   /* Mundo Novo: mar só a oeste; cima, direita e embaixo são terra */
       
+      if (!LOCS[LOC].big && x > 10) { const dr = Math.abs(y - riverY(x)); if (dr < 1.7 + (EN.b(x / 11, 4) - .5) * 1.2) { e = Math.min(e, 0); l = 0; } }   /* rio de baixo no lugar do mar */
       lvl[y * VW + x] = l; el[y * VW + x] = e;
     }
     if (LOCS[LOC].v2) carveLakesV2(el);
@@ -1000,7 +1037,7 @@ const World = (() => {
       const oas = []; for (let t = 0; t < 400 && oas.length < 3; t++) { const cx = 12 + Math.floor(dr() * (W - 24)), cy = 10 + Math.floor(dr() * (H - 20)); if (oas.some(q => Math.hypot(q[0] - cx, q[1] - cy) < 18) || Math.hypot(cx - 8, cy - H / 2) < 12) continue; oas.push([cx, cy]); }
       for (const [cx, cy] of oas) for (let y = cy - 6; y <= cy + 6; y++) for (let x = cx - 6; x <= cx + 6; x++) { if (x < RW + 2 || y < RW + 2 || x > W - RW - 2 || y > H - RW - 2) continue; const dd = Math.hypot(x - cx, (y - cy) * 1.2) + (nd(x / 3, y / 3) - .5) * 1.6; if (dd < 2.1) lvl[y * VW + x] = 0; else if (dd < 4.6) lvl[y * VW + x] = 2; } }
     if (LOCS[LOC].clean) { const RW = LOCS[LOC].ring || 0; for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) { const d = Math.min(x, y, W - x, H - y); if (d > RW) lvl[y * VW + x] = 2; else if (d === RW && y < H - RW) lvl[y * VW + x] = 0; if (y > RW && y < H - RW && (x <= RW || x >= W - RW)) lvl[y * VW + x] = 2; if (x >= 3 && x <= 14 && y >= 19) lvl[y * VW + x] = 0; } }   /* enseada do pescador no canto sudoeste */   /* só a praia de baixo fica de areia: nas outras bordas o mar chega direto na grama, então não dá para contornar a muralha */   /* Alvorada: só chão limpo (sem rio, lago, pedra nem montanha) */
-    if (LOCS[LOC].v2) { for (let y = 0; y <= H; y++) lvl[y * VW] = 0; } else { for (let x = 0; x <= W; x++) { if (lvl[x] < 4) lvl[x] = 0; if (lvl[H * VW + x] < 4) lvl[H * VW + x] = 0; } for (let y = 0; y <= H; y++) { lvl[y * VW] = 0; lvl[y * VW + W] = 0; } }   // borda: água, menos onde é montanha
+    if (LOCS[LOC].v2) { for (let y = 0; y <= H; y++) lvl[y * VW] = 0; } else { for (let y = 0; y <= H; y++) lvl[y * VW] = 0; }   // borda: água, menos onde é montanha
     // arruma de vez as vizinhanças (rochedo só encosta em grama, montanha só em pedra; areia/água nunca encostam em pedra)
     for (let it = 0; it < 60; it++) { let ch = false;
       for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) { const i = y * VW + x, v = lvl[i];
@@ -1175,7 +1212,7 @@ const World = (() => {
       for (let s0 = 0; s0 < lvl.length; s0++) { if (lvl[s0] !== 5 || seenM[s0]) continue; cid++; const v = (Math.imul(cid + CONFIG.SEED, 2654435761) >>> 13) % 3, st = [s0]; seenM[s0] = 1;
         while (st.length) { const i = st.pop(); mvar[i] = v; const x = i % VW, y = (i / VW) | 0; for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const nx = x + k, ny = y + j; if (nx < 0 || ny < 0 || nx > W || ny > H) continue; const q = ny * VW + nx; if (lvl[q] === 5 && !seenM[q]) { seenM[q] = 1; st.push(q); } } } } }
   }
-  const L = (x, y) => lvl[y * VW + x];
+  const L = (x, y) => (x >= 0 && y >= 0 && x <= W && y <= H) ? lvl[y * VW + x] : extL(x, y);   /* dentro da Floresta: o chão guardado; fora: nasce por região */
   let dv = null; let shoreV = null; let plateaus = [], falls = [], ropeCells = new Set(), mvar = null; const MTN_FB = {}, MTN_NAMES = ['rock_mount', 'rock_mount1', 'rock_mount2', 'rock_plat']; let plat = null, stairV = new Set(); let flowX = null, flowY = null;
   function nearestMtn(tl, key) { let best = tl.uuuu, bd = 1e9; for (const k in tl) { let d = 0; for (let i = 0; i < 4; i++) if (k[i] !== key[i]) d += (k[i] === 'u' || key[i] === 'u') ? 3 : 1; if (d < bd) { bd = d; best = tl[k]; } } return best; }
   function pickTile(cx, cy) { // → [imagem, col, row]
@@ -1244,9 +1281,9 @@ const World = (() => {
   const DPOS = [0, 0]; let dposOk = false; function seaDist(tx, ty) { for (let r = 1; r <= 12; r++) { const st = 1; for (let k = -r; k <= r; k += st) if (L(tx + k, ty - r) >= 1 || L(tx + k, ty + r) >= 1 || L(tx - r, ty + k) >= 1 || L(tx + r, ty + k) >= 1) return r; } return 13; }
   const CAMG = { img: null, ok: false, p: [[0,96],[32,96],[0,0],[96,0],[0,64],[32,0],[64,96],[32,32],[96,96],[0,32],[96,64],[64,0],[32,64],[64,64],[96,32],[64,32]] }, subW = (X, Y) => { const i = X >> 1, j = Y >> 1, ox = X & 1, oy = Y & 1; if (!ox && !oy) return L(i, j) < 1 ? 1 : 0; if (ox && !oy) return L(i, j) < 1 && L(i + 1, j) < 1 ? 1 : 0; if (!ox && oy) return L(i, j) < 1 && L(i, j + 1) < 1 ? 1 : 0; return L(i, j) < 1 && L(i + 1, j) < 1 && L(i, j + 1) < 1 && L(i + 1, j + 1) < 1 ? 1 : 0; }; if (LOCS[LOC].clean) { CAMG.img = new Image(); CAMG.img.onload = () => { CAMG.ok = true; cache.clear(); pend = null; }; CAMG.img.src = 'assets/atlas_agua.png?v=' + ASSET_V; }
   const SEAC = new Map(), colG = (d) => { const t = Math.min(1, Math.max(0, (d - 1.7) / 6.5)), k = t < .45 ? t / .45 : (t - .45) / .55, A = t < .45 ? SEA_G[0] : SEA_G[1], Bc = t < .45 ? SEA_G[1] : SEA_G[2]; return [A[0] + (Bc[0] - A[0]) * k | 0, A[1] + (Bc[1] - A[1]) * k | 0, A[2] + (Bc[2] - A[2]) * k | 0]; };
-  const WDR = new Map(); function Gr(x, y) { x = Math.max(0, Math.min(W, x)); y = Math.max(0, Math.min(H, y)); const k = y * 100000 + x; let v = WDR.get(k); if (v === undefined) { if (WDR.size > 60000) WDR.clear(); v = L(x, y) >= 1 ? 0 : seaDist(x, y); WDR.set(k, v); } return v; }
-  function Gd(x, y) { x = Math.max(0, Math.min(W, x)); y = Math.max(0, Math.min(H, y)); const k = y * 100000 + x; let v = WDC.get(k); if (v === undefined) { if (WDC.size > 60000) WDC.clear(); if (L(x, y) >= 1) v = 0; else { let t = 0; for (let j = -2; j <= 2; j += 2) for (let i = -2; i <= 2; i += 2) t += Gr(x + i, y + j); v = t / 9; } WDC.set(k, v); } return v; }   /* profundidade suavizada (média 3x3): sem faixas retas no degradê do mar */
-  window.__Gd = Gd; const GX = (x, y) => { const a = Math.max(0, Math.min(W - 1, x)), b = Math.max(0, Math.min(H - 1, y)); return Gd(a, b) + Math.hypot(x - a, y - b) * 1.3; };   /* fora do mapa a profundidade continua crescendo: mar fundo, degradê sem degrau */
+  const WDR = new Map(); function Gr(x, y) { x = Math.max(0, Math.min(EXT.x1, x)); y = Math.max(EXT.y0, Math.min(EXT.y1, y)); const k = y * 100000 + x; let v = WDR.get(k); if (v === undefined) { if (WDR.size > 60000) WDR.clear(); v = L(x, y) >= 1 ? 0 : seaDist(x, y); WDR.set(k, v); } return v; }
+  function Gd(x, y) { x = Math.max(0, Math.min(EXT.x1, x)); y = Math.max(EXT.y0, Math.min(EXT.y1, y)); const k = y * 100000 + x; let v = WDC.get(k); if (v === undefined) { if (WDC.size > 60000) WDC.clear(); if (L(x, y) >= 1) v = 0; else { let t = 0; for (let j = -2; j <= 2; j += 2) for (let i = -2; i <= 2; i += 2) t += Gr(x + i, y + j); v = t / 9; } WDC.set(k, v); } return v; }   /* profundidade suavizada (média 3x3): sem faixas retas no degradê do mar */
+  window.__Gd = Gd; const GX = (x, y) => { const a = Math.max(0, Math.min(EXT.x1 - 1, x)), b = Math.max(EXT.y0, Math.min(EXT.y1 - 1, y)); return Gd(a, b) + Math.hypot(x - a, y - b) * 1.3; };   /* fora do mapa a profundidade continua crescendo: mar fundo, degradê sem degrau */
   function LD(x, y) { const k = y * 100000 + x; let v = SEAL.get(k); if (v === undefined) { v = 4; if (L(x, y) >= 1) { for (let r = 1; r <= 3 && v === 4; r++) for (let j = -r; j <= r && v === 4; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; if (L(x + i, y + j) < 1) { v = r; break; } } } else v = 0; if (SEAL.size > 20000) SEAL.clear(); SEAL.set(k, v); } return v; }
   function wetTile(xx, yy, im, col, row) {   /* areia molhada: degradê escuro → areia seca (32x32 esticado p/ 64) */
     const edge = im === Assets.tiles.sand_shallow && !(col === DPOS[0] && row === DPOS[1]), c0 = L(xx, yy) >= 1 ? LD(xx, yy) : 0; if (!edge && !(L(xx, yy) >= 1 && c0 < 4)) return null;
@@ -1272,15 +1309,17 @@ const World = (() => {
   /* bônus de fundo do rio SUAVE (sem degrau de tile/pedaço): 2.3 no leito e some em ~5 casas; interpolado dentro da casa. Substitui o quadrado duro de ±3 casas, que deixava retângulos de cor diferente no mar */
   let RVF = null; function RVS(ux, uy, px, py) {
     if (!RVF || RVF.n !== rivers.length) { RVF = new Float32Array(W * H); RVF.n = rivers.length; const R = 6; for (const p of rivers) for (const q of p) { const qx = Math.round(q[0]), qy = Math.round(q[1]); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const x = qx + i, y = qy + j; if (x < 0 || y < 0 || x >= W || y >= H) continue; const t = Math.max(0, Math.min(1, (R - Math.hypot(i, j)) / 4)), v = 2.3 * t * t * (3 - 2 * t); if (v > RVF[y * W + x]) RVF[y * W + x] = v; } } }
+    if (ux < 1 || uy < 1 || ux >= W - 2 || uy >= H - 2) return 0;
     const x = Math.max(0, Math.min(W - 1.001, ux + px)), y = Math.max(0, Math.min(H - 1.001, uy + py)), x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i0 = y0 * W + x0;
     return (RVF[i0] * (1 - fx) + RVF[i0 + 1] * fx) * (1 - fy) + (RVF[i0 + W] * (1 - fx) + RVF[i0 + W + 1] * fx) * fy; }
   const TEAL = [[196, 238, 236], [34, 178, 250], [18, 108, 198], [6, 52, 112], [6, 52, 112]], FOAM1 = [244, 255, 255], FOAM2 = [122, 236, 228], BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);   /* cores do GIF de referência */
   const vnH = (x, y) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   function vnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = vnH(xi, yi), b = vnH(xi + 1, yi), c = vnH(xi, yi + 1), d = vnH(xi + 1, yi + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }
   function swellN(wx, wy) { const u = (wx * .82 + wy * .57) / 64, v = (-wx * .57 + wy * .82) / 20; return vnoise(u + 2.2 * vnoise(u * .6 + 7, v * .6), v) * .65 + vnoise(u * 2.1 + 11, v * 2.1) * .35; }   /* manchas irregulares compridas na diagonal, sem repetição */
-  const SFT = new Map(), FWC = new Float32Array(W * H).fill(-1), LKC = new Int8Array(W * H);
-  function tinfo(qx, qy) { const k = qy * W + qx; if (FWC[k] >= 0) return; if (!Assets.tiles.sand_shallow) return; const q = pickTile(qx, qy); LKC[k] = q[0] !== Assets.tiles.sand_shallow ? 1 : 0; FWC[k] = (q[0] === Assets.tiles.sand_shallow && q[1] === DPOS[0] && q[2] === DPOS[1]) ? 1 : q[0] !== Assets.tiles.sand_shallow ? 0 : ((L(qx, qy) < 1) + (L(qx + 1, qy) < 1) + (L(qx, qy + 1) < 1) + (L(qx + 1, qy + 1) < 1)) / 4; }
-  const isFullW = (qx, qy) => { if (qx < 0 || qy < 0 || qx >= W || qy >= H) return 1; tinfo(qx, qy); const v = FWC[qy * W + qx]; return v < 0 ? 0 : v; };   /* fração de água do tile (parcial = proporcional, em cache) (parcial = proporcional): linha da costa lisa no meio do zigue-zague */
+  const FWD = EXT.x1 + 9, FI = (x, y) => (y - EXT.y0 + 4) * FWD + x + 4, inWd = (x, y) => x >= 0 && y >= EXT.y0 && x < EXT.x1 && y < EXT.y1;   /* dentro do mundo todo */
+  const SFT = new Map(), FWC = new Float32Array(FWD * (EXT.y1 - EXT.y0 + 9)).fill(-1), LKC = new Int8Array(FWD * (EXT.y1 - EXT.y0 + 9));
+  function tinfo(qx, qy) { const k = FI(qx, qy); if (FWC[k] >= 0) return; if (!Assets.tiles.sand_shallow) return; const q = pickTile(qx, qy); LKC[k] = q[0] !== Assets.tiles.sand_shallow ? 1 : 0; FWC[k] = (q[0] === Assets.tiles.sand_shallow && q[1] === DPOS[0] && q[2] === DPOS[1]) ? 1 : q[0] !== Assets.tiles.sand_shallow ? 0 : ((L(qx, qy) < 1) + (L(qx + 1, qy) < 1) + (L(qx, qy + 1) < 1) + (L(qx + 1, qy + 1) < 1)) / 4; }
+  const isFullW = (qx, qy) => { if (!inWd(qx, qy)) return 1; tinfo(qx, qy); const v = FWC[FI(qx, qy)]; return v < 0 ? 0 : v; };   /* fração de água do tile (parcial = proporcional, em cache) (parcial = proporcional): linha da costa lisa no meio do zigue-zague */
   function sFieldT(tx, ty) {   /* campo suave 'quanta água há por perto' (9x9 amostras por tile): evita quadrados no desenho da espuma */
     const k = ty * 1000 + tx; let sf = SFT.get(k); if (sf) return sf; if (SFT.size > 4000) SFT.clear(); const SG = 9; sf = new Float32Array(SG * SG);
     for (let gy = 0; gy < SG; gy++) for (let gx = 0; gx < SG; gx++) { const px = tx + gx / (SG - 1), py = ty + gy / (SG - 1); let sw = 0, sn = 0; for (let oy = -4; oy <= 4; oy++) for (let ox = -4; ox <= 4; ox++) { const qx = Math.floor(px) + ox, qy = Math.floor(py) + oy, wgt = Math.max(0, 1 - Math.abs(px - qx - .5) / 2.7) * Math.max(0, 1 - Math.abs(py - qy - .5) / 2.7); if (!wgt) continue; sn += wgt; sw += wgt * isFullW(qx, qy); } sf[gy * SG + gx] = sw / sn; }
@@ -1298,7 +1337,7 @@ const World = (() => {
     if (!glInit()) return false; const CW = 52, CHH = 42, x0 = cx * S2, y0 = cy * S2, FR = GLS[bk]; let any = false;
     for (let gy = Math.floor(y0 / CHH) - 1; gy <= Math.floor((y0 + S2) / CHH) + 1; gy++) for (let gx = Math.floor(x0 / CW) - 1; gx <= Math.floor((x0 + S2) / CW) + 1; gx++) {
       const h1 = vnH(gx * 3 + 11, gy * 7 + 5), h2 = vnH(gx + 101, gy * 5 + 3), h3 = vnH(gx * 7 + 29, gy + 61), h4 = vnH(gx * 5 + 7, gy * 11 + 13), ax = gx * CW + 12 + Math.floor(h2 * (CW - 24)), ay = gy * CHH + 14 + Math.floor(h3 * (CHH - 28)), tx = Math.floor(ax / 32), ty = Math.floor(ay / 32);
-      if (tx < 1 || ty < 1 || tx >= W - 1 || ty >= H - 1 || isFullW(tx, ty) < 1) continue; const d = GX(tx, ty); if (d < 1.6) continue; if (h1 > Math.max(.14, .6 * (1 - d / 9))) continue;
+      if (!inWd(tx - 1, ty - 1) || !inWd(tx + 1, ty + 1) || isFullW(tx, ty) < 1) continue; const d = GX(tx, ty); if (d < 1.6) continue; if (h1 > Math.max(.14, .6 * (1 - d / 9))) continue;
       const P = FR[(K8 + Math.floor(h4 * 16)) & 15], px = ax - x0, py = ay - y0;
       for (let n = 0; n < P.length; n += 6) { const X = px + P[n], Y = py + P[n + 1]; if (X < 0 || Y < 0 || X >= S2 || Y >= S2) continue; const q = (Y * S2 + X) * 4; if (d3[q + 3] >= P[n + 5]) continue; d3[q] = P[n + 2]; d3[q + 1] = P[n + 3]; d3[q + 2] = P[n + 4]; d3[q + 3] = P[n + 5]; any = true; } }
     return any; }
@@ -1316,7 +1355,7 @@ const World = (() => {
   const C2S = new Map();
   const SAC = {}; function sandA(im, col, row) { const k = col + ',' + row; if (k in SAC) return SAC[k]; let out = null; try { const d = sandMask(im, col, row).getContext('2d').getImageData(0, 0, 64, 64).data, A = new Uint8Array(4096); for (let n = 0; n < 4096; n++) A[n] = d[n * 4 + 3] > 0 ? 1 : 0; out = A; } catch (e) {} return SAC[k] = out; }
   const STX = new Map(); function sandTexAt(tx, ty) {   /* textura de areia seca (64x64) de um tile de areia pura por perto, p/ preencher a costa lisa */
-    for (let r = 0; r <= 5; r++) for (let oy = -r; oy <= r; oy++) for (let ox = -r; ox <= r; ox++) { if (Math.max(Math.abs(ox), Math.abs(oy)) !== r) continue; const qx = tx + ox, qy = ty + oy; if (qx < 0 || qy < 0 || qx >= W - 1 || qy >= H - 1 || L(qx, qy) !== 1 || L(qx + 1, qy) !== 1 || L(qx, qy + 1) !== 1 || L(qx + 1, qy + 1) !== 1) continue;
+    for (let r = 0; r <= 5; r++) for (let oy = -r; oy <= r; oy++) for (let ox = -r; ox <= r; ox++) { if (Math.max(Math.abs(ox), Math.abs(oy)) !== r) continue; const qx = tx + ox, qy = ty + oy; if (!inWd(qx + 1, qy + 1) || !inWd(qx, qy) || L(qx, qy) !== 1 || L(qx + 1, qy) !== 1 || L(qx, qy + 1) !== 1 || L(qx + 1, qy + 1) !== 1) continue;
       const pt = pickTile(qx, qy), k = pt[1] + ',' + pt[2] + ',' + (pt[0] && pt[0].src); if (STX.has(k)) return STX.get(k); try { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(pt[0], pt[1] * 64, pt[2] * 64, 64, 64, 0, 0, 64, 64); const d = g.getImageData(0, 0, 64, 64).data; STX.set(k, d); return d; } catch (e) { STX.set(k, null); return null; } }
     return null; }
   const LAYS = { glint: true, shore: true, spark: false, streak: true, ripple: false, foam: false };   /* camadas do mar: base (profundidade) fica sempre; riscos e marolas voltam depois, uma de cada vez */
@@ -1328,12 +1367,12 @@ const World = (() => {
   function seaChunk(cx, cy, ref, K8) {   /* mar do pedaço: degradê de cor (estático, 1 canvas) + lista dos tiles de água p/ as ondas */
     K8 = K8 | 0; const c2k = cy * 1000 + cx, useC = !LAYS.foam && C2S.has(c2k) && C2S.get(c2k).ref === ref; const CAND = useC ? C2S.get(c2k).cand : []; const PH = K8 / 16 * Math.PI * 2, CO = Math.cos(PH), SI = Math.sin(PH), id = (cy * 1000 + cx) * 16 + K8; let e = SEAC.get(id); if (e && e.ref === ref) return e; if (SEAC.size > 800) { const nw0 = performance.now(); let n0 = 0; for (const [k0, v0] of SEAC) { if (n0 >= 40) break; if (nw0 - (v0.ut || 0) < 3000) continue; SEAC.delete(k0); n0++; for (const q0 of [v0.c, v0.c2, v0.c3, v0.cg, v0.cm]) if (q0 && q0.width) { q0.width = q0.height = 0; } } }   /* solta o mar velho aos poucos e libera a memória na hora (antes limpava tudo de uma vez e o coletor de lixo travava ~1 s) */
     const S2 = CH * 32, c = document.createElement('canvas'); c.width = c.height = S2; const g = c.getContext('2d', { willReadFrequently: true }), imd = g.createImageData(S2, S2), dt = imd.data, wl = [], sdl = []; let dt2 = null;
-    for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) { let tx = cx * CH + i, ty = cy * CH + j; const ux = tx, uy = ty; if (tx < 0 || ty < 0 || tx >= W || ty >= H) { tx = Math.min(W - 1, Math.max(0, tx)); ty = Math.min(H - 1, Math.max(0, ty)); }   /* fora do mapa: continua o degradê da borda (antes pegava uma água fixa mais clara e fazia uma faixa) */
+    for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) { let tx = cx * CH + i, ty = cy * CH + j; const ux = tx, uy = ty; if (!inWd(tx, ty)) { tx = Math.min(EXT.x1 - 1, Math.max(0, tx)); ty = Math.min(EXT.y1 - 1, Math.max(EXT.y0, ty)); }   /* fora do mapa: continua o degradê da borda (antes pegava uma água fixa mais clara e fazia uma faixa) */
       const pt = pickTile(tx, ty);
       const fullT = pt[0] === Assets.tiles.sand_shallow && pt[1] === DPOS[0] && pt[2] === DPOS[1]; let nearC = false;
       if (fullT) { const nf = (x, y) => isFullW(x, y) < 1; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (nf(tx + dx, ty + dy) && nf(tx + dx + dy, ty + dy + dx) && nf(tx + dx - dy, ty + dy - dx)) { nearC = true; break; } } }   /* paredão reto de costa (3+ tiles) colado em água pura: ganha o mesmo degradê areia→água da margem (sem quadrado claro) */
       if (!fullT || nearC) {   /* espuma que sobe na areia e volta: campo suave de 'quanta água há por perto' (sem blocos) */
-        const isW = pt[0] === Assets.tiles.sand_shallow; if (ux !== tx || uy !== ty || tx < 0 || ty < 0 || tx >= W || ty >= H) { if (!isW) continue; } let near = false, islet = false; if (isW && (ux !== tx || uy !== ty || tx < 0 || ty < 0 || tx >= W || ty >= H)) near = null; else if (isW) { let lnd = false; for (let oy = -1; oy <= 1 && !lnd; oy++) for (let ox = -1; ox <= 1; ox++) { const qx = tx + ox, qy = ty + oy; if (qx >= 0 && qy >= 0 && qx < W && qy < H && (tinfo(qx, qy), LKC[qy * W + qx] === 1)) { lnd = true; break; } } if (!lnd && !fullT) { near = null; islet = true; } } for (let oy = -4; oy <= 4 && near === false; oy++) for (let ox = -4; ox <= 4 && near === false; ox++) { const qx = tx + ox, qy = ty + oy; if (qx >= 0 && qy >= 0 && qx < W && qy < H && isFullW(qx, qy) > 0) { near = true; break; } } if (near === null && !islet) { /* água aberta: sem espuma de areia */ } else if (!near && !islet) { if (!isW) continue; } else {
+        const isW = pt[0] === Assets.tiles.sand_shallow; if (ux !== tx || uy !== ty || !inWd(tx, ty)) { if (!isW) continue; } let near = false, islet = false; if (isW && (ux !== tx || uy !== ty || !inWd(tx, ty))) near = null; else if (isW) { let lnd = false; for (let oy = -1; oy <= 1 && !lnd; oy++) for (let ox = -1; ox <= 1; ox++) { const qx = tx + ox, qy = ty + oy; if (inWd(qx, qy) && (tinfo(qx, qy), LKC[FI(qx, qy)] === 1)) { lnd = true; break; } } if (!lnd && !fullT) { near = null; islet = true; } } for (let oy = -4; oy <= 4 && near === false; oy++) for (let ox = -4; ox <= 4 && near === false; ox++) { const qx = tx + ox, qy = ty + oy; if (inWd(qx, qy) && isFullW(qx, qy) > 0) { near = true; break; } } if (near === null && !islet) { /* água aberta: sem espuma de areia */ } else if (!near && !islet) { if (!isW) continue; } else {
         const sf = sFieldT(tx, ty);
         const w4 = (q0, r, g2, b2, a2) => { if (LAYS.foam) { for (let o = 0; o < 4; o++) { const q4 = q0 + (o & 1) * 4 + (o >> 1) * S2 * 4; dt2[q4] = r; dt2[q4 + 1] = g2; dt2[q4 + 2] = b2; dt2[q4 + 3] = a2; } } else { dt2[q0] = r; dt2[q0 + 1] = g2; dt2[q0 + 2] = b2; dt2[q0 + 3] = a2; } };
                 if (!LAYS.foam && !useC) { const e00 = GX(tx, ty), eR = GX(tx + 1, ty), eL = GX(tx - 1, ty), eD = GX(tx, ty + 1), eU = GX(tx, ty - 1), eRD = GX(tx + 1, ty + 1), eLD = GX(tx - 1, ty + 1), eRU = GX(tx + 1, ty - 1), eLU = GX(tx - 1, ty - 1), tex = isW ? sandTexAt(tx, ty) : null, smk = isW ? sandA(pt[0], pt[1], pt[2]) : null, dil = isW && !fullT ? dilMask(pt[0], pt[1], pt[2]) : null;
@@ -1399,7 +1438,7 @@ const World = (() => {
   let SMTMP = null;
   const SMG = 2.3, SMLV = [1, 1, 2, 3, 4];   /* alcance do suavizado (casas) */
   function smoothTile(g, tx, ty, ox, oy) {
-    if (tx < 4 || ty < 4 || tx >= W - 4 || ty >= H - 4) return;
+    if (tx < 4 || ty < EXT.y0 + 4 || tx >= EXT.x1 - 4 || ty >= EXT.y1 - 4) return;
     const lv = new Int8Array(36); let mask = 0;
     for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) { const v = L(tx - 2 + i, ty - 2 + j); if (v >= 5) return; const m = v < 1 ? 1 : v; lv[j * 6 + i] = m; mask |= 1 << m; }
     let wat = false; for (let j = 2; j < 4; j++) for (let i = 2; i < 4; i++) if (L(tx - 2 + i, ty - 2 + j) < 1) wat = true;   /* tile com água: o mar cuida da água, mas a transição areia/grama ao lado do rio também é suavizada (só nos pixels que não são água) */
@@ -1421,7 +1460,7 @@ const World = (() => {
   }
   function chunkRows(g, cx, cy, j0, j1) {
     for (let j = j0; j < j1; j++) for (let i = 0; i < CH; i++) { let tx = cx * CH + i, ty = cy * CH + j;
-      if (tx < 0 || ty < 0 || tx >= W || ty >= H) { const d = deepCell(); tx = d[0]; ty = d[1]; }   /* fora do mapa: mar fundo, para a câmera poder seguir o personagem até a beirada */
+      if (!inWd(tx, ty)) { const d = deepCell(); tx = d[0]; ty = d[1]; }   /* fora do mapa: mar fundo, para a câmera poder seguir o personagem até a beirada */
       const [im, col, row, vr, fp] = pickTile(tx, ty);
         if (vr) {   // topo da montanha: espelha/gira por quadro e varia o tom para não parecer azulejo repetido
           const h = (Math.imul(tx, 73856093) ^ Math.imul(ty, 19349663)) >>> 0, rot = h % 4, fl = (h >> 3) & 1; g.drawImage(im, col * 64, row * 64, 64, 64, i * T, j * T, T, T);
@@ -1478,7 +1517,7 @@ const World = (() => {
   const BOX = { rock: [31, 11], boulder: [43, 14], bench: [34, 9], carp: [34, 9], palm: [13, 7, 22] };   // 3º valor = deslocamento do centro (coqueiro: o tronco fica à direita do ponto de base)   // colisão alinhada ao desenho (o padrão 14×8 só serve para tronco)
   function rebuildSolids() {
     for (let i = 0; i < used.length; i++) grid[used[i]].length = 0; used.length = 0; bridges.clear();
-    for (let i = 0; i < act.length; i++) { const o = act[i]; if (o.kind === 'bridge' || o.kind === 'deck') { if (!o.dead) bridges.add(Math.round(o.y / T) * VW + Math.round(o.x / T)); continue; } if (!o.solid) continue; if (o.bw === undefined && BOX[o.kind]) { o.bw = BOX[o.kind][0]; o.bh = BOX[o.kind][1]; o.ox = BOX[o.kind][2] || 0; } let cx = (o.x / GC) | 0, cy = (o.y / GC) | 0; if (cx < 0) cx = 0; else if (cx >= GW) cx = GW - 1; if (cy < 0) cy = 0; else if (cy >= GH) cy = GH - 1; const id = cy * GW + cx, b = grid[id]; if (b.length === 0) used.push(id); b.push(o); }
+    for (let i = 0; i < act.length; i++) { const o = act[i]; if (o.kind === 'bridge' || o.kind === 'deck') { if (!o.dead) bridges.add(BK(Math.round(o.x / T), Math.round(o.y / T))); continue; } if (!o.solid) continue; if (o.bw === undefined && BOX[o.kind]) { o.bw = BOX[o.kind][0]; o.bh = BOX[o.kind][1]; o.ox = BOX[o.kind][2] || 0; } let cx = (o.x / GC) | 0, cy = (o.y / GC) | 0; if (cx < 0) cx = 0; else if (cx >= GW) cx = GW - 1; if (cy < 0) cy = 0; else if (cy >= GH) cy = GH - 1; const id = cy * GW + cx, b = grid[id]; if (b.length === 0) used.push(id); b.push(o); }
     stale = false;
   }
   let stale = true;
@@ -1491,7 +1530,7 @@ const World = (() => {
         for (let k = 0; k < b.length; k++) { const o = b[k]; if (fr && !o.dh) continue; if (Math.abs(o.x + (o.ox || 0) - x) < (o.bw || 14) && Math.abs(o.y - y) < (o.bh || 8)) return true; } } }
     return false;
   }
-  const oob = (vx, vy) => vx < 1 || vy < 1 || vx > W - 1 || vy > H - 1;
+  const oob = (vx, vy) => vx < 1 || vy < EXT.y0 + 1 || vx > EXT.x1 - 1 || vy > EXT.y1 - 1;
   // terra firme (ou ponte): onde bichos e jogador andam
   function drawFalls(ctx, camX, camY, vw, vh) { for (const q of plateaus) { const sx = Math.round((q.cx - 3.5) * T - camX), sy = Math.round(q.cy * T - camY + 14); if (sx > -200 && sx < vw + 200 && sy > -200 && sy < vh + 200) Assets.draw(ctx, 'stairs2', 'rot', '_', 0, sx, sy, 1); }
     if (!falls.length) return; const tm = performance.now() / 1000;
@@ -1509,29 +1548,29 @@ const World = (() => {
       const ph = ((tm * 26 + (h >> 3) % 100) % 44) / 44, al = Math.sin(ph * Math.PI), off = (ph - .5) * 44, len = 9 + (h >> 20) % 10, px = cx - camX + fx * off, py = cy - camY + fy * off;
       ctx.strokeStyle = 'rgba(110,205,250,' + (al * .85).toFixed(2) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(px - fx * len, py - fy * len); ctx.lineTo(px + fx * len, py + fy * len); ctx.stroke();
       if (h % 2 === 0) { ctx.strokeStyle = 'rgba(235,250,255,' + (al * .9).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px - fx * len * .4 + fy * 3, py - fy * len * .4 - fx * 3); ctx.lineTo(px + fx * len * .6 + fy * 3, py + fy * len * .6 - fx * 3); ctx.stroke(); } } }
-  function mtBlocked(vx, vy) { const lv = L(vx, vy), i0 = vy * VW + vx; if (stairV.has(i0)) return false; if (lv === 5) return !(plat && plat[i0] && L(vx - 1, vy) === 5 && L(vx + 1, vy) === 5 && L(vx, vy - 1) === 5 && L(vx, vy + 1) === 5); return (lv === 4 || lv === 2) && L(vx, vy - 1) === 5; }
-  function walkable(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); if (oob(vx, vy)) return false; if (stale) rebuildSolids(); if (mtBlocked(vx, vy)) return false; if (L(vx, vy) < 1 && !bridges.has(vy * VW + vx)) return false; return !solidHit(x, y); }
+  function mtBlocked(vx, vy) { if (!inCore(vx, vy)) return false; const lv = L(vx, vy), i0 = vy * VW + vx; if (stairV.has(i0)) return false; if (lv === 5) return !(plat && plat[i0] && L(vx - 1, vy) === 5 && L(vx + 1, vy) === 5 && L(vx, vy - 1) === 5 && L(vx, vy + 1) === 5); return (lv === 4 || lv === 2) && L(vx, vy - 1) === 5; }
+  function walkable(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); if (oob(vx, vy)) return false; if (stale) rebuildSolids(); if (mtBlocked(vx, vy)) return false; if (L(vx, vy) < 1 && !bridges.has(BK(vx, vy))) return false; return !solidHit(x, y); }
   // o jogador também pode nadar: qualquer ponto dentro do mapa que não bata em objeto sólido
   // chão firme para os animais: além de andável, a célula inteira em volta é terra (nenhum canto é água),
   // então eles não ficam em cima da borda desenhada da água
   function firm(x, y) { if (!walkable(x, y)) return false; const i = Math.floor(x / T), j = Math.floor(y / T);
-    for (let b = j; b <= j + 1; b++) for (let a = i; a <= i + 1; a++) { if (oob(a, b)) return false; if ((L(a, b) < 1 && !bridges.has(b * VW + a))) return false; } return true; }
+    for (let b = j; b <= j + 1; b++) for (let a = i; a <= i + 1; a++) { if (oob(a, b)) return false; if ((L(a, b) < 1 && !bridges.has(BK(a, b)))) return false; } return true; }
   function openGround(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); return !oob(vx, vy) && !mtBlocked(vx, vy); }
   function inSolid(x, y) { if (stale) rebuildSolids(); return solidHit(x, y); }
-  const seaX = (vx, vy) => !LOCS[LOC].v2 && vx >= 1 && vx <= W - 1 && vy > -30 && vy < H + 30 && (vy < 1 || vy > H - 1);   /* mar aberto além das bordas de cima e de baixo do mapa: dá para nadar até ~30 casas */
+  const seaX = (vx, vy) => false && vx >= 1 && vx <= W - 1 && vy > -30 && vy < H + 30 && (vy < 1 || vy > H - 1);   /* mar aberto além das bordas de cima e de baixo do mapa: dá para nadar até ~30 casas */
   function swimmable(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); return ((!oob(vx, vy) && !mtBlocked(vx, vy)) || seaX(vx, vy)) && !solidHit(x, y); }   // montanha bloqueia o jogador também
-  function inWater(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); if (seaX(vx, vy)) return true; if (oob(vx, vy) || L(vx, vy) >= 1) return false; if (stale) rebuildSolids(); return !bridges.has(vy * VW + vx); }
+  function inWater(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); if (seaX(vx, vy)) return true; if (oob(vx, vy) || L(vx, vy) >= 1) return false; if (stale) rebuildSolids(); return !bridges.has(BK(vx, vy)); }
   const SHALLOW = 0;   // até ~2 casas da areia = água rasa (anda dentro); além disso = água funda (nada)
   function shallow(x, y) { return inWater(x, y) && depthAt(x, y) <= SHALLOW; }
-  function landDist(x, y, r) { const cx = Math.round(x / T), cy = Math.round(y / T), n = Math.ceil(r / T); let b = r; for (let j = cy - n; j <= cy + n; j++) for (let i = cx - n; i <= cx + n; i++) { if (i < 0 || j < 0 || i > W || j > H) continue; if (L(i, j) >= 1) { const d = Math.hypot(i * T - x, j * T - y); if (d < b) b = d; } } return b; }   /* distância (px) até a areia/terra mais perto: raso = perto da margem, fundo = longe */
-  function depthAt(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); if (seaX(vx, vy)) return 9; return (vx < 0 || vy < 0 || vx > W || vy > H) ? 0 : depth[vy * VW + vx]; }
+  function landDist(x, y, r) { const cx = Math.round(x / T), cy = Math.round(y / T), n = Math.ceil(r / T); let b = r; for (let j = cy - n; j <= cy + n; j++) for (let i = cx - n; i <= cx + n; i++) { if (oob(i, j)) continue; if (L(i, j) >= 1) { const d = Math.hypot(i * T - x, j * T - y); if (d < b) b = d; } } return b; }   /* distância (px) até a areia/terra mais perto: raso = perto da margem, fundo = longe */
+  function depthAt(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); if (seaX(vx, vy)) return 9; return inCore(vx, vy) ? depth[vy * VW + vx] : extD(vx, vy); }
   // ponte só pode ser posta num vértice de água livre, encostado em terra ou em outra ponte
   function bridgeSpot(vx, vy) {
-    if (oob(vx, vy) || L(vx, vy) >= 1) return false; if (stale) rebuildSolids(); if (bridges.has(vy * VW + vx)) return false;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = vx + dx, ny = vy + dy; if (!oob(nx, ny) && (L(nx, ny) >= 1 || bridges.has(ny * VW + nx))) return true; }
+    if (oob(vx, vy) || L(vx, vy) >= 1) return false; if (stale) rebuildSolids(); if (bridges.has(BK(vx, vy))) return false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = vx + dx, ny = vy + dy; if (!oob(nx, ny) && (L(nx, ny) >= 1 || bridges.has(BK(nx, ny)))) return true; }
     return false;
   }
-  function bridgeNeighbors(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T), ok = (a, b) => !oob(a, b) && (L(a, b) >= 1 || bridges.has(b * VW + a)); return { w: ok(vx - 1, vy), e: ok(vx + 1, vy), n: ok(vx, vy - 1), s: ok(vx, vy + 1) }; }
+  function bridgeNeighbors(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T), ok = (a, b) => !oob(a, b) && (L(a, b) >= 1 || bridges.has(BK(a, b))); return { w: ok(vx - 1, vy), e: ok(vx + 1, vy), n: ok(vx, vy - 1), s: ok(vx, vy + 1) }; }
   const okL = (x, y, lo, hi) => { const vx = Math.floor(x / T), vy = Math.floor(y / T); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const l = L(vx + a, vy + b); if (l < lo || l > hi) return false; } return true; };
   const BIGFT = { ftce: 1, ftgi: 1 }, ftGrass = (x, y) => { if (!okL(x, y, 2, 2)) return false; for (let k = 0; k < 12; k++) { const an = k * .5236; for (const r of [50, 100]) if (!okL(x + Math.cos(an) * r, y + Math.sin(an) * r, 2, 2)) return false; } return true; };   /* árvore enorme: só em grama, com folga de areia/água em volta */
   const nearPath = (vx, vy) => { for (let j = -2; j <= 2; j++) for (let k = -1; k <= 2; k++) if (L(vx + k, vy + j) === 3) return true; return false; };
@@ -1737,7 +1776,7 @@ const World = (() => {
   function sipPool(x, y) { const p = poolNear(x, y, 50); if (p) p.w = Math.max(0, p.w - .08); }
   function pocaTick(dt, rain, heat) { for (let _i6 = 0, p; _i6 < pocas.length && (p = pocas[_i6], true); _i6++) { if (rain > .05) p.w = Math.min(1, p.w + rain * dt / 40); else p.w = Math.max(0, p.w - dt / (heat > .5 ? 110 : 320)); } }   /* enche na chuva (~40 s), seca devagar no tempo limpo (~5 min) e rápido no calor */
   function waterPt(x, y, r) { const cx = Math.round(x / T), cy = Math.round(y / T), n = Math.ceil(r / T); let b = null, bd = r; for (let j = cy - n; j <= cy + n; j++) for (let i = cx - n; i <= cx + n; i++) { if (i < 0 || j < 0 || i > W || j > H) continue; if (L(i, j) < 1) { const d = Math.hypot(i * T - x, j * T - y); if (d < bd) { bd = d; b = { x: i * T, y: j * T, d }; } } } return b; }   /* a água mais perto (centro do quadrado): o personagem vira para ela */
-  function waterNear(x, y, r) { const cx = Math.round(x / T), cy = Math.round(y / T), n = Math.ceil(r / T); for (let j = cy - n; j <= cy + n; j++) for (let i = cx - n; i <= cx + n; i++) { if (i < 0 || j < 0 || i > W || j > H) continue; if (L(i, j) < 1 && Math.hypot(i * T - x, j * T - y) < r) return true; } return false; }
+  function waterNear(x, y, r) { const cx = Math.round(x / T), cy = Math.round(y / T), n = Math.ceil(r / T); for (let j = cy - n; j <= cy + n; j++) for (let i = cx - n; i <= cx + n; i++) { if (oob(i, j)) continue; if (L(i, j) < 1 && Math.hypot(i * T - x, j * T - y) < r) return true; } return false; }
   /* areia até a METADE da faixa (contando da água): é até onde o jacaré sai para correr atrás de você */
   const bchC = new Map(), bchF = new Map();
   function beach(x, y, full) {   /* full = com muita fome: vai até o FIM da areia */
@@ -1825,7 +1864,7 @@ const World = (() => {
     if (LOCS[LOC].desert) for (let i = objs.length - 1; i >= 0; i--) if ({ pine: 1, oak: 1, fir: 1, appletree: 1, camptree: 1, mato: 1, sappine: 1, sapoak: 1 }[objs[i].kind]) objs.splice(i, 1);   /* Deserto: sem pinheiro, carvalho nem mato */
   }
   function draw(ctx, camX, camY, vw, vh) {
-    const cs = CH * T, NX = Math.ceil(W / CH), NY = Math.ceil(H / CH), V2 = !!LOCS[LOC].v2, x0 = Math.max(-3, Math.floor(camX / cs)), x1 = Math.min(V2 ? NX - 1 : NX + 2, Math.floor((camX + vw) / cs)), y0 = Math.max(V2 ? 0 : -3, Math.floor(camY / cs)), y1 = Math.min(V2 ? NY - 1 : NY + 2, Math.floor((camY + vh) / cs));
+    const cs = CH * T, NX = Math.ceil(EXT.x1 / CH), NY = Math.ceil(EXT.y1 / CH), x0 = Math.max(-3, Math.floor(camX / cs)), x1 = Math.min(NX + 2, Math.floor((camX + vw) / cs)), y0 = Math.max(Math.floor(EXT.y0 / CH) - 3, Math.floor(camY / cs)), y1 = Math.min(NY + 2, Math.floor((camY + vh) / cs));
     if ((ctx.frame | 0) % 90 === 0) seaSweep();
     chunkMade = false; LAZY = (ctx.frame | 0) > 240 && !window.NOLAZY && !(typeof Title !== 'undefined' && Title.active);
     { const Mg = 960, lim = Math.max(((navigator.deviceMemory || 4) >= 6 ? 64 : 48), Math.min(window.__hm ? 90 : 300, Math.ceil(((vw + 2 * Mg) / cs + 1) * ((vh + 2 * Mg) / cs + 1) * 1.25))); CONFIG.CACHE_CHUNKS = lim;   /* guarda só o que a tela e a área de adiantamento precisam (zoom baixo = mais pedaços; zoom normal ≈ 60): menos memória e nada de pedaço velho parado */
@@ -1868,7 +1907,7 @@ const World = (() => {
             else if (e2.c3) ctx.drawImage(e2.c3, 0, 0, CH * 32, CH * 32, bx, by, cs, cs); else if (e2.cg) ctx.drawImage(e2.cg, 0, 0, CH * 32, CH * 32, bx, by, cs, cs); }
           else { if (LAYS.shore) { if (e2 && e2.c3) { ctx.globalAlpha = 1 - f9; ctx.drawImage(e2.c3, 0, 0, CH * 32, CH * 32, bx, by, cs, cs); } if (e3 && e3.c3 && f9 > .02) { ctx.globalAlpha = f9; ctx.drawImage(e3.c3, 0, 0, CH * 32, CH * 32, bx, by, cs, cs); } } else { if (e2 && e2.c2) { ctx.globalAlpha = 1 - f9 * .6; ctx.drawImage(e2.c2, 0, 0, CH * 32, CH * 32, bx, by, cs, cs); } if (e3 && e3.c2 && f9 > .02) { ctx.globalAlpha = f9; ctx.drawImage(e3.c2, 0, 0, CH * 32, CH * 32, bx, by, cs, cs); } } if (LAYS.glint && !(window.__fps && !window.BENCH && window.__fps < 45)) { const gb = glBucket();   /* FPS baixo: sem os brilhinhos da água (1 camada grande a menos por pedaço) */ for (const ee of [e2, e3]) { if (!ee || (ee === e3 && f9 <= .02)) continue; if (ee.gb !== gb) glBuild(ee, ee.cx, ee.cy, ee.K8); if (ee.cg) { ctx.globalAlpha = ee === e2 ? 1 - f9 : f9; ctx.drawImage(ee.cg, 0, 0, CH * 32, CH * 32, bx, by, cs, cs); } } } } ctx.globalAlpha = 1; } }
     if (!chunkMade) {   /* adianta 1 pedaço do chão que vai entrar na tela (até 256 px fora dela) por quadro: andando, o chão já está pronto e não engasga */
-      const M = (window.__fps || 60) >= 56 ? 960 : 256, ax0 = Math.max(-3, Math.floor((camX - M) / cs)), ax1 = Math.min(NX + 2, Math.floor((camX + vw + M) / cs)), ay0 = Math.max(-3, Math.floor((camY - M) / cs)), ay1 = Math.min(NY + 2, Math.floor((camY + vh + M) / cs));
+      const M = (window.__fps || 60) >= 56 ? 960 : 256, ax0 = Math.max(-3, Math.floor((camX - M) / cs)), ax1 = Math.min(NX + 2, Math.floor((camX + vw + M) / cs)), ay0 = Math.max(Math.floor(EXT.y0 / CH) - 3, Math.floor((camY - M) / cs)), ay1 = Math.min(NY + 2, Math.floor((camY + vh + M) / cs));
       if (pend) {   /* monta 2 linhas por quadro; no quadro seguinte só envia para a GPU: o custo fica espalhado e não dá queda */
         if (pend.j < CH) { const rw = pend.v ? 4 : 2; chunkRows(pend.g, pend.cx, pend.cy, pend.j, pend.j + rw); pend.j += rw; }
         else { const q = pend; pend = null; if (!cache.has(q.id)) { chunkPut(q.id, q.c); if (ctx.tex) ctx.tex(q.c); } } }
@@ -1949,7 +1988,7 @@ const World = (() => {
         const ref = chunkCanvas(cx, cy); ref.__keep = 1; kept.push(ref); n++; if (gx && !gx.texs.has(ref)) { gx.bigF = -9; gx.fpx = 0; gx.drawImage(ref, 0, 0, 2, 2, 0, 0, 2, 2); await pz(); }
         for (let k = 0; k < 16; k += 2) { if (budget && performance.now() - tb > budget) return kept; const e = seaChunk(cx, cy, ref, k); e.c.__keep = 1; kept.push(e.c); n++; if (gx && !gx.texs.has(e.c)) { gx.bigF = -9; gx.fpx = 0; gx.drawImage(e.c, 0, 0, 2, 2, 0, 0, 2, 2); await pz(); } if (onP) onP(n, tot); } } catch (e) {} }
     return dry ? miss : kept; }   /* o mar tem 16 quadros por pedaço: antes só 3 subiam e o resto (uns 190 envios, ~50 milhões de pixels) travava logo ao entrar */
-  return { dims: () => [W, H], cacheN: () => cache.size, riv: () => rivers, warmGround, warm, shoreS, ed: edApi, openGate, waterPt, beach, trail: () => trail, pocas: () => pocas, poolNear, nearestPool, sipPool, pocaTick, shallow, inSolid, openGround, plant, okL, clearArea, inMato, matoNear, cutMato, trample, wearTick, wornList, setWorn, plateaus: () => plateaus, onPlat: (x, y) => { if (!plat) return false; const vx = Math.round(x / T), vy = Math.round(y / T); return !oob(vx, vy) && plat[vy * VW + vx] === 1; }, current: (x, y) => { if (!flowX) return null; const vx = Math.round(x / T), vy = Math.round(y / T); if (vx < 0 || vy < 0 || vx > W || vy > H) return null; const i = vy * VW + vx; return (flowX[i] || flowY[i]) ? [flowX[i] / 100, flowY[i] / 100] : null; }, isRope: (vx, vy) => ropeCells.has(vx * 1000 + vy), get falls() { return falls; }, get rivers() { return rivers; }, get act() { return act; }, get near() { return near; }, get nearR() { return nearR; }, setViewR(r) { if (ACT > 5000) return; const want = Math.max(1150, Math.round(r) + 150); if (want > ACT + 40 || want < ACT - 300) { ACT = Math.min(want, 6000); actT = 0; }   /* zoom baixo (0.3×): a tela mostra mais que 1150 de cada lado, então a área de objetos cresce junto */ const nr = Math.max(700, Math.min(ACT, Math.round(r))); if (nr > nearR + 40 || nr < nearR - 200) { nearR = nr; actT = 0; } },   /* near: objetos em volta do jogador (desenho e botão de ação usam esta lista menor) */ get clock() { return clock; }, set onWake(f) { onWake = f; }, tick, add, touch: () => { actVer++; }, ACT, size, init, draw, walkable, firm, swimmable, lvlAt: (vx, vy) => L(vx, vy), inWater, landDist, depthAt, bridgeSpot, bridgeNeighbors, refreshSolids: rebuildSolids, waterNear, loadObjs, land, spawn: () => spawnPt, get objs() { return objs; } };
+  return { dims: () => [W, H], bounds: () => [EXT.x1, EXT.y0, EXT.y1], cacheN: () => cache.size, riv: () => rivers, warmGround, warm, shoreS, ed: edApi, openGate, waterPt, beach, trail: () => trail, pocas: () => pocas, poolNear, nearestPool, sipPool, pocaTick, shallow, inSolid, openGround, plant, okL, clearArea, inMato, matoNear, cutMato, trample, wearTick, wornList, setWorn, plateaus: () => plateaus, onPlat: (x, y) => { if (!plat) return false; const vx = Math.round(x / T), vy = Math.round(y / T); return !oob(vx, vy) && plat[vy * VW + vx] === 1; }, current: (x, y) => { if (!flowX) return null; const vx = Math.round(x / T), vy = Math.round(y / T); if (vx < 0 || vy < 0 || vx > W || vy > H) return null; const i = vy * VW + vx; return (flowX[i] || flowY[i]) ? [flowX[i] / 100, flowY[i] / 100] : null; }, isRope: (vx, vy) => ropeCells.has(vx * 1000 + vy), get falls() { return falls; }, get rivers() { return rivers; }, get act() { return act; }, get near() { return near; }, get nearR() { return nearR; }, setViewR(r) { if (ACT > 5000) return; const want = Math.max(1150, Math.round(r) + 150); if (want > ACT + 40 || want < ACT - 300) { ACT = Math.min(want, 6000); actT = 0; }   /* zoom baixo (0.3×): a tela mostra mais que 1150 de cada lado, então a área de objetos cresce junto */ const nr = Math.max(700, Math.min(ACT, Math.round(r))); if (nr > nearR + 40 || nr < nearR - 200) { nearR = nr; actT = 0; } },   /* near: objetos em volta do jogador (desenho e botão de ação usam esta lista menor) */ get clock() { return clock; }, set onWake(f) { onWake = f; }, tick, add, touch: () => { actVer++; }, ACT, size, init, draw, walkable, firm, swimmable, lvlAt: (vx, vy) => L(vx, vy), inWater, landDist, depthAt, bridgeSpot, bridgeNeighbors, refreshSolids: rebuildSolids, waterNear, loadObjs, land, spawn: () => spawnPt, get objs() { return objs; } };
 })();
 
 // Teclado + joystick de toque (metade esquerda da tela).
@@ -2183,7 +2222,7 @@ const Player = (() => {
     p.run = p.moving && input.sprint && !p.sneak && !p.act && !p.carry && !p.swim && !p.wade;
     if (p.moving) {
       const sp = CONFIG.PLAYER_SPEED * (window.__aimSlow || (p.act && p.act.anim === 'shoot') ? .6 : 1) * (p.slowT > 0 ? .5 : 1) * (p.swim ? .65 : 1) * (p.wade ? .78 : 1) * (!p.swim && !p.raft && !LOCS[LOC].fixed && World.inMato(p.x, p.y, 26) ? .8 : 1) * (p.raft ? (p.raftDeck ? .5 : .85 + .15 * (p.raft.hp | 0)) : 1) * (input.sprint && !p.sneak && !p.carry && !p.swim && !p.wade ? CONFIG.SPRINT : 1) * Math.min(1, len) * (p.battle > 0 ? .88 : 1) * (p.sneak ? .5 : 1) * (p.act ? .75 : 1) * (p.carry ? (p.carry === 'leaves' ? .8 : .6) : 1) * (window.FLYX || 1), dx = input.x / len * sp * dt, dy = input.y / len * sp * dt;
-      if (window.FLYX) { const D = World.dims(), mx = D[0] * CONFIG.TILE - 70, my = D[1] * CONFIG.TILE - 70; p.x = Math.max(70, Math.min(mx, p.x + dx)); p.y = Math.max(70, Math.min(my, p.y + dy)); }   /* modo voo (teste): atravessa tudo, só não sai do mapa */
+      if (window.FLYX) { const D = World.bounds(), TT = CONFIG.TILE; p.x = Math.max(70, Math.min(D[0] * TT - 70, p.x + dx)); p.y = Math.max(D[1] * TT + 70, Math.min(D[2] * TT - 70, p.y + dy)); }   /* modo voo (teste): atravessa tudo, só não sai do mapa */
       else {
       if (can(p.x + dx, p.y)) p.x += dx;
       if (can(p.x, p.y + dy)) p.y += dy; }
