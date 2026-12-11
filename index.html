@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head>
-<script>window.NO_MISSIONS = true; window.NO_OLD_ANIMALS = true;</script><meta charset="utf-8">
+<script>window.NO_MISSIONS = true; window.NO_OLD_ANIMALS = true; window.OLD_OK = { deer: 1, fawn: 1, wolf: 1, boar: 1, bear: 1, woodpecker: 1, urubu: 1, crab: 1, gull: 1, gator: 1 };   /* animais da Floresta no sistema antigo; raposa/coelho/esquilo/lince são do ecossistema; onça, T-Rex e os do Deserto ficam de fora */</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Última Caçada"><link rel="manifest" id="mf" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-512.png">
 
@@ -451,7 +451,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v431l · esquilo some na copa e cai sem morrer; caçador alcança a presa na água</div>
+<div id="tver">v431m · animais da Floresta ligados (lobo, javali, urso, jacaré, aves, caranguejo)</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r" id="tmenur">Menu inicial<button id="tmenub">⌂ Voltar ao menu</button></div><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Sombras<button id="tsh">Ligadas</button></div><div class="r">Floresta em cache<button id="tfl">Ligada</button></div><div class="r">Modo voo (teste)<button id="tfly">Desligado</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -2919,11 +2919,11 @@ const Entities = (() => {
     if (LOCS[LOC].desert) for (let n = 0, t = 0; n < 7 && t < 4000; t++) { const x = 300 + Math.random() * (World.size.w - 600), y = 300 + Math.random() * (World.size.h - 600); if (!World.walkable(x, y) || World.waterNear(x, y, 120) || Math.hypot(x - Player.p.x, y - Player.p.y) < 500 || animals.some(o => o.kind === 'scorpion' && Math.hypot(o.x - x, o.y - y) < 350)) continue; n++; animals.push({ kind: 'scorpion', x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: 1 + Math.random() * 3, t: Math.random() * 9, moving: false, running: false, hp: KINDS.scorpion.hp, hunger: 0, eat: 0, cd: 0, angry: 0 }); }
     window.__drops = drops;
     window.__an = animals; /* Deserto (teste): 3 leões + 7 escorpiões */
-    if (LOCS[LOC].clean || window.NO_OLD_ANIMALS) { const keep = (!LOCS[LOC].clean && window.NO_OLD_ANIMALS) ? animals.filter(o => o.kind === 'deer') : []; animals.length = 0; dens.length = 0; for (const o of keep) animals.push(o); }
+    if (LOCS[LOC].clean || window.NO_OLD_ANIMALS) { const keep = (!LOCS[LOC].clean && window.NO_OLD_ANIMALS) ? animals.filter(o => window.OLD_OK[o.kind]) : []; animals.length = 0; dens.length = 0; for (const o of keep) animals.push(o); }
     ecoSpawn();   /* esquilos e linces da floresta (módulo novo) */   /* Alvorada: nenhum animal (e sistema antigo de animais desligado) */
     if (LOCS[LOC].fixed && window.__homeAC) { const AC = window.__homeAC, cnt = {}; { let dn = animals.filter(a => a.kind === 'deer').length; for (const a of animals) if (a.kind === 'fawn' && dn < (AC.deer | 0) && animals.filter(b => b.kind === 'fawn').length > (AC.fawn | 0)) { a.kind = 'deer'; a.hp = KINDS.deer.hp; a.mom = null; a.grow = 0; dn++; } }   /* filhote que já cresceu (virou cervo) continua cervo ao carregar */ for (let i = 0; i < animals.length; i++) { const k = animals[i].kind; cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > (AC[k] | 0)) { animals.splice(i, 1); i--; } } }   /* Casa: quem morreu não volta */
     { const live = new Set(); for (const a of animals) if (a.kind === 'crab' && a.den) live.add(a.den); for (let i = dens.length - 1; i >= 0; i--) if (dens[i].kind === 'buraco' && !live.has(dens[i])) dens.splice(i, 1); }   /* buraco sem dono some */
-    if (!LOCS[LOC].safe && !LOCS[LOC].clean && !LOCS[LOC].desert && !window.NO_OLD_ANIMALS) { const sp0 = World.spawn(), W0 = World.size; for (let n = 0, t = 0; n < window.__bearN && t < 5000; t++) { const x = 300 + Math.random() * (W0.w - 600), y = 300 + Math.random() * (W0.h - 600); if (!World.walkable(x, y) || World.waterNear(x, y, 140) || Math.hypot(x - sp0.x, y - sp0.y) < 1700 || animals.some(o => o.kind === 'bear' && Math.hypot(o.x - x, o.y - y) < 700)) continue; n++; animals.push({ kind: 'bear', x, y, dir: 'south', vx: 0, vy: 0, wait: 2, t: Math.random() * 9, moving: false, running: false, hp: KINDS.bear.hp, hunger: 0, eat: 0, cd: 0, angry: 0, home: { x, y } }); } }   /* urso livre pelo mapa */
+    if (!LOCS[LOC].safe && !LOCS[LOC].clean && !LOCS[LOC].desert) { const sp0 = World.spawn(), W0 = World.size; for (let n = 0, t = 0; n < window.__bearN && t < 5000; t++) { const x = 300 + Math.random() * (W0.w - 600), y = 300 + Math.random() * (W0.h - 600); if (!World.walkable(x, y) || World.waterNear(x, y, 140) || Math.hypot(x - sp0.x, y - sp0.y) < 1700 || animals.some(o => o.kind === 'bear' && Math.hypot(o.x - x, o.y - y) < 700)) continue; n++; animals.push({ kind: 'bear', x, y, dir: 'south', vx: 0, vy: 0, wait: 2, t: Math.random() * 9, moving: false, running: false, hp: KINDS.bear.hp, hunger: 0, eat: 0, cd: 0, angry: 0, home: { x, y } }); } }   /* urso livre pelo mapa */
     { const sp1 = World.spawn(), W1 = World.size; __st.x = sp1.x; __st.y = sp1.y; if (!LOCS[LOC].fixed && !LOCS[LOC].safe && !LOCS[LOC].desert && !LOCS[LOC].clean) for (const a of animals) { const ca1 = window.__cae; if (!PRED_AVOID[a.kind] || (Math.hypot(a.x - sp1.x, a.y - sp1.y) >= START_SAFE && !(ca1 && Math.hypot(a.x - ca1.x, a.y - ca1.y) < 620))) continue; for (let t = 0; t < 400; t++) { const x = 200 + Math.random() * (W1.w - 400), y = 200 + Math.random() * (W1.h - 400); if (Math.hypot(x - sp1.x, y - sp1.y) < START_SAFE + 200 || (ca1 && Math.hypot(x - ca1.x, y - ca1.y) < 800) || !World.walkable(x, y)) continue; if (a.kind === 'gator' && !World.waterNear(x, y, 140)) continue; a.x = x; a.y = y; if (a.hx !== undefined) { a.hx = x; a.hy = y; } if (a.home) a.home = { x, y }; break; } } }   /* afasta lobo, javali, urso, onça, jacaré e raposa do início */
     anReady = true; applyAn();
     if (!window.NO_OLD_ANIMALS) setTimeout(() => { if (!animals.some(o => o.kind === 'trex')) spawnTrex(); }, 2500);
@@ -2935,12 +2935,12 @@ const Entities = (() => {
   }
   let breedT = 0;
   function breedTick(dt) {
-    if (window.NO_OLD_ANIMALS && !animals.some(o => o.kind === 'deer' && !o.dead)) return;
+    if (window.NO_OLD_ANIMALS && !animals.some(o => window.OLD_OK[o.kind] && !o.dead)) return;
     for (let _i9 = 0, a; _i9 < animals.length && (a = animals[_i9], true); _i9++) if (a.baby) { a.grow = (a.grow || 0) + dt; if (a.grow > BREED[a.kind].kitGrow) { a.baby = false; a.grow = 0; } }
     breedT += dt; if (breedT < 1) return; const d = breedT; breedT = 0;
     for (let _i10 = 0, a; _i10 < animals.length && (a = animals[_i10], true); _i10++) if ((a.bcd || 0) > 0) a.bcd = Math.max(0, a.bcd - d);   // descanso entre filhotes
     const cnt = k => animals.reduce((n, o) => n + (o.kind === k && !o.dead ? 1 : 0), 0);
-    const ok = a => !a.dead && !a.baby && !a.sp && (a.kind === 'deer' || !window.NO_OLD_ANIMALS) && a.kind in BREED && (a.bcd || 0) <= 0 && a.hunger < 60 && a.hp >= KINDS[a.kind].hp * .6 && !a.sleeping && !a.fleeing;
+    const ok = a => !a.dead && !a.baby && !a.sp && (window.OLD_OK[a.kind] || !window.NO_OLD_ANIMALS) && a.kind in BREED && (a.bcd || 0) <= 0 && a.hunger < 60 && a.hp >= KINDS[a.kind].hp * .6 && !a.sleeping && !a.fleeing;
     for (let _i11 = 0, a; _i11 < animals.length && (a = animals[_i11], true); _i11++) {
       if (!ok(a)) continue;
       const B = BREED[a.kind];
@@ -3017,7 +3017,7 @@ const Entities = (() => {
     const ox = a.x, oy = a.y;
     const AV = a.kind === 'wolf' || a.kind === 'deer' || a.kind === 'fawn' || a.kind === 'rabbit' || a.kind === 'fox' || isJag(a.kind), calm = AV && !a.running && !(a.angry > 0) && !(a.pursue > 0) && !a.fleeing && !(a.spooked > 0);   /* bichos da floresta, andando com calma: não entram na praia nem chegam perto do rio/mar */
     const bad = (x, y) => World.okL(x, y, 1, 1) || World.waterNear(x, y, 55), wasBad = calm && bad(ox, oy);
-    const here = World.firm(ox, oy), chase = a.mode === 'chase' || a.mode === 'stalk' || a.mode === 'leap' || a.mode === 'pounce' || a.mode === 'charge' || (a.pursue > 0) || (a.angry > 0), can = (x, y) => World.walkable(x, y) && (World.firm(x, y) || !here || chase) && !(calm && !wasBad && bad(x, y));   /* caçando: pode pisar na beira da água/areia molhada para alcançar a presa (antes parava a 55 px da água e desistia) */   // só pisa em chão firme (longe da borda da água); se já está na borda, pode sair dela
+    const here = World.firm(ox, oy), chase = a.mode === 'chase' || a.mode === 'stalk' || a.mode === 'leap' || a.mode === 'pounce' || a.mode === 'charge' || (a.pursue > 0) || (a.angry > 0) || (a.prey && !a.prey.dead) || (a.tgt && !a.tgt.dead && a.tgt !== Player.p) || World.clock - (a.huntT || -9) < .4, can = (x, y) => World.walkable(x, y) && (World.firm(x, y) || !here || chase) && !(calm && !wasBad && bad(x, y));   /* caçando: pode pisar na beira da água/areia molhada para alcançar a presa (antes parava a 55 px da água e desistia) */   // só pisa em chão firme (longe da borda da água); se já está na borda, pode sair dela
     if (can(nx, a.y)) { a.x = nx; ok = true; } if (can(a.x, ny)) { a.y = ny; ok = true; }
     // travou numa árvore/pedra (nenhum eixo livre) ou só desliza colado nela: gira o rumo para contornar, sempre para o mesmo lado
     if (!ok || (a.kind === 'deer' || a.kind === 'fawn' || hunter) && Math.hypot(a.x - ox, a.y - oy) < sp * dt * .35) {
@@ -3193,8 +3193,8 @@ const Entities = (() => {
     const put = kind => { for (let t = 0; t < 50; t++) { const x = X0 + 150 + Math.random() * (SZ - 300), y = Y0 + 150 + Math.random() * (SZ - 300);
         if (!World.firm(x, y) || Math.hypot(x - P.x, y - P.y) < 700 || !World.okL(x, y, 2, 3)) continue; if (kind !== 'rabbit' && World.waterNear(x, y, 110)) continue; if (kind === 'boar' && !World.waterNear(x, y, 700)) continue;
         animals.push(Object.assign({ kind, x, y, dir: 'south', vx: 0, vy: 0, wait: Math.random() * 3, t: Math.random() * 9, moving: false, running: false, hp: KINDS[kind].hp, hunger: Math.random() * 40, eat: 0, cd: 0, angry: 0 }, kind === 'bear' ? { home: { x, y } } : {})); return true; } return false; };
-    for (let i = ri(1, 3); i > 0; i--) put('rabbit'); for (let i = ri(0, 2); i > 0; i--) put('deer');
-    if (Math.random() < .35) { put('wolf'); if (Math.random() < .3) put('wolf'); } if (Math.random() < .3) put('boar'); if (Math.random() < .3) put('fox'); if (Math.random() < .06) put('bear');
+    for (let i = ri(0, 2); i > 0; i--) put('deer');
+    if (Math.random() < .35) { put('wolf'); if (Math.random() < .3) put('wolf'); } if (Math.random() < .3) put('boar'); if (Math.random() < .06) put('bear');
   }
   World.onRegion = spawnRegion;
   // ---------- gosto por lugar (cervo e coelho) ----------
@@ -4907,11 +4907,11 @@ const Entities = (() => {
   let lodF = 0;
   function nearGuest(a, r) { const G = window.NET_PTS; if (!G) return false; for (let i = 0; i < G.length; i++) if (Math.abs(a.x - G[i].x) < r && Math.abs(a.y - G[i].y) < r) return true; return false; }
   function updateAnimals(DT) {
-    if (window.NO_OLD_ANIMALS && !animals.some(o => o.kind === 'deer' || o.kind === 'fawn')) return;
+    if (window.NO_OLD_ANIMALS && !animals.some(o => window.OLD_OK[o.kind])) return;
     const PR = Player.p; lodF++; const lvw = cam.vw > 1 ? cam.vw / 2 + 220 : 860, lvh = cam.vh > 1 ? cam.vh / 2 + 220 : 520; if (PR.sneak) PR.sneakT = World.clock;
     const hid = !PR.swim && !PR.raft && World.inMato(PR.x, PR.y, 22); PR.hidden = hid;   // última vez que você estava agachado
     for (let _i44 = 0, a; _i44 < animals.length && (a = animals[_i44], true); _i44++) {
-      if (window.NO_OLD_ANIMALS && a.kind !== 'deer' && a.kind !== 'fawn') continue;   /* só o cervo (e o filhote) usam o sistema antigo; o resto é do ecossistema */
+      if (window.NO_OLD_ANIMALS && !window.OLD_OK[a.kind]) continue;   /* só o cervo (e o filhote) usam o sistema antigo; o resto é do ecossistema */
       if (!a.dead && (a.kind === 'deer' || a.kind === 'fawn')) { if (!a.ident) ecoIdent(a); if (a.hp0e === undefined) a.hp0e = a.hp; if (a.hp < a.hp0e - .01 && World.clock - (a.hitAt || -9) < .6) { ecoPlayerHit(a); a.dbolt = 16; } a.hp0e = a.hp; if (a.heartT > 0) a.heartT -= DT; }
       if (a.stealthUntil > World.clock && !a.dead) { a.aware = 0; a.alert = 0; a.spooked = 0; a.hear = 0; a.look = 0; a.moving = false; a.running = false; continue; }   /* golpe furtivo em andamento: o bicho segue sem perceber até levar o dano */
       /* bicho fora da tela e sem briga com você: pensa 1 a cada 3 quadros (~20 vezes por segundo) com o tempo somado; na tela, tudo normal */
@@ -5097,7 +5097,7 @@ const Entities = (() => {
             if (bb && Math.random() < dt * .05) a.lg = 1.6;
           }
         } else if (prey) {
-          const d = Math.hypot(prey.x - a.x, prey.y - a.y); a.running = !a.tired; a.moving = true;   // cansado: caça só no passo
+          const d = Math.hypot(prey.x - a.x, prey.y - a.y); a.running = !a.tired; a.moving = true; a.huntT = World.clock;   // cansado: caça só no passo
           // furtivo: presa que ainda não percebeu o lobo -> ele se aproxima agachado (devagar); a uns 70 px dispara
           const unaware = d > 70 && !prey.fleeing && !(prey.spooked > 0) && !(prey.alert > 0) && !(prey.hear > 0) && !(prey.inv > 0) && !(prey.look > 0);
           const vul = vulnPrey(prey) || facingAway(prey, a), unaware2 = d > (vul ? 48 : 70) && !prey.fleeing && !(prey.spooked > 0) && !(prey.alert > 0) && !(prey.hear > 0) && !(prey.inv > 0) && !(prey.look > 0);   // distraída: agachado até bem perto
