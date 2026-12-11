@@ -447,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v409 · filhotes com mais animações</div>
+<div id="tver">v410 · lince sobe na árvore</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -4071,15 +4071,25 @@ const Entities = (() => {
   function ecoLynx(a, dt, K, P) {
     Assets.touch('lince', true); a.t = (a.t || 0) + dt; a.mt = (a.mt || 0) + dt; a.moving = a.running = false; a.zz = false; if (a.cd > 0) a.cd -= dt; if (a.cool > 0) a.cool -= dt; if (a.rage > 0) a.rage -= dt;
     if (!World.walkable(a.x, a.y)) { if (!placeNear(a, a.x, a.y)) { a.x = a.hx; a.y = a.hy; } }
-    if (a.hp0 === undefined) a.hp0 = a.hp; const hurtNow = a.hp < a.hp0 - .01; if (hurtNow && World.clock - (a.hitAt || -9) < .6) ecoPlayerHit(a);
+    if (a.hp0 === undefined) a.hp0 = a.hp; const hurtNow = a.hp < a.hp0 - .01 && a.mode !== 'fall'; if (hurtNow && World.clock - (a.hitAt || -9) < .6) ecoPlayerHit(a);
     if (!a.mode) { a.mode = 'idle'; a.wait = eR(1, 4); a.hunger = eR(15, 55); a.napAt = eR(60, 140); a.age = 0; }
     const set = (m, w) => { a.mode = m; a.mt = 0; if (w !== undefined) a.wait = w; }, night = Weather.night(), dp = Math.hypot(P.x - a.x, P.y - a.y);
     a.hunger = Math.min(100, a.hunger + dt * .3); if (a.hunger >= 100) { a.hp -= dt * .6; if (a.hp <= 0) { killAnimal(a, 'fome'); return; } } else if (a.hp < K.hp) a.hp = Math.min(K.hp, a.hp + dt * .25);
     a.hp0 = a.hp; a.age += dt;
     const go = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, ox = a.x, oy = a.y; step(a, dx / d, dy / d, sp, dt); a.moving = Math.hypot(a.x - ox, a.y - oy) > .05; return a.moving; };
     const prey = a.prey, pv = !!(prey && !prey.dead && !prey.hid);
+    if (a.up) {   /* no alto da árvore atrás do esquilo: some atrás da copa (só as folhas mexem); derruba o esquilo e desce atrás dele */
+      a.hid = true; a.upT = (a.upT || 0) + dt; const tr = a.tree;
+      if (!tr || tr.dead || tr.fall !== undefined) { a.up = false; a.hid = false; if (tr) { a.x = tr.x; a.y = tr.y + 16; } a.hp -= 12; a.dir = 'south'; set('fall'); if (a.hp <= 0) killAnimal(a, 'queda'); return; }   /* árvore cortada: o lince cai junto */
+      a.x = tr.x; a.y = tr.y + 4;
+      if (a.upT > 2.5) { let got = null; for (const o of animals) if (o.sp === 'esquilo' && o.up && o.tree === tr && !o.dead) { o.up = false; o.hid = false; o.x = tr.x + eR(-22, 22); o.y = tr.y + 14; o.tree = null; o.hp -= 3; o.mode = o.kid ? 'hurt' : 'fall'; o.mt = 0; got = o; }
+        a.up = false; a.hid = false; a.x = tr.x; a.y = tr.y + 16; a.dir = 'south'; a.hitDone = false; a.prey = got; if (got) { a.chT = 0; set('chase'); } else { a.cool = 12; set('idle', 1.5); } }
+      return; }
     if (hurtNow) { a.rage = 14; if (a.hp < K.hp * .3) { a.fleeT = 8; set('flee'); } else if (a.mode !== 'hurt' && a.mode !== 'leap' && a.mode !== 'swat') { set('hurt'); } }
     if (a.mode === 'hurt') { if (a.mt > .9) set('idle', .2); return; }
+    if (a.mode === 'fall') { if (a.mt > .85) set('idle', 1); return; }
+    if (a.mode === 'climb') { a.dir = 'north'; if (a.mt > 1.05) { a.up = true; a.upT = 0; a.hid = true; } return; }
+    if (a.mode === 'totree') { const T = a.ct; if (!T || T.dead || T.fall !== undefined || !prey || prey.dead || !prey.up) { a.cool = 8; set('idle', 1); return; } const d = Math.hypot(T.x - a.x, T.y + 8 - a.y); a.dir = dirOf(T.x - a.x, T.y + 8 - a.y); if (d < 28) { a.tree = T; a.x = T.x; a.y = T.y + 6; a.dir = 'north'; set('climb'); return; } a.running = d > 120; go(T.x, T.y + 8, a.running ? K.run : K.walk); return; }
     if (a.mode === 'flee') { a.fleeT -= dt; a.running = true; go(a.x - (P.x - a.x), a.y - (P.y - a.y), K.run); if (a.fleeT <= 0) set('idle', 2); return; }
     if (a.mode === 'swat') {
       a.dir = dirOf(P.x - a.x, P.y - a.y);
@@ -4098,7 +4108,7 @@ const Entities = (() => {
     if (a.mode === 'sleepin') { a.zz = true; if (a.mt > 1.6) { set('sleep'); a.restT = eR(25, 50); } return; }
     if (a.mode === 'sleep') { a.zz = true; if (a.mt > a.restT || (dp < 90 && !P.sneak) || dp < 40) { a.napAt = eR(90, 170); a.age = 0; set('wake'); } return; }
     if (a.mode === 'wake') { if (a.mt > 1.6) set('idle', 1); return; }
-    if (a.mode === 'wait') { if (pv || !prey) { } a.dir = prey && prey.tree ? dirOf(prey.tree.x - a.x, prey.tree.y - a.y) : a.dir; if (a.mt > 7) { a.cool = 25; set('idle', 2); } return; }
+    if (a.mode === 'wait') { const pt = prey && prey.up && prey.tree && !prey.tree.dead && prey.tree.fall === undefined ? prey.tree : null; a.dir = prey && prey.tree ? dirOf(prey.tree.x - a.x, prey.tree.y - a.y) : a.dir; if (a.wc === undefined) a.wc = Math.random() < .6; if (a.wc && pt && a.mt > 2) { a.ct = pt; a.wc = undefined; set('totree'); return; } if (a.mt > 7) { a.wc = undefined; a.cool = 25; set('idle', 2); } return; }
     if (dp > 280) a.warned = false;
     const tr = a.trust || 0, prov = !P.dead && !P.hidden && !P.swim && ((a.rage > 0 && dp < 320) || (tr < 30 && a.hunger > 85 && dp < 150) || (tr < 10 && dp < (tr < -30 ? 70 : 42)));
     if (prov) {
@@ -4138,6 +4148,7 @@ const Entities = (() => {
       if (m === 'hurt') return once('hurt');
       if (m === 'sleep') return loop('sleep');
       if (m === 'eat') return loop('eat');
+      if (m === 'groom') return loop(w.sp === 'esquilo' ? 'groom' : 'lick');
       const an = w.moving ? (w.running ? 'run' : 'walk') : 'idle', c = n(an); return c ? [S, an, Math.floor(w.t * fp(an)) % c] : [S, 'idle', 0]; }
     if (m === 'climb') { w.dir = 'north'; return once('climb'); }
     if (m === 'hurt' || m === 'fall' || m === 'squeak' || m === 'bury') return once(m === 'bury' ? 'bury' : m === 'squeak' ? 'squeak' : m);
@@ -4149,7 +4160,7 @@ const Entities = (() => {
     if (m === 'stalk') return loop('stalk_idle'); return loop('idle');
   }
   function ecoUpDraw(ctx, w, camX, camY) {   /* esquilo no alto: fica atrás da copa (desenhado antes da árvore); só o rabo aparece e as folhas mexem */
-    const tr = w.tree; if (!tr) return; const s = (TREES[tr.kind] || { s: .85 }).s / .85, x = Math.round(tr.x - camX + ECO.tx * s), y = Math.round(tr.y - camY - ECO.ty * s), c = Assets.frames('esquilo', 'tail', 'north') || 0;
+    const tr = w.tree; if (!tr || w.sp === 'lince') return; const s = (TREES[tr.kind] || { s: .85 }).s / .85, x = Math.round(tr.x - camX + ECO.tx * s), y = Math.round(tr.y - camY - ECO.ty * s), c = Assets.frames('esquilo', 'tail', 'north') || 0;
     if (c) Assets.draw(ctx, 'esquilo', 'tail', 'north', Math.floor(w.t * Assets.fps('esquilo', 'tail')) % c, x, y, 1);
   }
   function ecoLeaves(ctx, w, camX, camY) {   /* folhas caindo da copa onde o esquilo está */
@@ -4205,6 +4216,7 @@ const Entities = (() => {
       else if (mom && Math.hypot(mom.x - a.x, mom.y - a.y) > 40) go(mom.x, mom.y, K.run); else if (thr) go(a.x - (thr.x - a.x), a.y - (thr.y - a.y), K.run);
       if (!thr && a.fleeT > 3) set('idle', 1.5); return; }
     if (a.mode === 'eat') { if (a.mt > 2.2) set('idle', 1.5); return; }
+    if (a.mode === 'groom') { if (a.mt > 3) set('idle', eR(1, 3)); return; }
     if (a.mode === 'getfood') { if (ecoFoodTick(a, P, dt, go, set, K)) return; set('idle', 1); }
     if (a.mode === 'visit') { ecoVisit(a, P, dt, K, go, set, 42); return; }
     if (a.mode === 'idle' && ecoFoodScan(a, P, dt, set)) return;
@@ -4218,6 +4230,7 @@ const Entities = (() => {
     if (mom) { const dm = Math.hypot(mom.x - a.x, mom.y - a.y); if (mom.up && mom.tree && a.sp === 'esquilo') { const T = mom.tree; if (Math.hypot(T.x - a.x, T.y - a.y) < 30) { climbTo(T); return; } go(T.x, T.y + 4, K.walk * 1.3); return; }
       if (dm > 70) { a.running = dm > 220; go(mom.x + eR(-20, 20), mom.y + 8, a.running ? K.run : K.walk * 1.1); return; } }
     a.wait -= dt; if (a.wait > 0) return;
+    if (Math.random() < .28) { set('groom'); return; }
     for (let k = 0; k < 8; k++) { const an = Math.random() * 6.283, d = eR(20, 70), x = a.x + Math.cos(an) * d, y = a.y + Math.sin(an) * d; if (World.walkable(x, y) && !World.waterNear(x, y, 60)) { a.tx = x; a.ty = y; set('wander'); return; } } a.wait = 2; }
   function ecoMark(ctx, w, camX, camY) {   /* coração quando ganha confiança; nome e humor quando você está perto */
     const top = (w.sp === 'lince' ? 62 : 38) * (w.kid ? .62 : 1), tr = w.trust || 0;
@@ -6126,7 +6139,7 @@ const __ay = w.y - camY - (w.alt || 0) + (an2 === 'run' && !(w.alt > 3) && GDY[w
     if (window.Dig && (Dig.on || Dig.hole())) addF(-1e9 + 2, () => Dig.ground(ctx, camX, camY));
     if (window.Dig && Dig.markOn()) addF(-1e9 + 3, () => Dig.mark(ctx, camX, camY));
     if (!window.NET_GUEST) for (let _i66 = 0, w; _i66 < animals.length && (w = animals[_i66], true); _i66++) { const mm = m; if (w.x > camX - mm && w.x < camX + vw + mm && w.y > camY - 30 - (mm - m) && w.y < camY + vh + mm) if (!(w.inDen > 0) && !(window.NOL && window.NOL.animals)) add(w.y + (w.alt > 8 ? 400 : 0), 3, w); }
-    if (!window.NET_GUEST) for (let _ie = 0, w; _ie < animals.length && (w = animals[_ie], true); _ie++) if (w.sp === 'esquilo' && !w.kid && w.up && !w.dead && w.tree && Math.abs(w.x - camX - vw / 2) < vw / 2 + 140 && Math.abs(w.y - camY - vh / 2) < vh / 2 + 220) { const ww = w; addF(ww.tree.y - .5, () => ecoUpDraw(ctx, ww, camX, camY)); addF(ww.tree.y + .5, () => ecoLeaves(ctx, ww, camX, camY)); }
+    if (!window.NET_GUEST) for (let _ie = 0, w; _ie < animals.length && (w = animals[_ie], true); _ie++) if ((w.sp === 'lince' || (w.sp === 'esquilo' && !w.kid)) && w.up && !w.dead && w.tree && Math.abs(w.x - camX - vw / 2) < vw / 2 + 140 && Math.abs(w.y - camY - vh / 2) < vh / 2 + 220) { const ww = w; addF(ww.tree.y - .5, () => ecoUpDraw(ctx, ww, camX, camY)); addF(ww.tree.y + .5, () => ecoLeaves(ctx, ww, camX, camY)); }
     if (window.NET_GUEST && window.Net) for (const r of window.Net.remoteAnimals().values()) if (r.x > camX - m && r.x < camX + vw + m && r.y > camY - 30 && r.y < camY + vh + m) add(r.y + (r.alt > 8 ? 400 : 0), 4, r);   /* bichos do dono do mundo */
     if (!(typeof Title !== "undefined" && Title.active)) add(player.p.y, 4, player);
     if (window.Net && window.Net.active) for (const r of window.Net.list().values()) if (r.x > camX - m && r.x < camX + vw + m && r.y > camY - 30 && r.y < camY + vh + m) add(r.y, 4, r);   /* outros jogadores (multiplayer) */   /* tela inicial: jogador-fantasma não aparece */
