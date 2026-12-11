@@ -447,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v407 · esquilo e lince</div>
+<div id="tver">v408 · filhotes, confiança e memória</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -2418,7 +2418,7 @@ const Entities = (() => {
     const REQ = { floor: 2, wall: 2, door: 3, roof: 4, lcap: 3, lboots: 3, lgloves: 4, lpants: 5, lvest: 6, wcap: 9, wboots: 9, wgloves: 10, wpants: 11, wvest: 12, rep: 2, forge: 8, 'sd:cam': 1, 'sd:hor': 1, 'sd:erv': 3, 'sd:bol': 4, 'sd:ale': 6, skguard: 3, skthrow: 5 };
     const LBL = { rod: 'Vara de pesca', floor: 'Piso', wall: 'Parede', door: 'Porta', roof: 'Telhado', spear: 'Lança', wcap: 'Gorro acolchoado', wboots: 'Botas acolchoadas', wgloves: 'Luvas acolchoadas', wpants: 'Calça acolchoada', wvest: 'Casaco acolchoado', lcap: 'Capacete de couro', lboots: 'Botas de couro', lgloves: 'Luvas de couro', lpants: 'Calça de couro', lvest: 'Colete de couro', 'mk:axe': 'Machado reforçado (Tomás)', 'mk:machete': 'Facão reforçado (Tomás)', 'mk:pickaxe': 'Picareta reforçada (Tomás)', rep: 'Reparos do Magnus', forge: 'Forja de ferro (Magnus)', 'sd:cam': 'Semente de camomila', 'sd:hor': 'Semente de hortelã', 'sd:erv': 'Semente de erva medicinal', 'sd:bol': 'Semente de boldo', 'sd:ale': 'Semente de alecrim', skguard: 'Postura de Defesa', skthrow: 'Arremesso de Facão' };
     const UNL = {}; for (const k in REQ) (UNL[REQ[k]] || (UNL[REQ[k]] = [])).push(LBL[k]);
-    const KILL = { rabbit: 4, woodpecker: 4, crab: 3, gull: 5, urubu: 5, fawn: 6, fox: 8, deer: 10, boar: 14, wolf: 16, gator: 25, jaguar: 30, lion: 34, scorpion: 8, bear: 40, esquilo: 3, lince: 24 };
+    const KILL = { rabbit: 4, woodpecker: 4, crab: 3, gull: 5, urubu: 5, fawn: 6, fox: 8, deer: 10, boar: 14, wolf: 16, gator: 25, jaguar: 30, lion: 34, scorpion: 8, bear: 40, esquilo: 3, lince: 24, esquilo_c: 2, lince_c: 10 };
     let bn = null;
     const banner = (l) => { try { if (!bn) { bn = document.createElement('div'); bn.id = 'lvup'; bn.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:100000;background:linear-gradient(#5a3a1a,#2e1a0c);border:3px solid #ffd36a;border-radius:14px;padding:10px 18px;color:#fff3d6;font:bold 15px Georgia,serif;text-align:center;box-shadow:0 0 18px #ffb84acc;pointer-events:none;max-width:88vw;display:none'; document.body.appendChild(bn); } const u = UNL[l]; bn.innerHTML = '<div style="font-size:22px;color:#ffd36a">⭐ Nível ' + l + '!</div>' + (u ? '<div style="font-size:13px;margin-top:4px">Liberou: ' + u.join(' · ') + '</div>' : ''); bn.style.display = 'block'; clearTimeout(bn._t); bn._t = setTimeout(() => { bn.style.display = 'none'; }, 4200); } catch (e) {} };
     return { MAXL, need, UNL, REQ, LBL, KILL, l: () => S().l, st: S, req: k => REQ[k] || 1, ok: k => true,   /* tudo liberado: sem exigir nível */ msg: k => '🔒 Nível ' + (REQ[k] || 1),
@@ -2622,6 +2622,8 @@ const Entities = (() => {
     scorpion: { sprite: 'scorpion', scale: 1, tint: null, hp: 30, walk: 34, run: 80, flee: 0, fearR: 0, meat: 0 },
     esquilo: { sprite: 'esquilo', scale: 1, tint: null, hp: 12, walk: 46, run: 125, flee: 0, fearR: 0, meat: 1 },
     lince: { sprite: 'lince', scale: 1, tint: null, hp: 70, walk: 44, run: 128, flee: 0, fearR: 0, meat: 3 },
+    esquilo_c: { sprite: 'esquilo_cria', scale: .8, tint: null, hp: 6, walk: 40, run: 105, flee: 0, fearR: 0, meat: 0 },
+    lince_c: { sprite: 'lince_cria', scale: .72, tint: null, hp: 30, walk: 38, run: 100, flee: 0, fearR: 0, meat: 1 },
     lion: { sprite: 'lion', scale: 1.1, tint: null, hp: 130, walk: 42, run: 150, flee: 0, fearR: 0, meat: 5 },
     dragon: { sprite: 'dragon', scale: .8, tint: null, hp: 99999, walk: 60, run: 60, flee: 0, fearR: 0, meat: 0 }   /* Deserto (teste): voa e solta fogo, sem causar dano */
   };
@@ -2908,9 +2910,10 @@ const Entities = (() => {
       let n = 0; for (const w of wolves) { if (Math.random() > Math.min(.7, sec / 900)) continue; const pr = prey(); if (!pr.length) break; const v = pr[Math.floor(Math.random() * pr.length)]; v.x = w.x + (Math.random() - .5) * 40; v.y = w.y + (Math.random() - .5) * 40; w.hunger = 0; try { killAnimal(v, 'wolf'); n++; } catch (e) {} if (n >= 4) break; } }
   }
   function killAnimal(a, cause) {
+    if (a.sp && cause !== 'Lince' && cause !== 'fome' && cause !== 'queda' && World.clock - (a.hitAt || -9) < 1.2) { try { ecoPlayerHit(a); } catch (e) {} }   /* você matou: parentes e vizinhos lembram */
     if (window.Sfx) Sfx.death(a);
     if (!cause) { emitNoise(a.x, a.y, 330); Lvl.xp(Lvl.KILL[a.kind] || 5); if (a.kind === 'wolf' && inv.cae && inv.cae.m === 1) inv.cae.w = (inv.cae.w | 0) + 1; }   /* morte por você: os bichos por perto ficam alertas */
-    try { const NM2 = { wolf: 'Lobo', deer: 'Cervo', fawn: 'Filhote de cervo', rabbit: 'Coelho', boar: 'Javali', bear: 'Urso', fox: 'Raposa', crab: 'Caranguejo', gull: 'Gaivota', urubu: 'Urubu', woodpecker: 'Pica-pau', gator: 'Jacaré', jaguar: 'Onça', esquilo: 'Esquilo', lince: 'Lince' }, v = NM2[a.kind] || a.kind, KL = { urso: 'Urso', javali: 'Javali', raposa: 'Raposa', lobo: 'Lobo' }; window.__aniLog && window.__aniLog(cause ? (KL[cause] ? KL[cause] + ' matou ' + v : cause === 'fome' ? v + ' morreu de fome' : cause === 'fogo' ? v + ' queimou no fogo' : cause === 'raio' ? v + ' foi atingido por um raio' : v + ' morreu') : 'Você matou ' + v, a.x, a.y); } catch (e) {}
+    try { const NM2 = { wolf: 'Lobo', deer: 'Cervo', fawn: 'Filhote de cervo', rabbit: 'Coelho', boar: 'Javali', bear: 'Urso', fox: 'Raposa', crab: 'Caranguejo', gull: 'Gaivota', urubu: 'Urubu', woodpecker: 'Pica-pau', gator: 'Jacaré', jaguar: 'Onça', esquilo: 'Esquilo', lince: 'Lince', esquilo_c: 'Filhote de esquilo', lince_c: 'Filhote de lince' }, v = NM2[a.kind] || a.kind, KL = { urso: 'Urso', javali: 'Javali', raposa: 'Raposa', lobo: 'Lobo' }; window.__aniLog && window.__aniLog(cause ? (KL[cause] ? KL[cause] + ' matou ' + v : cause === 'fome' ? v + ' morreu de fome' : cause === 'fogo' ? v + ' queimou no fogo' : cause === 'raio' ? v + ' foi atingido por um raio' : v + ' morreu') : 'Você matou ' + v, a.x, a.y); } catch (e) {}
     a.dead = true; const K = KINDS[a.kind]; if (a.kind === 'crab' && a.den) { const di = dens.indexOf(a.den); if (di >= 0) dens.splice(di, 1); }   /* caranguejo morto: o buraco dele some */
     corpses.push({ kind: a.kind, x: a.x, y: a.y, dir: a.dir, age: 0, meat: a.kind === 'wolf' ? 2 : K.meat, left: ({ rabbit: 1, woodpecker: 1, crab: 1, gull: 1, fawn: 2, fox: 2, deer: 3, boar: 3, wolf: 3, bear: 4, gator: 3, jaguar: 3 })[a.kind] || 2,   /* left: quanto de carcaça os urubus comem até o corpo sumir */ cause: cause || 'ataque', side: a.dir.indexOf('west') >= 0 ? -1 : 1 });
     return corpses[corpses.length - 1];
@@ -3980,17 +3983,41 @@ const Entities = (() => {
   // ---------- ECOSSISTEMA DA FLORESTA: esquilo (junta comida, foge para a árvore, dorme no alto) e lince (caça esquilos, cochila de dia, defende o território) ----------
   const ECO = { trees: [], treeT: -99, popT: 0, lyT: 0, tgtSq: 10, tgtLy: 2 };
   const eR = (a, b) => a + Math.random() * (b - a);
+  const ECO_NM = { esquilo: ['Nico', 'Pipoca', 'Bolota', 'Tico', 'Fagulha', 'Avelã', 'Castanha', 'Noz', 'Ruivo', 'Faísca', 'Amora', 'Pimenta', 'Canela', 'Brisa', 'Mel', 'Pinhão'], lince: ['Sombra', 'Garra', 'Tufo', 'Neblina', 'Pinta', 'Jade', 'Trovão', 'Luna', 'Bruma', 'Cinza'] };
+  const ECO_MAT = { esquilo: 300, lince: 600 }, ECO_DIET = { esquilo: { apple: 1, coconut: 1 }, lince: { meat: 1, cooked: 1 } };
+  let ecoNext = 1;
+  const ecoFear = a => { const t = a.trust || 0; if (t >= 30 && (a.mode === 'getfood' || a.mode === 'visit' || a.mode === 'eat')) return 0; return t >= 60 ? 0 : t >= 30 ? .15 : t >= 10 ? .7 : t <= -30 ? 1.5 : 1; };   /* quanto a confiança diminui (ou aumenta) o medo de você */
+  const ecoMom = a => { if (!a.mom) return null; if (a.momRef && !a.momRef.dead && a.momRef.id === a.mom) return a.momRef; a.momRef = null; for (let i = 0; i < animals.length; i++) { const o = animals[i]; if (o.sp && o.id === a.mom && !o.dead) { a.momRef = o; return o; } } return null; };
+  function ecoPlayerHit(a) {   /* você bateu (ou matou): ele nunca esquece; vizinhos e parentes ficam com raiva/medo */
+    if (a.hitAt !== undefined && a.hitSeen === a.hitAt) return; a.hitSeen = a.hitAt; a.trust = Math.max(-100, Math.min(a.trust || 0, 0) - 45); a.hits = (a.hits | 0) + 1; a.heartT = 0; if (a.sp === 'lince') a.rage = Math.max(a.rage || 0, 14);
+    for (const o of animals) { if (o === a || !o.sp || o.dead) continue; const kin = o.id === a.mom || o.mom === a.id || (a.mom && o.mom === a.mom); if (kin) o.trust = Math.max(-100, (o.trust || 0) - 25); else if (o.sp === a.sp && Math.hypot(o.x - a.x, o.y - a.y) < 260) o.trust = Math.max(-100, (o.trust || 0) - 8); } }
+  function ecoFindFood(a, P) {   /* comida que você largou no chão: ele vem pegar */
+    const diet = ECO_DIET[a.sp], tr = a.trust || 0, R = tr >= 0 ? 230 : 140; let b = null, bd = R;
+    for (let i = 0; i < drops.length; i++) { const d = drops[i]; if (!diet[d.type] || d.age < 0) continue; const m = Math.hypot(d.x - a.x, d.y - a.y); if (m >= bd) continue; if (tr < -10 && Math.hypot(P.x - d.x, P.y - d.y) < 90) continue; bd = m; b = d; }
+    return b; }
+  function ecoFoodTick(a, P, dt, go, set, K) {
+    const f = a.food, i = f ? drops.indexOf(f) : -1; if (i < 0) { a.food = null; return false; }
+    const d = Math.hypot(f.x - a.x, f.y - a.y); a.dir = dirOf(f.x - a.x, f.y - a.y);
+    if (d < 20 || ((a.stallT || 0) > 1 && d < 44)) { drops.splice(i, 1); a.food = null; a.hunger = Math.max(0, a.hunger - 35); a.fed = (a.fed | 0) + 1; a.trust = Math.min(100, (a.trust || 0) + ((a.trust || 0) < 0 ? 14 : 10)); a.heartT = 3; set('eat'); return true; }
+    a.running = d > 120 && a.sp === 'esquilo'; go(f.x, f.y, a.running ? K.run * .8 : K.walk * 1.2); return true; }
+  function ecoFoodScan(a, P, dt, set) { if (!((a.foodCk = (a.foodCk || 0) - dt) <= 0)) return false; a.foodCk = .6; const f = ecoFindFood(a, P); if (f && (a.hunger > 20 || (a.trust || 0) >= 20)) { a.food = f; set('getfood'); return true; } return false; }
+  function ecoVisit(a, P, dt, K, go, set, stop) {   /* confia em você: vem até perto e fica por ali (acima de 70 de confiança, te segue) */
+    const dd = Math.hypot(P.x - a.x, P.y - a.y); a.dir = dirOf(P.x - a.x, P.y - a.y);
+    if (dd < stop || a.mt > 14 || P.dead) { set('idle', eR(2.5, 5)); a.cool = (a.trust || 0) >= 70 ? 1.2 : 5; return; }
+    a.running = dd > 200; go(P.x, P.y, a.running ? K.run * .7 : K.walk * 1.15); }
+  function ecoWantsVisit(a, P) { const t = a.trust || 0; if (t < 40 || P.dead || P.hidden || a.cool > 0) return false; const dd = Math.hypot(P.x - a.x, P.y - a.y); return dd > (a.sp === 'lince' ? 110 : 70) && dd < (t >= 70 ? 480 : 260); }
+
   function ecoTrees() { if (World.clock - ECO.treeT < 8 && ECO.trees.length) return ECO.trees; ECO.treeT = World.clock; const out = []; for (const o of World.objs) if (TREES[o.kind] && o.kind !== 'dead' && !o.dead && o.fall === undefined) out.push(o); ECO.trees = out; return out; }
   function ecoNearTree(x, y, r) { const T = ecoTrees(); let b = null, bd = r; for (let i = 0; i < T.length; i++) { const o = T[i]; if (o.dead || o.fall !== undefined) continue; const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; b = o; } } return b; }
   function ecoThreat(a, P, R) {   /* quem assusta o esquilo: lince por perto ou você */
     let b = null, bd = R || 190;
-    for (let i = 0; i < animals.length; i++) { const o = animals[i]; if (o.kind !== 'lince' || o.dead || o.hid) continue; const d = Math.hypot(o.x - a.x, o.y - a.y); if (d < Math.min(bd, 190)) { bd = d; b = { x: o.x, y: o.y, d, k: 'lince' }; } }
-    const dp = Math.hypot(P.x - a.x, P.y - a.y), rp = P.sneak ? 55 : (P.run || P.sprint) ? 170 : 115; if (!P.dead && !P.hidden && dp < Math.min(rp, R || 190) && dp < bd) b = { x: P.x, y: P.y, d: dp, k: 'player' };
+    for (let i = 0; a.sp === 'esquilo' && i < animals.length; i++) { const o = animals[i]; if (o.kind !== 'lince' || o.dead || o.hid) continue; const d = Math.hypot(o.x - a.x, o.y - a.y); if (d < Math.min(bd, 190)) { bd = d; b = { x: o.x, y: o.y, d, k: 'lince' }; } }
+    const dp = Math.hypot(P.x - a.x, P.y - a.y), rp = (P.sneak ? 55 : (P.run || P.sprint) ? 170 : 115) * ecoFear(a); if (!P.dead && !P.hidden && dp < Math.min(rp, R || 190) && dp < bd) b = { x: P.x, y: P.y, d: dp, k: 'player' };
     return b;
   }
   function ecoSq(a, dt, K, P) {
     Assets.touch('esquilo', true); a.t = (a.t || 0) + dt; a.mt = (a.mt || 0) + dt; a.moving = a.running = false; a.zz = false;
-    if (a.hp0 === undefined) a.hp0 = a.hp; const hurtNow = a.hp < a.hp0 - .01;
+    if (a.hp0 === undefined) a.hp0 = a.hp; const hurtNow = a.hp < a.hp0 - .01; if (hurtNow && World.clock - (a.hitAt || -9) < .6) ecoPlayerHit(a);
     if (!a.mode) { a.mode = 'idle'; a.wait = eR(.5, 3); a.hunger = eR(0, 50); }
     const set = (m, w) => { a.mode = m; a.mt = 0; if (w !== undefined) a.wait = w; }, night = Weather.night();
     a.hunger = Math.min(100, a.hunger + dt * .45); if (a.hunger >= 100) { a.hp -= dt * .8; if (a.hp <= 0) { killAnimal(a, 'fome'); return; } } else if (a.hp < K.hp) a.hp = Math.min(K.hp, a.hp + dt * .15);
@@ -4029,10 +4056,14 @@ const Entities = (() => {
     if (a.mode === 'sleepin') { a.zz = true; if (a.mt > 1.6) set('sleep'); return; }
     if (a.mode === 'sleep') { a.zz = true; if (night < .3 || thr) { a.sleepG = false; set('wake'); } return; }
     if (a.mode === 'wake') { if (a.mt > 1.6) set('idle', 1); return; }
+    if (a.mode === 'getfood') { if (ecoFoodTick(a, P, dt, go, set, K)) return; set('idle', 1); }
+    if (a.mode === 'visit') { ecoVisit(a, P, dt, K, go, set, 55); return; }
+    if ((a.mode === 'idle' || a.mode === 'wander' || a.mode === 'forage') && ecoFoodScan(a, P, dt, set)) return;
     if (a.mode === 'forage') { const d = Math.hypot(a.tx - a.x, a.ty - a.y); if (d < 10 || a.mt > 9 || !go(a.tx, a.ty, K.walk)) { if (d < 24) { set('eat'); } else set('idle', 1.5); } return; }
     if (a.mode === 'eat') { if (a.mt > 3.4) { a.hunger = Math.max(0, a.hunger - 42); set(Math.random() < .3 ? 'bury' : 'idle', eR(1.5, 4)); } return; }
     if (a.mode === 'wander') { const d = Math.hypot(a.tx - a.x, a.ty - a.y); if (d < 10 || a.mt > 7 || !go(a.tx, a.ty, K.walk)) set('idle', eR(1, 3.5)); return; }
     if (a.mode === 'groom' || a.mode === 'alert') { if (a.mt > (a.mode === 'groom' ? 3.2 : 2)) set('idle', eR(1, 3)); return; }
+    if (a.mode === 'idle' && ecoWantsVisit(a, P)) { set('visit'); return; }
     a.wait -= dt; if (a.wait > 0) return;
     const r = Math.random(), pick = (R0, R1) => { for (let k = 0; k < 10; k++) { const an = Math.random() * 6.283, d = eR(R0, R1), x = a.hx + Math.cos(an) * d, y = a.hy + Math.sin(an) * d; if (World.walkable(x, y) && !World.waterNear(x, y, 70)) { a.tx = x; a.ty = y; return true; } } return false; };
     if (a.hunger > 40 && r < .6 && pick(50, 240)) set('forage'); else if (r < .5 && pick(30, 170)) set('wander'); else if (r < .68) set('groom'); else if (r < .84) set('alert'); else a.wait = eR(1, 3);
@@ -4040,7 +4071,7 @@ const Entities = (() => {
   function ecoLynx(a, dt, K, P) {
     Assets.touch('lince', true); a.t = (a.t || 0) + dt; a.mt = (a.mt || 0) + dt; a.moving = a.running = false; a.zz = false; if (a.cd > 0) a.cd -= dt; if (a.cool > 0) a.cool -= dt; if (a.rage > 0) a.rage -= dt;
     if (!World.walkable(a.x, a.y)) { if (!placeNear(a, a.x, a.y)) { a.x = a.hx; a.y = a.hy; } }
-    if (a.hp0 === undefined) a.hp0 = a.hp; const hurtNow = a.hp < a.hp0 - .01;
+    if (a.hp0 === undefined) a.hp0 = a.hp; const hurtNow = a.hp < a.hp0 - .01; if (hurtNow && World.clock - (a.hitAt || -9) < .6) ecoPlayerHit(a);
     if (!a.mode) { a.mode = 'idle'; a.wait = eR(1, 4); a.hunger = eR(15, 55); a.napAt = eR(60, 140); a.age = 0; }
     const set = (m, w) => { a.mode = m; a.mt = 0; if (w !== undefined) a.wait = w; }, night = Weather.night(), dp = Math.hypot(P.x - a.x, P.y - a.y);
     a.hunger = Math.min(100, a.hunger + dt * .3); if (a.hunger >= 100) { a.hp -= dt * .6; if (a.hp <= 0) { killAnimal(a, 'fome'); return; } } else if (a.hp < K.hp) a.hp = Math.min(K.hp, a.hp + dt * .25);
@@ -4069,7 +4100,7 @@ const Entities = (() => {
     if (a.mode === 'wake') { if (a.mt > 1.6) set('idle', 1); return; }
     if (a.mode === 'wait') { if (pv || !prey) { } a.dir = prey && prey.tree ? dirOf(prey.tree.x - a.x, prey.tree.y - a.y) : a.dir; if (a.mt > 7) { a.cool = 25; set('idle', 2); } return; }
     if (dp > 280) a.warned = false;
-    const prov = !P.dead && !P.hidden && !P.swim && ((a.rage > 0 && dp < 320) || (a.hunger > 85 && dp < 150) || dp < 42);
+    const tr = a.trust || 0, prov = !P.dead && !P.hidden && !P.swim && ((a.rage > 0 && dp < 320) || (tr < 30 && a.hunger > 85 && dp < 150) || (tr < 10 && dp < (tr < -30 ? 70 : 42)));
     if (prov) {
       a.dir = dirOf(P.x - a.x, P.y - a.y);
       if (!a.warned && !(a.rage > 0)) { set('snarl'); return; }
@@ -4086,22 +4117,27 @@ const Entities = (() => {
       if (prey.mode === 'flee' || prey.mode === 'squeak' || prey.mode === 'climb') { if (a.mode !== 'chase') { a.chT = 0; a.mode = 'chase'; } a.chT += dt; if (d < 75) { a.lx = prey.x; a.ly = prey.y; a.hitDone = false; set('leap'); return; } if (a.chT > 4.5) { a.cool = 10; set('idle', 2); return; } a.running = true; go(prey.x, prey.y, K.run * 1.05); return; }
       go(prey.x, prey.y, K.walk * .7); return;
     }
+    if (a.mode === 'getfood') { if (ecoFoodTick(a, P, dt, go, set, K)) return; set('idle', 1); }
+    if (a.mode === 'visit') { ecoVisit(a, P, dt, K, go, set, 95); return; }
+    if ((a.mode === 'idle' || a.mode === 'wander') && ecoFoodScan(a, P, dt, set)) return;
     if (a.mode === 'wander') { const d = Math.hypot(a.tx - a.x, a.ty - a.y); if (d < 12 || a.mt > 10 || !go(a.tx, a.ty, K.walk)) set('idle', eR(1.5, 5)); return; }
     if (night < .2 && a.hunger < 50 && a.age > a.napAt) { set('sleepin'); return; }
-    if (a.hunger > 38 && !(a.cool > 0)) { let b = null, bd = 330; for (let i = 0; i < animals.length; i++) { const o = animals[i]; if (o.kind !== 'esquilo' || o.dead || o.hid) continue; const d = Math.hypot(o.x - a.x, o.y - a.y); if (d < bd) { bd = d; b = o; } } if (b) { a.prey = b; set('stalk'); return; } }
+    if (a.hunger > 38 && !(a.cool > 0)) { let b = null, bd = 330; for (let i = 0; i < animals.length; i++) { const o = animals[i]; if (o.sp !== 'esquilo' || o.dead || o.hid) continue; const d = Math.hypot(o.x - a.x, o.y - a.y); if (d < bd) { bd = d; b = o; } } if (b) { a.prey = b; set('stalk'); return; } }
+    if (a.mode === 'idle' && ecoWantsVisit(a, P)) { set('visit'); return; }
     a.wait -= dt; if (a.wait > 0) return;
     const r = Math.random();
     if (r < .5) { for (let k = 0; k < 10; k++) { const an = Math.random() * 6.283, d = eR(60, 380), x = a.hx + Math.cos(an) * d, y = a.hy + Math.sin(an) * d; if (World.walkable(x, y) && !World.waterNear(x, y, 90)) { a.tx = x; a.ty = y; set('wander'); return; } } a.wait = 2; }
     else if (r < .7) set('sniff'); else if (r < .85) set('lick'); else a.wait = eR(2, 5);
   }
   function ecoPose(w) {
-    const S = w.kind, d = w.dir, m = w.mode, e = w.mt || 0, n = an => FR(S, an, d) || 0, fp = an => Assets.fps(S, an) || 10;
+    const S = KINDS[w.kind].sprite, d = w.dir, m = w.mode, e = w.mt || 0, n = an => FR(S, an, d) || 0, fp = an => Assets.fps(S, an) || 10;
     const loop = an => { const c = n(an); return c ? [S, an, Math.floor(w.t * fp(an)) % c] : [S, 'idle', 0]; };
     const once = an => { const c = n(an); return c ? [S, an, Math.min(c - 1, Math.floor(e * fp(an)))] : [S, 'idle', 0]; };
+    if (w.kid) { const an = w.moving ? (w.running ? 'run' : 'walk') : 'idle', c = n(an); return c ? [S, an, Math.floor(w.t * fp(an)) % c] : [S, 'idle', 0]; }
     if (m === 'climb') { w.dir = 'north'; return once('climb'); }
     if (m === 'hurt' || m === 'fall' || m === 'squeak' || m === 'bury') return once(m === 'bury' ? 'bury' : m === 'squeak' ? 'squeak' : m);
     if (m === 'sleepin') return once('sleep_in'); if (m === 'sleep') return loop('sleep'); if (m === 'wake') return once('wake');
-    if (S === 'esquilo') { if (m === 'eat') return loop('eat'); if (m === 'groom') return loop('groom'); if (m === 'alert') return loop('alert'); if (w.moving) return World.inWater(w.x, w.y) ? loop('swim') : w.running ? loop('run') : loop('walk'); return loop('idle'); }
+    if (w.sp === 'esquilo') { if (m === 'eat') return loop('eat'); if (m === 'groom') return loop('groom'); if (m === 'alert') return loop('alert'); if (w.moving) return World.inWater(w.x, w.y) ? loop('swim') : w.running ? loop('run') : loop('walk'); return loop('idle'); }
     if (m === 'swat') return once('swat'); if (m === 'snarl') return once('snarl'); if (m === 'leap') return once('leap');
     if (m === 'eat') return loop('eat'); if (m === 'lick') return loop('lick'); if (m === 'sniff' || m === 'wait') return loop('sniff');
     if (w.moving) { if (World.inWater(w.x, w.y)) return loop('swim'); if (m === 'stalk') return loop('stalk_walk'); return w.running ? loop('run') : loop('walk'); }
@@ -4117,7 +4153,67 @@ const Entities = (() => {
     ctx.globalAlpha = 1;
   }
   ECO.tx = 16; ECO.ty = 74;  window.__ECO = ECO;
-  function ecoMake(kind, x, y) { const K = KINDS[kind]; const a = { kind, x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: eR(1, 4), t: Math.random() * 9, mt: 0, moving: false, running: false, hp: K.hp, hunger: eR(10, 50), eat: 0, cd: 0, angry: 0 }; animals.push(a); return a; }
+  function ecoMake(sp, x, y, o) {
+    o = o || {}; const kid = !!o.kid, kind = kid ? sp + '_c' : sp, K = KINDS[kind];
+    const a = { kind, sp, kid, id: o.id || ecoNext++, name: o.name || ECO_NM[sp][Math.floor(Math.random() * ECO_NM[sp].length)], sex: o.sex || (Math.random() < .5 ? 'f' : 'm'), trust: o.trust !== undefined ? o.trust : eR(-12, 4), ageS: o.ageS !== undefined ? o.ageS : (kid ? 0 : ECO_MAT[sp] + eR(20, 600)), mom: o.mom || 0, preg: o.preg || 0, mateCd: o.mateCd !== undefined ? o.mateCd : eR(20, 160), fed: o.fed | 0, hits: o.hits | 0,
+      x, y, hx: x, hy: y, dir: DIRS[Math.floor(Math.random() * 8)], vx: 0, vy: 0, wait: eR(1, 4), t: Math.random() * 9, mt: 0, moving: false, running: false, hp: Math.min(K.hp, o.hp || K.hp), hunger: o.hunger !== undefined ? o.hunger : eR(10, 50), eat: 0, cd: 0, angry: 0 };
+    animals.push(a); return a; }
+  function ecoList() { const r = []; for (const a of animals) if (a.sp && !a.dead) r.push([a.sp, a.id, a.name, a.sex, Math.round(a.x), Math.round(a.y), Math.round(a.hp), Math.round(a.hunger || 0), Math.round(a.trust || 0), Math.round(a.ageS || 0), a.mom || 0, Math.round(a.preg || 0), a.fed | 0, a.hits | 0, a.kid ? 1 : 0, Math.round(a.mateCd || 0)]); return r; }
+  function ecoApplyPend() {
+    const L = ECO.pend; ECO.pend = null; if (!Array.isArray(L)) return; const W = World.size; let mx = 0, made = [];
+    for (const q of L) { if (!Array.isArray(q) || (q[0] !== 'esquilo' && q[0] !== 'lince')) continue; let x = +q[4], y = +q[5]; if (!(x >= 0 && x <= W.w && y >= 0 && y <= W.h)) continue; if (!World.walkable(x, y)) { const p = ecoSpot(q[0] === 'esquilo', 0, 0, 0); if (!p) continue; x = p[0]; y = p[1]; }
+      made.push(ecoMake(q[0], x, y, { id: q[1] | 0, name: q[2], sex: q[3], hp: q[6], hunger: q[7], trust: q[8], ageS: q[9], mom: q[10], preg: q[11], fed: q[12], hits: q[13], kid: !!q[14], mateCd: q[15] })); mx = Math.max(mx, q[1] | 0); }
+    for (let i = animals.length - 1; i >= 0; i--) { const o = animals[i]; if (o.sp && made.indexOf(o) < 0) animals.splice(i, 1); }
+    ecoNext = Math.max(ecoNext, mx + 1); ECO.loaded = true; }
+  function ecoBirth(m) {
+    const n = m.sp === 'esquilo' ? 1 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2); m.mateCd = m.sp === 'esquilo' ? 240 : 600; m.hunger = Math.min(100, m.hunger + 20);
+    for (let i = 0; i < n; i++) ecoMake(m.sp, m.x + eR(-18, 18), m.y + eR(10, 26), { kid: true, mom: m.id, trust: Math.max(-40, (m.trust || 0) * .6), hunger: 20 });
+    m.cool = 3; if (Math.hypot(Player.p.x - m.x, Player.p.y - m.y) < 420) try { Save.flash(m.sp === 'esquilo' ? '🐿 Nasceram esquilinhos!' : '🐾 Nasceram filhotes de lince!'); } catch (e) {} }
+  function ecoLife(a, dt) {   /* idade, gravidez e nascimento: só nasce filhote de uma mãe */
+    a.ageS = (a.ageS || 0) + dt; if (a.heartT > 0) a.heartT -= dt;
+    if (a.kid) { if (a.ageS >= ECO_MAT[a.sp]) { a.kid = false; a.kind = a.sp; a.hp = KINDS[a.sp].hp; a.mateCd = eR(120, 300); a.up = false; a.hid = false; } return; }
+    if (a.sex !== 'f') return;
+    if (a.preg > 0) { a.preg -= dt; if (a.preg <= 0) { if (!a.up && a.mode !== 'flee' && a.mode !== 'sleep') ecoBirth(a); else a.preg = 1; } return; }
+    if (a.mateCd > 0) { a.mateCd -= dt; return; }
+    if (a.hunger > 55 || a.up || a.hp < KINDS[a.kind].hp * .6) return;
+    let cnt = 0, mate = null; for (const o of animals) { if (o.sp !== a.sp || o.dead) continue; cnt++; if (o.sex === 'm' && !o.kid && Math.hypot(o.x - a.x, o.y - a.y) < 600) mate = o; }
+    const cap = a.sp === 'esquilo' ? ECO.tgtSq * 1.5 : ECO.tgtLy * 2 + 1; if (!mate || cnt >= cap) { a.mateCd = 30; return; }
+    a.preg = a.sp === 'esquilo' ? 100 : 200; }
+  function ecoKid(a, dt, K, P) {   /* filhote: segue a mãe, mama, se esconde; cresce e vira adulto */
+    Assets.touch(K.sprite, true); a.t = (a.t || 0) + dt; a.mt = (a.mt || 0) + dt; a.moving = a.running = false; a.zz = false; if (a.cool > 0) a.cool -= dt;
+    if (a.hp0 === undefined) a.hp0 = a.hp; if (a.hp < a.hp0 - .01 && World.clock - (a.hitAt || -9) < .6) ecoPlayerHit(a); a.hp0 = a.hp;
+    if (!a.mode) { a.mode = 'idle'; a.wait = eR(.5, 2); }
+    const set = (m, w) => { a.mode = m; a.mt = 0; if (w !== undefined) a.wait = w; }, night = Weather.night(), mom = ecoMom(a);
+    a.hunger = Math.min(100, a.hunger + dt * .2); if (mom && a.hunger > 45 && Math.hypot(mom.x - a.x, mom.y - a.y) < 90) a.hunger = 18;   /* mamou */
+    if (a.hunger >= 100) { a.hp -= dt * .8; if (a.hp <= 0) { killAnimal(a, 'fome'); return; } }
+    const go = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, ox = a.x, oy = a.y; step(a, dx / d, dy / d, sp, dt); a.moving = Math.hypot(a.x - ox, a.y - oy) > .05; return a.moving; };
+    if (a.up) { a.hid = true; a.upT = (a.upT || 0) + dt; const tr = a.tree; if (!tr || tr.dead || tr.fall !== undefined) { a.up = false; a.hid = false; if (tr) { a.x = tr.x; a.y = tr.y + 16; } a.hp -= 3; if (a.hp <= 0) killAnimal(a, 'queda'); return; }
+      a.x = tr.x; a.y = tr.y + 4; if (a.upT > 5 && night < .3 && !ecoThreat(a, P, 280)) { a.up = false; a.hid = false; a.y = tr.y + 16; set('idle', 1); } return; }
+    const thr = ecoThreat(a, P, 260);
+    if (thr) { a.fleeT = 0; a.dir = dirOf(thr.x - a.x, thr.y - a.y); set('flee'); }
+    if (a.mode === 'flee') { a.fleeT = (a.fleeT || 0) + dt; a.running = true; let T = a.sp === 'esquilo' ? ecoNearTree(a.x, a.y, 340) : null;
+      if (T) { if (Math.hypot(T.x - a.x, T.y - a.y) < 28) { a.tree = T; a.up = true; a.upT = 0; a.hid = true; return; } go(T.x, T.y + 4, K.run); }
+      else if (mom && Math.hypot(mom.x - a.x, mom.y - a.y) > 40) go(mom.x, mom.y, K.run); else if (thr) go(a.x - (thr.x - a.x), a.y - (thr.y - a.y), K.run);
+      if (!thr && a.fleeT > 3) set('idle', 1.5); return; }
+    if (a.mode === 'eat') { if (a.mt > 2.2) set('idle', 1.5); return; }
+    if (a.mode === 'getfood') { if (ecoFoodTick(a, P, dt, go, set, K)) return; set('idle', 1); }
+    if (a.mode === 'visit') { ecoVisit(a, P, dt, K, go, set, 42); return; }
+    if (a.mode === 'idle' && ecoFoodScan(a, P, dt, set)) return;
+    if (night > .5) {   /* noite: esquilinho corre para a árvore e se esconde; filhote de lince dorme junto da mãe */
+      if (a.sp === 'esquilo') { const T = (mom && mom.up && mom.tree) || ecoNearTree(a.x, a.y, 520); if (T) { if (Math.hypot(T.x - a.x, T.y - a.y) < 30) { a.tree = T; a.up = true; a.upT = 0; a.hid = true; return; } a.running = true; go(T.x, T.y + 4, K.run * .8); return; } }
+      else if (mom && Math.hypot(mom.x - a.x, mom.y - a.y) > 55) { go(mom.x, mom.y, K.walk); return; }
+      a.zz = true; if (a.mode !== 'sleep') set('sleep'); return; }
+    if (a.mode === 'sleep') set('idle', 1);
+    if (a.mode === 'idle' && ecoWantsVisit(a, P)) { set('visit'); return; }
+    if (a.mode === 'wander') { const d = Math.hypot(a.tx - a.x, a.ty - a.y); if (d < 8 || a.mt > 5 || !go(a.tx, a.ty, K.walk)) set('idle', eR(1.5, 4)); return; }
+    if (mom) { const dm = Math.hypot(mom.x - a.x, mom.y - a.y); if (mom.up && mom.tree && a.sp === 'esquilo') { const T = mom.tree; if (Math.hypot(T.x - a.x, T.y - a.y) < 30) { a.tree = T; a.up = true; a.upT = 0; a.hid = true; return; } go(T.x, T.y + 4, K.walk * 1.3); return; }
+      if (dm > 70) { a.running = dm > 220; go(mom.x + eR(-20, 20), mom.y + 8, a.running ? K.run : K.walk * 1.1); return; } }
+    a.wait -= dt; if (a.wait > 0) return;
+    for (let k = 0; k < 8; k++) { const an = Math.random() * 6.283, d = eR(20, 70), x = a.x + Math.cos(an) * d, y = a.y + Math.sin(an) * d; if (World.walkable(x, y) && !World.waterNear(x, y, 60)) { a.tx = x; a.ty = y; set('wander'); return; } } a.wait = 2; }
+  function ecoMark(ctx, w, camX, camY) {   /* coração quando ganha confiança; nome e humor quando você está perto */
+    const top = (w.sp === 'lince' ? 62 : 38) * (w.kid ? .62 : 1), tr = w.trust || 0;
+    if (w.heartT > 0) { const p = 1 - w.heartT / 3; ctx.globalAlpha = Math.min(1, w.heartT); txt(ctx, '❤', 'bold 14px sans-serif', '#ff4d6d', w.x - camX, w.y - camY - top - 8 - p * 14); ctx.globalAlpha = 1; }
+    if (!w.hid && Math.hypot(Player.p.x - w.x, Player.p.y - w.y) < 100) { const mood = tr >= 60 ? ' ♥♥' : tr >= 30 ? ' ♥' : tr <= -30 ? ' !' : ''; txt(ctx, w.name + (w.kid ? ' (filhote)' : '') + mood, '10px sans-serif', tr >= 30 ? '#ffb3c7' : tr <= -30 ? '#ff8a80' : '#ffffff', w.x - camX, w.y - camY - top); } }
   function ecoSpot(near, minD, maxD, awayP) {   /* lugar andável (perto de uma árvore para esquilo) longe de você */
     const T = ecoTrees(), P = Player.p;
     for (let k = 0; k < 60; k++) { let x, y; if (near && T.length) { const o = T[Math.floor(Math.random() * T.length)]; x = o.x + eR(-70, 70); y = o.y + eR(20, 90); } else { x = eR(300, World.size.w - 300); y = eR(300, World.size.h - 300); }
@@ -4126,18 +4222,19 @@ const Entities = (() => {
   }
   function ecoSpawn() {
     ECO.treeT = -99; const big = !!LOCS[LOC].big; ECO.tgtSq = big ? 60 : 10; ECO.tgtLy = big ? 6 : 2;
-    for (let i = animals.length - 1; i >= 0; i--) if (animals[i].kind === 'esquilo' || animals[i].kind === 'lince') animals.splice(i, 1);
-    for (let i = 0; i < ECO.tgtSq; i++) { const p = ecoSpot(true, 0, 0, 380); if (p) ecoMake('esquilo', p[0], p[1]); }
-    for (let i = 0; i < ECO.tgtLy; i++) { const p = ecoSpot(false, 0, 0, 600); if (p) ecoMake('lince', p[0], p[1]); }
+    for (let i = animals.length - 1; i >= 0; i--) if (animals[i].sp) animals.splice(i, 1);
+    for (let i = 0; i < ECO.tgtSq; i++) { const p = ecoSpot(true, 0, 0, 380); if (p) ecoMake('esquilo', p[0], p[1], { sex: i % 2 ? 'f' : 'm' }); }
+    for (let i = 0; i < ECO.tgtLy; i++) { const p = ecoSpot(false, 0, 0, 600); if (p) ecoMake('lince', p[0], p[1], { sex: i % 2 ? 'f' : 'm' }); }
   }
   function ecoUpdate(dt) {
-    const P = Player.p; let ns = 0, nl = 0;
-    for (let i = 0; i < animals.length; i++) { const a = animals[i]; if (a.kind !== 'esquilo' && a.kind !== 'lince') continue; if (a.dead) continue; if (a.hp <= 0) { try { killAnimal(a, 'ferida'); } catch (e) { a.dead = true; } continue; } if (a.kind === 'esquilo') ns++; else nl++;
+    if (ECO.pend) ecoApplyPend();
+    const P = Player.p;
+    for (let i = 0; i < animals.length; i++) { const a = animals[i]; if (!a.sp || a.dead) continue; if (a.hp <= 0) { try { killAnimal(a, 'ferida'); } catch (e) { a.dead = true; } continue; }
       if (Math.abs(a.x - P.x) > FAR || Math.abs(a.y - P.y) > FAR) { a.far = true; continue; } a.far = false;
-      const K = KINDS[a.kind]; try { if (a.kind === 'esquilo') ecoSq(a, dt, K, P); else ecoLynx(a, dt, K, P); } catch (e) { if (!a.__err) { a.__err = 1; try { console.error('eco', e); } catch (_) {} } } }
-    ECO.popT += dt; if (ECO.popT > 20) { ECO.popT = 0;   /* equilíbrio: poucos esquilos nascem aos poucos (longe de você); lince some e volta devagar */
-      if (ns < ECO.tgtSq * .7) { const p = ecoSpot(true, 0, 0, 520); if (p) ecoMake('esquilo', p[0], p[1]); }
-      if (nl < ECO.tgtLy) { ECO.lyT += 20; if (ECO.lyT > 200) { ECO.lyT = 0; const p = ecoSpot(false, 0, 0, 800); if (p) ecoMake('lince', p[0], p[1]); } } else ECO.lyT = 0; }
+      const K = KINDS[a.kind]; try { ecoLife(a, dt); if (a.kid) ecoKid(a, dt, K, P); else if (a.sp === 'esquilo') ecoSq(a, dt, K, P); else ecoLynx(a, dt, K, P); } catch (e) { if (!a.__err) { a.__err = 1; try { console.error('eco', e); } catch (_) {} } } }
+    ECO.popT += dt; if (ECO.popT > 20) { ECO.popT = 0;   /* sem reposição mágica: só nasce de mãe. Se a espécie some (ou falta um sexo) por muito tempo, um adulto "migra" de fora */
+      for (const sp of ['esquilo', 'lince']) { let ad = 0, m = 0, f = 0; for (const o of animals) if (o.sp === sp && !o.dead && !o.kid) { ad++; if (o.sex === 'm') m++; else f++; }
+        if (ad < 2 || !m || !f) { ECO['ex' + sp] = (ECO['ex' + sp] || 0) + 20; if (ECO['ex' + sp] > (sp === 'lince' ? 400 : 200)) { ECO['ex' + sp] = 0; const p = ecoSpot(sp === 'esquilo', 0, 0, sp === 'lince' ? 800 : 520); if (p) ecoMake(sp, p[0], p[1], { sex: !f ? 'f' : (!m ? 'm' : undefined) }); } } else ECO['ex' + sp] = 0; } }
   }
   // ---------- dragão (Deserto, teste): decola, voa e plana; de tempos em tempos prepara e solta fogo, ou mergulha queimando o chão. Não causa dano. ----------
   const DRG_ND = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -5880,7 +5977,7 @@ const Entities = (() => {
     if (isJag(k)) return jaguarPose(w);
     if (k === 'dragon') return dragonPose(w);
     if (k === 'scorpion') return scorpionPose(w);
-    if (k === 'esquilo' || k === 'lince') return ecoPose(w);
+    if (k === 'esquilo' || k === 'lince' || k === 'esquilo_c' || k === 'lince_c') return ecoPose(w);
     if (k === 'fox') return foxPose(w);
     if (w.sleeping && !(w.moving || w.running || w.angry > 0 || w.pursue > 0 || w.zAlarm || w.growl > 0 || w.windup > 0 || w.lunge > 0 || w.bite > 0)) {
       if (w._sl === undefined) w._sl = w.t; w._ws = true; const e = Math.max(0, w.t - w._sl); w._al = undefined;
@@ -5969,6 +6066,7 @@ const Entities = (() => {
       if (w.kind === 'dragon') dragonFx(ctx, w, camX, camY);
       if (w.kind === 'scorpion') scorpionFx(ctx, w, camX, camY);
 const __ay = w.y - camY - (w.alt || 0) + (an2 === 'run' && !(w.alt > 3) && GDY[w.kind] ? groundDy(sp, an2, w.dir, fr2) * (K.scale || 1) * GDY[w.kind] : 0), __sp = sp, __an = an2, __fr = fr2, __d = w.dir, __k = K.scale, __t = K.tint; if (!(w.alt > 3) && !w.inDen && w.kind !== 'fish' && w.kind !== 'shark' && !(window.NOL && window.NOL.shadow) && window.castSh && !World.inWater(w.x, w.y)) { if (!w.__sid) w.__sid = ++window.__sidN; window.castSh(ctx, Math.round(w.x - camX), Math.round(w.y - camY) - 3, w.x, w.y, 44 * (K.scale || 1), 44 * (K.scale || 1), false, (x, y) => Assets.draw(ctx, __sp, __an, __d, __fr, x, y + 3, __k), w.__sid); }       Assets.draw(ctx, sp, an2, w.dir, fr2, w.x - camX, w.y - camY - (w.alt || 0) + (an2 === 'run' && !(w.alt > 3) && GDY[w.kind] ? groundDy(sp, an2, w.dir, fr2) * (K.scale || 1) * GDY[w.kind] : 0), K.scale, K.tint); if (!(w.alt > 3) && !w.inDen && w.kind !== 'fish' && w.kind !== 'shark' && !w.sleeping && window.litDraw && !World.inWater(w.x, w.y)) window.litDraw(ctx, sp, an2, w.dir, fr2, w.x - camX, __ay, K.scale, w.x, w.y, false, false); if (w.kind === 'fox' && w.loot) { const v = DIRV[w.dir] || [0, 1], vl = Math.hypot(v[0], v[1]) || 1; Assets.draw(ctx, w.loot === 'apple' ? 'apple' : w.loot === 'cooked' ? 'cooked1' : 'meat1', 'rot', '_', 0, Math.round(w.x - camX + v[0] / vl * 15), Math.round(w.y - camY - 9 + v[1] / vl * 6), .4); } drawBars(ctx, w, K, camX, camY); if (w.nap > 0 && !w.moving && !w.sleeping && w.kind !== 'rabbit' && !(w.kind === 'rabbit' && an2 === 'groom') && an2 !== 'lie' && an2 !== 'rest' && an2 !== 'sit') { const zz = (w.t * 1.2) % 1; ctx.globalAlpha = 1 - zz; txt(ctx, 'z', 'bold 14px sans-serif', '#cfe8ff', w.x - camX + 10 + zz * 6, w.y - camY - 40 * K.scale - zz * 12); ctx.globalAlpha = 1; }
+      if (w.sp) ecoMark(ctx, w, camX, camY);
       if (w.sleeping || w.zz) { const zz = (w.t * .8) % 1; ctx.globalAlpha = 1 - zz; txt(ctx, 'z', 'bold 14px sans-serif', '#cfe8ff', w.x - camX + 10 + zz * 6, w.y - camY - 36 * K.scale - zz * 12); ctx.globalAlpha = 1; }
       if ((w.tired || w.exh) && !w.moving) txt(ctx, '💦', '18px sans-serif', '#fff', w.x - camX, w.y - camY - 58);
  if (!window.SHOW_MARKS || (w.kind === 'urubu' && (w.alt > 3 || Math.hypot(w.x - Player.p.x, w.y - Player.p.y) > 170)) || (w.kind === 'gull' && w.alt > 3)) { }   // urubu: sem '?'/'!' voando ou longe; só no chão e com você perto
@@ -6019,7 +6117,7 @@ const __ay = w.y - camY - (w.alt || 0) + (an2 === 'run' && !(w.alt > 3) && GDY[w
     if (window.Dig && (Dig.on || Dig.hole())) addF(-1e9 + 2, () => Dig.ground(ctx, camX, camY));
     if (window.Dig && Dig.markOn()) addF(-1e9 + 3, () => Dig.mark(ctx, camX, camY));
     if (!window.NET_GUEST) for (let _i66 = 0, w; _i66 < animals.length && (w = animals[_i66], true); _i66++) { const mm = m; if (w.x > camX - mm && w.x < camX + vw + mm && w.y > camY - 30 - (mm - m) && w.y < camY + vh + mm) if (!(w.inDen > 0) && !(window.NOL && window.NOL.animals)) add(w.y + (w.alt > 8 ? 400 : 0), 3, w); }
-    if (!window.NET_GUEST) for (let _ie = 0, w; _ie < animals.length && (w = animals[_ie], true); _ie++) if (w.kind === 'esquilo' && w.up && !w.dead && w.tree && Math.abs(w.x - camX - vw / 2) < vw / 2 + 140 && Math.abs(w.y - camY - vh / 2) < vh / 2 + 220) { const ww = w; addF(ww.tree.y - .5, () => ecoUpDraw(ctx, ww, camX, camY)); addF(ww.tree.y + .5, () => ecoLeaves(ctx, ww, camX, camY)); }
+    if (!window.NET_GUEST) for (let _ie = 0, w; _ie < animals.length && (w = animals[_ie], true); _ie++) if (w.sp === 'esquilo' && !w.kid && w.up && !w.dead && w.tree && Math.abs(w.x - camX - vw / 2) < vw / 2 + 140 && Math.abs(w.y - camY - vh / 2) < vh / 2 + 220) { const ww = w; addF(ww.tree.y - .5, () => ecoUpDraw(ctx, ww, camX, camY)); addF(ww.tree.y + .5, () => ecoLeaves(ctx, ww, camX, camY)); }
     if (window.NET_GUEST && window.Net) for (const r of window.Net.remoteAnimals().values()) if (r.x > camX - m && r.x < camX + vw + m && r.y > camY - 30 && r.y < camY + vh + m) add(r.y + (r.alt > 8 ? 400 : 0), 4, r);   /* bichos do dono do mundo */
     if (!(typeof Title !== "undefined" && Title.active)) add(player.p.y, 4, player);
     if (window.Net && window.Net.active) for (const r of window.Net.list().values()) if (r.x > camX - m && r.x < camX + vw + m && r.y > camY - 30 && r.y < camY + vh + m) add(r.y, 4, r);   /* outros jogadores (multiplayer) */   /* tela inicial: jogador-fantasma não aparece */
@@ -6043,7 +6141,7 @@ const __ay = w.y - camY - (w.alt || 0) + (an2 === 'run' && !(w.alt > 3) && GDY[w
     if (!P.swim && Math.hypot(P.x - x, P.y - y) < 60) { P.hp -= 40; P.hurtT = .4; Save.flash('⚡ Você foi atingido por um raio!'); if (P.hp <= 0) Player.hurt(0); }
     else if (Math.hypot(P.x - x, P.y - y) < 160) Save.flash('⚡ Raio muito perto!');
   }
-  return { throwMachete, defend, dirOf: dirName, aimSet, skCanAim, aimInfo: () => { if (!AIM || AIM.ang === undefined) return null; if (AIM.free) { const dv = DIRV[AIM.fdir || Player.p.dir] || [0, 1]; AIM.ang = Math.atan2(dv[1], dv[0]); } return { v: [Math.cos(AIM.ang), Math.sin(AIM.ang)], cancel: AIM.cancel, bow: bowOn(), d: AIM.d }; }, arrowTick, drawArrows, shootBow, dirLock: () => { if (!bowOn()) return null; if (AIM) return AIM.free ? (AIM.fdir || null) : (AIM.dir || null); const p = Player.p; return p.act && p.act.anim === 'shoot' ? p.act.fdir || null : null; }, bowOn, bowHold: () => !!(inv.bow && inv.eq === 'bow' && !SK.bowCd && !Player.p.act && !Player.p.swim && !Player.p.raft && !Player.p.carry && Player.p.dying === undefined), bowAim: () => !!(AIM && bowOn()), bowAimT: () => AIM && AIM.t0 ? (performance.now() - AIM.t0) / 1000 : 0, catchUp, list: () => animals, fillCanteen, mainCtx, mainPress, ctxPress, secPress, secState, say, drawSay, ctxHold, findUse, drawHint, eqInfo, auto: autoStep, autoToggle, autoOn: () => AUTO.on, snap: snapAnimals, animalsList, setAnimals: L => { anPend = L; applyAn(); }, counts: () => { const c = {}; for (const a of animals) if (!a.dead && !a.script) c[a.kind] = (c[a.kind] || 0) + 1; return c; }, strike, bearMem: () => animals.filter(o => o.kind === 'bear').map((b, i) => (b.mem || bearMemSaved[i] || []).slice(-4).map(q => [Math.round(q.x), Math.round(q.y), q.s])), setBearMem: arr => { arr = Array.isArray(arr) ? arr : []; if (arr.length && Array.isArray(arr[0]) && typeof arr[0][0] === 'number') arr = [arr];   // save antigo: lista só do primeiro urso
+  return { throwMachete, defend, dirOf: dirName, aimSet, skCanAim, aimInfo: () => { if (!AIM || AIM.ang === undefined) return null; if (AIM.free) { const dv = DIRV[AIM.fdir || Player.p.dir] || [0, 1]; AIM.ang = Math.atan2(dv[1], dv[0]); } return { v: [Math.cos(AIM.ang), Math.sin(AIM.ang)], cancel: AIM.cancel, bow: bowOn(), d: AIM.d }; }, arrowTick, drawArrows, shootBow, dirLock: () => { if (!bowOn()) return null; if (AIM) return AIM.free ? (AIM.fdir || null) : (AIM.dir || null); const p = Player.p; return p.act && p.act.anim === 'shoot' ? p.act.fdir || null : null; }, bowOn, bowHold: () => !!(inv.bow && inv.eq === 'bow' && !SK.bowCd && !Player.p.act && !Player.p.swim && !Player.p.raft && !Player.p.carry && Player.p.dying === undefined), bowAim: () => !!(AIM && bowOn()), bowAimT: () => AIM && AIM.t0 ? (performance.now() - AIM.t0) / 1000 : 0, catchUp, list: () => animals, fillCanteen, mainCtx, mainPress, ctxPress, secPress, secState, say, drawSay, ctxHold, findUse, drawHint, eqInfo, auto: autoStep, autoToggle, autoOn: () => AUTO.on, snap: snapAnimals, animalsList, setAnimals: L => { anPend = L; applyAn(); }, ecoList, ecoSet: L => { ECO.pend = L; }, counts: () => { const c = {}; for (const a of animals) if (!a.dead && !a.script) c[a.kind] = (c[a.kind] || 0) + 1; return c; }, strike, bearMem: () => animals.filter(o => o.kind === 'bear').map((b, i) => (b.mem || bearMemSaved[i] || []).slice(-4).map(q => [Math.round(q.x), Math.round(q.y), q.s])), setBearMem: arr => { arr = Array.isArray(arr) ? arr : []; if (arr.length && Array.isArray(arr[0]) && typeof arr[0][0] === 'number') arr = [arr];   // save antigo: lista só do primeiro urso
       bearMemSaved = arr.map(l => (Array.isArray(l) ? l : []).slice(-4).map(q => ({ x: q[0], y: q[1], s: q[2] || 3 }))); let i = 0; for (let _i71 = 0, b; _i71 < animals.length && (b = animals[_i71], true); _i71++) if (b.kind === 'bear') { b.mem = (bearMemSaved[i++] || []).map(q => ({ x: q.x, y: q.y, s: q.s })); } }, _dens: () => dens, _bait: () => BAIT, _deerKick: deerKick, setVis: (st, sn) => { visStand = !!st; visSneak = !!sn; }, _tracks: () => tracks, _HAB: HAB, _noise: emitNoise, _dirOf: dirOf, _drops: () => drops, drawBridge, dropLog, useBandage, init, update, draw, bleed, icon, eat, drop, placeItem, room, slotsUsed, cqSave: () => CQ.map(q => [q.id, q.n, Math.round(q.t * 10) / 10, q.st]), cqLoad: a => { CQ = Array.isArray(a) ? a.filter(q => RBY[q[0]]).map(q => ({ id: q[0], n: q[1] | 0, t: +q[2] || 0, T: RMETA[q[0]][2], st: q[3] === 'carp' ? 'carp' : 'bench' })).filter(q => q.n > 0) : []; }, bagCap, STACK, loadInv: d => { invLoading = true; try { Object.assign(invRaw, d); invRaw.skewer = 0; if (d && d.bow === undefined) invRaw.bow = true; if (d && d.carrot === undefined) invRaw.carrot = true; if ((invRaw.dirty | 0) > 0) { invRaw.water = Math.min(3, (invRaw.water | 0) + invRaw.dirty); invRaw.dirty = 0; } }   /* saves antigos ganham o arco uma vez */ finally { invLoading = false; } }, toggleHand: () => { if (craftEl.style.display === 'flex') closeCraft(); else openCraft('hand'); },  MAX, cam, drawPiece, _corpses: () => corpses, attack, use, placeFire, nearestAnimal, inv, eqSet: () => eqInfo().set, _torches: () => TORCHES, _unlit: () => UNLIT, torchDrop, torchUse, torchTick, siuAct, refresh: (force) => { if (force) toolsEl.dataset.sig = ''; showHud(); }, _animals: () => animals, regrow: () => regrow, setRegrow: a => { regrow = Array.isArray(a) ? a : []; },
     tracksList: () => tracks.slice(-500).map(q => [Math.round(q.x), Math.round(q.y), q.k, +q.ang.toFixed(2), Math.round(q.t), q.g, q.life]),
     setTracks: l => { tracks = (Array.isArray(l) ? l : []).map(q => ({ x: q[0], y: q[1], k: q[2], ang: q[3], t: q[4], g: q[5], life: q[6] })); } };
@@ -6986,7 +7084,7 @@ const Save = (() => {
     const P = Player.p, inv = Entities.inv;
     return { v: VER, seed: CONFIG.SEED, w: CONFIG.WORLD_W, h: CONFIG.WORLD_H, at: Date.now(), tod: Weather.tod(), day: Weather.day(),
       p: { x: Math.round(P.x), y: Math.round(P.y), hp: P.hp, thirst: P.thirst, dir: P.dir, bleed: !!P.bleeding, carry: P.carry || false, sick: Math.round(P.sick || 0), food: Math.round(P.food ?? 100), warm: Math.round(P.warm ?? 100) }, inv: Object.assign({}, inv), cq: Entities.cqSave(), bm: Entities.bearMem(),
-      wn: World.wornList(), tk: Entities.tracksList(), an: Entities.animalsList(), ac: LOCS[LOC].fixed ? Entities.counts() : undefined,
+      wn: World.wornList(), tk: Entities.tracksList(), an: Entities.animalsList(), eco: Entities.ecoList(), ac: LOCS[LOC].fixed ? Entities.counts() : undefined,
       objs: World.objs.filter(o => o.fall === undefined && !o.dead && !o.broken && !o.nosave).map(o => [o.kind, Math.round(o.x), Math.round(o.y), o.kind === 'mato' ? Math.round(o.cutT || 0) : o.kind.startsWith('sap') ? Math.round(o.g || 0) : o.kind === 'bridge' ? (o.nat ? 1 : 0) : (o.kind === 'fence' || o.kind === 'wall') ? (o.vert ? 1 : 0) : o.palmStump || o.palm ? 1 : (o.hp === undefined ? null : o.hp), o.kind === 'fence' ? o.stage : (o.kind === 'wall' || o.kind === 'door') ? { h: o.h || 1, op: o.open ? 1 : 0, lv: o.lv === 2 ? 2 : 1 } : o.kind === 'palm' ? o.co : o.kind === 'fire' ? { d: o.dmg || 0, i: o.fin | 0, t: Math.round((o.fct || 0) * 10) / 10, d: o.fdone | 0, a: o.fk || null, q: o.fo || null, k: o.fuelK || null, f: o.fuelN | 0, b: o.boilT || 0, n: o.boilN || 0, w: o.waterReady || 0 } : (o.ap || o.items || null), o.coT ? o.coT.map(v => Math.round(v)) : o.apT ? o.apT.map(v => Math.round(v)) : null]), rg: Entities.regrow().map(g => [Math.round(g.x), Math.round(g.y), Math.round(g.t)]) };
   }
   let wiped = false, saveWarned = false;
@@ -7010,7 +7108,7 @@ const Save = (() => {
     if (!d || d.v !== VER || d.seed !== CONFIG.SEED || d.w !== CONFIG.WORLD_W || d.h !== CONFIG.WORLD_H) return false;
     lastAt = d.at || 0; const P = Player.p; Entities.loadInv(d.inv); Entities.cqLoad(d.cq); if (typeof d.tod === 'number') Weather.setTod(d.tod); if (typeof d.day === 'number') Weather.setDay(d.day);
     if (World.swimmable(d.p.x, d.p.y)) { P.x = d.p.x; P.y = d.p.y; } P.hp = Math.max(1, d.p.hp); P.bleeding = !!d.p.bleed; P.carry = d.p.carry || false; P.sick = d.p.sick || 0; P.thirst = d.p.thirst; P.food = d.p.food ?? 100; P.warm = d.p.warm ?? 100; P.dir = d.p.dir || 'south';
-    World.setWorn(d.wn); Entities.setTracks(d.tk); if (Array.isArray(d.an) && !LOCS[LOC].fixed) Entities.setAnimals(d.an); if (LOCS[LOC].fixed && d.ac) window.__homeAC = d.ac;
+    World.setWorn(d.wn); Entities.setTracks(d.tk); if (Array.isArray(d.an) && !LOCS[LOC].fixed) Entities.setAnimals(d.an); if (Array.isArray(d.eco)) Entities.ecoSet(d.eco); if (LOCS[LOC].fixed && d.ac) window.__homeAC = d.ac;
     { /* construções antigas (grade de 32) -> grade de 64: cada peça vai para o quadrado/borda correspondente; o que sobrar repetido volta para a mochila */
       const m64 = v => ((v % 64) + 64) % 64, seen = new Set(), out = []; let conv = 0;
       for (const a of d.objs) { const k = a[0];
