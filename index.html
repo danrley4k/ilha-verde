@@ -447,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v459 · chão novo com teto de ~2 ms por quadro</div>
+<div id="tver">v460 · desenho mais leve (vértices diretos, sombras sem save extra)</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -599,10 +599,14 @@ class GL2D {
     this.flush(); const gl = this.gl; this.sciR = want; if (!want) { gl.disable(gl.SCISSOR_TEST); return; } gl.enable(gl.SCISSOR_TEST); const H = this.canvas.height; gl.scissor(Math.max(0, want[0]), Math.max(0, H - (want[1] + want[3])), Math.max(0, want[2]), Math.max(0, want[3])); }
   // ---- vértices
   v(x, y, u, w, r, g, b, a, ti) { if (this.nv >= this.MAXV) this.flush(); const o = this.nv++ * 9, B = this.vb; B[o] = x; B[o + 1] = y; B[o + 2] = u; B[o + 3] = w; B[o + 4] = r; B[o + 5] = g; B[o + 6] = b; B[o + 7] = a; B[o + 8] = ti; }
-  quad(x0, y0, x1, y1, x2, y2, x3, y3, u0, v0, u1, v1, r, g, b, a, ti) {
-    if (this.nv + 6 > this.MAXV) this.flush();
-    this.v(x0, y0, u0, v0, r, g, b, a, ti); this.v(x1, y1, u1, v0, r, g, b, a, ti); this.v(x2, y2, u1, v1, r, g, b, a, ti);
-    this.v(x0, y0, u0, v0, r, g, b, a, ti); this.v(x2, y2, u1, v1, r, g, b, a, ti); this.v(x3, y3, u0, v1, r, g, b, a, ti);
+  quad(x0, y0, x1, y1, x2, y2, x3, y3, u0, v0, u1, v1, r, g, b, a, ti) {   /* os 6 vértices escritos direto no buffer (antes: 6 chamadas de v() por imagem) */
+    if (this.nv + 6 > this.MAXV) this.flush(); const B = this.vb; let o = this.nv * 9; this.nv += 6;
+    B[o] = x0; B[o + 1] = y0; B[o + 2] = u0; B[o + 3] = v0; B[o + 4] = r; B[o + 5] = g; B[o + 6] = b; B[o + 7] = a; B[o + 8] = ti; o += 9;
+    B[o] = x1; B[o + 1] = y1; B[o + 2] = u1; B[o + 3] = v0; B[o + 4] = r; B[o + 5] = g; B[o + 6] = b; B[o + 7] = a; B[o + 8] = ti; o += 9;
+    B[o] = x2; B[o + 1] = y2; B[o + 2] = u1; B[o + 3] = v1; B[o + 4] = r; B[o + 5] = g; B[o + 6] = b; B[o + 7] = a; B[o + 8] = ti; o += 9;
+    B[o] = x0; B[o + 1] = y0; B[o + 2] = u0; B[o + 3] = v0; B[o + 4] = r; B[o + 5] = g; B[o + 6] = b; B[o + 7] = a; B[o + 8] = ti; o += 9;
+    B[o] = x2; B[o + 1] = y2; B[o + 2] = u1; B[o + 3] = v1; B[o + 4] = r; B[o + 5] = g; B[o + 6] = b; B[o + 7] = a; B[o + 8] = ti; o += 9;
+    B[o] = x3; B[o + 1] = y3; B[o + 2] = u0; B[o + 3] = v1; B[o + 4] = r; B[o + 5] = g; B[o + 6] = b; B[o + 7] = a; B[o + 8] = ti;
   }
   rectQ(x, y, w, h, r, g, b, a, ti, u0, v0, u1, v1) { const m = this.s.m;
     if (m[1] === 0 && m[2] === 0) { let X0 = m[0] * x + m[4], Y0 = m[3] * y + m[5], X1 = X0 + m[0] * w, Y1 = Y0 + m[3] * h; const c = this.s.clip;
@@ -7081,10 +7085,10 @@ window.castSh = (ctx, sx, sy, wx, wy, maxLen, hh, ign, fn, sid) => {   /* sombra
     e.k += ((c ? c[2] : 0) - e.k) * .1; if (e.k < .02) { if (!c) M.delete(key); return; }
     const k = e.k, fl = slot === 2 ? 1 : .94 + .06 * fireFl(t, e.ph); let Lf = Math.min((slot === 2 ? (e.f || .2) : .22 + .78 * Math.min(1, k * 1.2)) * fl, e.ml / hh); if (Lf < .05) return;
     const A = (window.SHA || 1) * .5 * Math.min(1, (slot === 2 ? 1 : nt * 1.5)) * Math.min(1, k * 1.6) * (slot === 1 ? .7 : 1);
-    ctx.save(); ctx.translate(Math.round(sx), Math.round(sy));
+    const tx0 = Math.round(sx), ty0 = Math.round(sy);   /* o deslocamento entra direto na transformação (antes: save + translate extras por sombra) */
     for (let L = 0; L < (slot === 2 || k < .45 || e.tq || lite ? 1 : 2); L++) { const lf = L ? Lf * .5 : Lf; let dd = -lf * e.uy * .6; if (Math.abs(dd) < .2) dd = dd < 0 ? -.2 : .2;   /* só inclina (não gira) e nunca vira linha fina */
-      ctx.save(); ctx.transform(1, 0, -lf * e.ux, dd, 0, 0); ctx.globalAlpha = slot === 2 ? A : A * (L ? .5 : .62); ctx.sil = 1; try { fn(0, 0); } catch (er) {} ctx.sil = 0; ctx.restore(); }   /* 2 camadas: base mais escura, ponta mais clara */
-    ctx.restore(); };
+      ctx.save(); ctx.transform(1, 0, -lf * e.ux, dd, tx0, ty0); ctx.globalAlpha = slot === 2 ? A : A * (L ? .5 : .62); ctx.sil = 1; try { fn(0, 0); } catch (er) {} ctx.sil = 0; ctx.restore(); }   /* 2 camadas: base mais escura, ponta mais clara */
+  };
   one(0, c1); one(1, !lite && c2 && c2[2] > .4 ? c2 : null); one(2, sun);
 };
 { const c0 = window.castSh; window.castSh = (a, b, c, d, e, f, g, h, i, j) => { if (!window.__dpOn) return c0(a, b, c, d, e, f, g, h, i, j); const t = performance.now(); try { return c0(a, b, c, d, e, f, g, h, i, j); } finally { const A = window.__dpA; if (A) { A[10] += performance.now() - t; window.__dpC[10]++; } } }; }
