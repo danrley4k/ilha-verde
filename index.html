@@ -447,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v416 · cervo com nome e confiança</div>
+<div id="tver">v417 · cervo com nome; coelho contorna a água</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -4097,7 +4097,7 @@ const Entities = (() => {
     if (a.mode === 'fall') { if (a.mt > .85) set('idle', 1); return; }
     if (a.mode === 'climb') { a.dir = 'north'; if (a.mt > 1.05) { a.up = true; a.upT = 0; a.hid = true; } return; }
     if (a.mode === 'totree') { const T = a.ct; if (!T || T.dead || T.fall !== undefined || !prey || prey.dead || !prey.up) { a.cool = 8; set('idle', 1); return; } const d = Math.hypot(T.x - a.x, T.y + 8 - a.y); a.dir = dirOf(T.x - a.x, T.y + 8 - a.y); if (d < 28) { a.tree = T; a.x = T.x; a.y = T.y + 6; a.dir = 'north'; set('climb'); return; } a.running = d > 120; go(T.x, T.y + 8, a.running ? K.run : K.walk); return; }
-    if (a.mode === 'flee') { a.fleeT -= dt; a.running = true; go(a.x - (P.x - a.x), a.y - (P.y - a.y), K.run); if (a.fleeT <= 0) set('idle', 2); return; }
+    if (a.mode === 'flee') { a.fleeT -= dt; a.running = true; ecoEscape(a, P.x, P.y, K.run, dt); if (a.fleeT <= 0) set('idle', 2); return; }
     if (a.mode === 'swat') {
       a.dir = dirOf(P.x - a.x, P.y - a.y);
       if (a.mt > .3 && !a.hitDone) { a.hitDone = true; if (!P.dead && !P.swim && Math.hypot(P.x - a.x, P.y - a.y) < 70) { Player.hurt(11, true); bleed(P.x, P.y, false); } }
@@ -4146,6 +4146,10 @@ const Entities = (() => {
     if (r < .5) { for (let k = 0; k < 10; k++) { const an = Math.random() * 6.283, d = eR(60, 380), x = a.hx + Math.cos(an) * d, y = a.hy + Math.sin(an) * d; if (World.walkable(x, y) && !World.waterNear(x, y, 90)) { a.tx = x; a.ty = y; set('wander'); return; } } a.wait = 2; }
     else if (r < .7) set('sniff'); else if (r < .85) set('lick'); else a.wait = eR(2, 5);
   }
+  function ecoEscape(a, fx, fy, sp, dt) {   /* foge para longe de (fx,fy); se a água/obstáculo barra o caminho, contorna (tenta outros ângulos e lembra o que deu certo) */
+    const base = Math.atan2(a.y - fy, a.x - fx), ord = [0, .6, -.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5]; if (a.escO !== undefined && (a.escT -= dt) > 0) ord.unshift(a.escO);
+    for (const off of ord) { const an = base + off, ox = a.x, oy = a.y; if (!World.walkable(a.x + Math.cos(an) * 14, a.y + Math.sin(an) * 14)) continue; step(a, Math.cos(an), Math.sin(an), sp, dt); if (Math.hypot(a.x - ox, a.y - oy) > .05) { if (off !== a.escO) { a.escO = off; a.escT = .7; } a.moving = true; return true; } }
+    a.escO = undefined; return false; }
   function ecoRabbit(a, dt, K, P) {   /* coelho: pasta, fica alerta, foge de raposa/lince/você, dorme à noite; confia em quem alimenta */
     Assets.touch('rabbit', true); a.t = (a.t || 0) + dt; a.mt = (a.mt || 0) + dt; a.moving = a.running = false; a.zz = false; if (a.cool > 0) a.cool -= dt;
     if (a.hp0 === undefined) a.hp0 = a.hp; const hurtNow = a.hp < a.hp0 - .01; if (hurtNow && World.clock - (a.hitAt || -9) < .6) ecoPlayerHit(a); a.hp0 = a.hp;
@@ -4155,7 +4159,7 @@ const Entities = (() => {
     const go = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, ox = a.x, oy = a.y; step(a, dx / d, dy / d, sp, dt); a.moving = Math.hypot(a.x - ox, a.y - oy) > .05; return a.moving; };
     const thr = ecoThreat(a, P);
     if (thr && a.mode !== 'flee') { a.dir = dirOf(thr.x - a.x, thr.y - a.y); a.fleeT = 0; set('flee'); }
-    if (a.mode === 'flee') { a.fleeT = (a.fleeT || 0) + dt; a.running = true; if (thr) go(a.x - (thr.x - a.x), a.y - (thr.y - a.y), K.flee || 120); else go(a.x + Math.cos(a.t) * 20, a.y + Math.sin(a.t) * 20, (K.flee || 120) * .5); if (!thr && a.fleeT > 2.5) set('idle', 1.5); return; }
+    if (a.mode === 'flee') { a.fleeT = (a.fleeT || 0) + dt; a.running = true; if (thr) { if (!ecoEscape(a, thr.x, thr.y, K.flee || 120, dt)) a.moving = false; } else go(a.x + Math.cos(a.t) * 20, a.y + Math.sin(a.t) * 20, (K.flee || 120) * .5); if (!thr && a.fleeT > 2.5) set('idle', 1.5); return; }
     if (night > .5) { a.zz = true; if (a.mode !== 'sleep') set('sleep'); return; }
     if (a.mode === 'sleep') { set('idle', 1); }
     if (a.mode === 'getfood') { if (ecoFoodTick(a, P, dt, go, set, K)) return; set('idle', 1); }
@@ -4175,7 +4179,7 @@ const Entities = (() => {
     const set = (m, w) => { a.mode = m; a.mt = 0; if (w !== undefined) a.wait = w; }, night = Weather.night(), prey = a.prey, pv = !!(prey && !prey.dead && !prey.hid);
     a.hunger = Math.min(100, a.hunger + dt * .3); if (a.hunger >= 100) { a.hp -= dt * .6; if (a.hp <= 0) { killAnimal(a, 'fome'); return; } } else if (a.hp < K.hp) a.hp = Math.min(K.hp, a.hp + dt * .2);
     const go = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, ox = a.x, oy = a.y; step(a, dx / d, dy / d, sp, dt); a.moving = Math.hypot(a.x - ox, a.y - oy) > .05; return a.moving; };
-    if (a.mode === 'flee') { a.fleeT = (a.fleeT || 0) - dt; a.running = true; go(a.x - (P.x - a.x), a.y - (P.y - a.y), K.run); if (a.fleeT <= 0) set('idle', 2); return; }
+    if (a.mode === 'flee') { a.fleeT = (a.fleeT || 0) - dt; a.running = true; ecoEscape(a, P.x, P.y, K.run, dt); if (a.fleeT <= 0) set('idle', 2); return; }
     const thr = ecoThreat(a, P); if (thr && a.mode !== 'leap' && a.mode !== 'eat') { a.fleeT = 3; a.dir = dirOf(P.x - a.x, P.y - a.y); set('flee'); return; }
     if (a.mode === 'leap') { const tx = pv ? prey.x : a.lx, ty = pv ? prey.y : a.ly; if (a.mt < .4) { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1; step(a, dx / d, dy / d, K.run * 1.3, dt); }
       if (a.mt > .35 && !a.hitDone) { a.hitDone = true; if (pv && Math.hypot(prey.x - a.x, prey.y - a.y) < 44) { killAnimal(prey, 'Raposa'); a.hunger = Math.max(0, a.hunger - 55); a.meal = true; } else { a.meal = false; a.cool = 6; } }
