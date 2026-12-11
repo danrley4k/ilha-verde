@@ -451,7 +451,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v431h · árvores, mato e pedras por região + save só do que mudou</div>
+<div id="tver">v431i · bichos por região (etapa 4)</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r" id="tmenur">Menu inicial<button id="tmenub">⌂ Voltar ao menu</button></div><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Sombras<button id="tsh">Ligadas</button></div><div class="r">Floresta em cache<button id="tfl">Ligada</button></div><div class="r">Modo voo (teste)<button id="tfly">Desligado</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -975,7 +975,7 @@ const World = (() => {
   function extD(x, y) { if (x < 0 || x > EXT.x1 + 2 || y < EXT.y0 - 2 || y > EXT.y1 + 2) return 9; return extReg(x, y).d[(y & 31) * RS + (x & 31)]; }
   window.__extL = extL; window.__extB = extBase; window.__eoGen = (a, b) => eoGen(a, b); window.__EN = () => EN; window.__ry = riverY; const BK = (vx, vy) => (vy + 1000) * 4096 + vx;
   function generate() {
-    pend = null; ER.clear(); extInit(); EO.clear(); EOR.clear(); const n1 = noise(CONFIG.SEED), n2 = noise(CONFIG.SEED + 7), n3 = noise(CONFIG.SEED + 99);
+    pend = null; ER.clear(); extInit(); EO.clear(); EOR.clear(); EAS.clear(); const n1 = noise(CONFIG.SEED), n2 = noise(CONFIG.SEED + 7), n3 = noise(CONFIG.SEED + 99);
     lvl = new Uint8Array(VW * (H + 1)); const el = new Float32Array(VW * (H + 1));
     for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) {
       const cx0 = 11 + (n1(y / 7, 5) - .5) * 5, left = (x - cx0) / 10, edge = LOCS[LOC].v2 ? Math.min(y, H - y, W - x) / 6 : 9;   // mar a oeste, praia, depois floresta
@@ -1753,7 +1753,7 @@ const World = (() => {
   }
   /* OBJETOS POR REGIÃO: as árvores, o mato e as pedras de cada região (32x32 casas) nascem quando o jogador chega perto (sempre os mesmos: vêm da semente) e saem da lista quando ele se afasta.
      O que foi mexido (árvore cortada, pedra minerada, construção) é guardado: o 'consumido' da região entra no save e o objeto não nasce de novo. */
-  const EO = new Map(), EOR = new Map(); let eoT = 0, ECV = [];
+  const EO = new Map(), EOR = new Map(); let eoT = 0, ECV = [], onRegion = null; const EAS = new Set();   /* EAS: regiões que já ganharam seus bichos (cada região é povoada uma vez só) */
   const EKM = [['pine', .30], ['oak', .14], ['fir', .13], ['ftpa', .08], ['ftca', .04], ['ftab1', .05], ['ftab2', .045], ['ftbe', .045], ['ftbo', .035], ['ftfa', .03], ['ftcd', .025], ['ftgi', .022], ['ftsa', .013], ['appletree', .02]];
   const eoSig = o => o.kind + '|' + (o.hp === undefined ? '' : o.hp), eoMod = o => o.dead || o.fall !== undefined || o.carried || o.broken || eoSig(o) !== o.gs;
   function eoGen(rx, ry) {
@@ -1782,6 +1782,7 @@ const World = (() => {
   function eoLoad(rx, ry) {
     const key = (ry + 100) * 1000 + rx, list = eoGen(rx, ry), cons = EOR.get(key); for (let i = 0; i < list.length; i++) { if (cons && cons.has(i)) continue; objs.push(list[i]); }
     EO.set(key, { n: list.length, rx, ry }); actVer++; stale = true; window.__eoN = EO.size;
+    if (!EAS.has(key)) { EAS.add(key); if (onRegion) try { onRegion(rx, ry); } catch (e) {} }
   }
   function eoUnload(key) {
     const E = EO.get(key); if (!E) return; let cons = EOR.get(key); if (!cons) EOR.set(key, cons = new Set()); const pres = new Set(); let j = 0;
@@ -2039,7 +2040,7 @@ const World = (() => {
         const ref = chunkCanvas(cx, cy); ref.__keep = 1; kept.push(ref); n++; if (gx && !gx.texs.has(ref)) { gx.bigF = -9; gx.fpx = 0; gx.drawImage(ref, 0, 0, 2, 2, 0, 0, 2, 2); await pz(); }
         for (let k = 0; k < 16; k += 2) { if (budget && performance.now() - tb > budget) return kept; const e = seaChunk(cx, cy, ref, k); e.c.__keep = 1; kept.push(e.c); n++; if (gx && !gx.texs.has(e.c)) { gx.bigF = -9; gx.fpx = 0; gx.drawImage(e.c, 0, 0, 2, 2, 0, 0, 2, 2); await pz(); } if (onP) onP(n, tot); } } catch (e) {} }
     return dry ? miss : kept; }   /* o mar tem 16 quadros por pedaço: antes só 3 subiam e o resto (uns 190 envios, ~50 milhões de pixels) travava logo ao entrar */
-  return { objsSave: eoSave, ecSave: () => ECV, setEO: l => { EOR.clear(); for (const [k, a] of (l || [])) EOR.set(k, new Set(a)); }, dims: () => [W, H], bounds: () => [EXT.x1, EXT.y0, EXT.y1], cacheN: () => cache.size, riv: () => rivers, warmGround, warm, shoreS, ed: edApi, openGate, waterPt, beach, trail: () => trail, pocas: () => pocas, poolNear, nearestPool, sipPool, pocaTick, shallow, inSolid, openGround, plant, okL, clearArea, inMato, matoNear, cutMato, trample, wearTick, wornList, setWorn, plateaus: () => plateaus, onPlat: (x, y) => { if (!plat) return false; const vx = Math.round(x / T), vy = Math.round(y / T); return !oob(vx, vy) && plat[vy * VW + vx] === 1; }, current: (x, y) => { if (!flowX) return null; const vx = Math.round(x / T), vy = Math.round(y / T); if (vx < 0 || vy < 0 || vx > W || vy > H) return null; const i = vy * VW + vx; return (flowX[i] || flowY[i]) ? [flowX[i] / 100, flowY[i] / 100] : null; }, isRope: (vx, vy) => ropeCells.has(vx * 1000 + vy), get falls() { return falls; }, get rivers() { return rivers; }, get act() { return act; }, get near() { return near; }, get nearR() { return nearR; }, setViewR(r) { if (ACT > 5000) return; const want = Math.max(1150, Math.round(r) + 150); if (want > ACT + 40 || want < ACT - 300) { ACT = Math.min(want, 6000); actT = 0; }   /* zoom baixo (0.3×): a tela mostra mais que 1150 de cada lado, então a área de objetos cresce junto */ const nr = Math.max(700, Math.min(ACT, Math.round(r))); if (nr > nearR + 40 || nr < nearR - 200) { nearR = nr; actT = 0; } },   /* near: objetos em volta do jogador (desenho e botão de ação usam esta lista menor) */ get clock() { return clock; }, set onWake(f) { onWake = f; }, tick, add, touch: () => { actVer++; }, ACT, size, init, draw, walkable, firm, swimmable, lvlAt: (vx, vy) => L(vx, vy), inWater, landDist, depthAt, bridgeSpot, bridgeNeighbors, refreshSolids: rebuildSolids, waterNear, loadObjs, land, spawn: () => spawnPt, get objs() { return objs; } };
+  return { set onRegion(f) { onRegion = f; }, easSave: () => [...EAS], setEA: l => { EAS.clear(); for (const k of (l || [])) EAS.add(k); }, objsSave: eoSave, ecSave: () => ECV, setEO: l => { EOR.clear(); for (const [k, a] of (l || [])) EOR.set(k, new Set(a)); }, dims: () => [W, H], bounds: () => [EXT.x1, EXT.y0, EXT.y1], cacheN: () => cache.size, riv: () => rivers, warmGround, warm, shoreS, ed: edApi, openGate, waterPt, beach, trail: () => trail, pocas: () => pocas, poolNear, nearestPool, sipPool, pocaTick, shallow, inSolid, openGround, plant, okL, clearArea, inMato, matoNear, cutMato, trample, wearTick, wornList, setWorn, plateaus: () => plateaus, onPlat: (x, y) => { if (!plat) return false; const vx = Math.round(x / T), vy = Math.round(y / T); return !oob(vx, vy) && plat[vy * VW + vx] === 1; }, current: (x, y) => { if (!flowX) return null; const vx = Math.round(x / T), vy = Math.round(y / T); if (vx < 0 || vy < 0 || vx > W || vy > H) return null; const i = vy * VW + vx; return (flowX[i] || flowY[i]) ? [flowX[i] / 100, flowY[i] / 100] : null; }, isRope: (vx, vy) => ropeCells.has(vx * 1000 + vy), get falls() { return falls; }, get rivers() { return rivers; }, get act() { return act; }, get near() { return near; }, get nearR() { return nearR; }, setViewR(r) { if (ACT > 5000) return; const want = Math.max(1150, Math.round(r) + 150); if (want > ACT + 40 || want < ACT - 300) { ACT = Math.min(want, 6000); actT = 0; }   /* zoom baixo (0.3×): a tela mostra mais que 1150 de cada lado, então a área de objetos cresce junto */ const nr = Math.max(700, Math.min(ACT, Math.round(r))); if (nr > nearR + 40 || nr < nearR - 200) { nearR = nr; actT = 0; } },   /* near: objetos em volta do jogador (desenho e botão de ação usam esta lista menor) */ get clock() { return clock; }, set onWake(f) { onWake = f; }, tick, add, touch: () => { actVer++; }, ACT, size, init, draw, walkable, firm, swimmable, lvlAt: (vx, vy) => L(vx, vy), inWater, landDist, depthAt, bridgeSpot, bridgeNeighbors, refreshSolids: rebuildSolids, waterNear, loadObjs, land, spawn: () => spawnPt, get objs() { return objs; } };
 })();
 
 // Teclado + joystick de toque (metade esquerda da tela).
@@ -2840,6 +2841,7 @@ const Entities = (() => {
   let animals = [], respawnT = 0;
   const dirOf = (vx, vy) => DIRS[((Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) + 8) % 8 + 6) % 8];
   const PRED_AVOID = { trex: 1, wolf: 1, boar: 1, bear: 1, jaguar: 1, gator: 1, fox: 1 }, START_SAFE = 1700, __st = { x: 0, y: 0 };   /* predadores ficam longe do ponto de partida */
+  const WBD = World.bounds(), WBX = WBD[0] * CONFIG.TILE, WBY0 = WBD[1] * CONFIG.TILE, WBY1 = WBD[2] * CONFIG.TILE;   /* limites do mundo todo (bichos andam por ele inteiro) */
   function spawnAnimal(kind, far) { if (LOCS[LOC].desert) return;
     if (LOCS[LOC].safe && (kind === 'boar' || kind === 'fox' || kind === 'bear')) return;   /* Casa: sem javali, raposa e urso; lobos mansos */
     const sp = Player.p;
@@ -2888,7 +2890,7 @@ const Entities = (() => {
   let anPend = null, anReady = false;
   function applyAn() { const L = anPend; if (!L || !anReady) return; anPend = null; try {
     const used = new Set(), W = World.size;
-    for (const q of L) { if (!Array.isArray(q) || !AN_SAVE[q[0]] || !(q[1] >= 0 && q[1] <= W.w && q[2] >= 0 && q[2] <= W.h)) continue;
+    for (const q of L) { if (!Array.isArray(q) || !AN_SAVE[q[0]] || !(q[1] >= 0 && q[1] <= WBX && q[2] >= WBY0 && q[2] <= WBY1)) continue;
       let best = null, bd = 1e12; for (const o of animals) { if (o.kind !== q[0] || o.sp || used.has(o)) continue; const d = (o.x - q[1]) ** 2 + (o.y - q[2]) ** 2; if (d < bd) { bd = d; best = o; } }
       if (!best) { spawnAnimal(q[0], true); best = animals[animals.length - 1]; if (!best || best.kind !== q[0] || used.has(best)) continue; }
       used.add(best); if (World.walkable(q[1], q[2]) || World.swimmable(q[1], q[2])) { best.x = q[1]; best.y = q[2]; } best.hp = Math.max(1, Math.min(q[3] || best.hp, KINDS[q[0]].hp || q[3])); best.hunger = q[4] || 0; if (q[5]) { best.ident = true; best.name = String(q[5]).slice(0, 20); best.trust = +q[6] || 0; best.fed = q[7] | 0; best.hits = q[8] | 0; } best.wait = Math.random() * 2; best.moving = false; best.vx = 0; best.vy = 0; }
@@ -3182,6 +3184,16 @@ const Entities = (() => {
     }
   }
   World.onWake = wakeObj;
+  function spawnRegion(rx, ry) {   /* bichos da região: nascem uma vez, quando a região carrega pela primeira vez (depois ficam no save e dormem quando você está longe) */
+    if (LOCS[LOC].safe || LOCS[LOC].fixed || LOCS[LOC].desert || LOCS[LOC].clean) return;
+    const SZ = 32 * CONFIG.TILE, X0 = rx * SZ, Y0 = ry * SZ, P = Player.p, ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const put = kind => { for (let t = 0; t < 50; t++) { const x = X0 + 150 + Math.random() * (SZ - 300), y = Y0 + 150 + Math.random() * (SZ - 300);
+        if (!World.firm(x, y) || Math.hypot(x - P.x, y - P.y) < 700 || !World.okL(x, y, 2, 3)) continue; if (kind !== 'rabbit' && World.waterNear(x, y, 110)) continue; if (kind === 'boar' && !World.waterNear(x, y, 700)) continue;
+        animals.push(Object.assign({ kind, x, y, dir: 'south', vx: 0, vy: 0, wait: Math.random() * 3, t: Math.random() * 9, moving: false, running: false, hp: KINDS[kind].hp, hunger: Math.random() * 40, eat: 0, cd: 0, angry: 0 }, kind === 'bear' ? { home: { x, y } } : {})); return true; } return false; };
+    for (let i = ri(1, 3); i > 0; i--) put('rabbit'); for (let i = ri(0, 2); i > 0; i--) put('deer');
+    if (Math.random() < .35) { put('wolf'); if (Math.random() < .3) put('wolf'); } if (Math.random() < .3) put('boar'); if (Math.random() < .3) put('fox'); if (Math.random() < .06) put('bear');
+  }
+  World.onRegion = spawnRegion;
   // ---------- gosto por lugar (cervo e coelho) ----------
   // De tempos em tempos o bicho escolhe um lugar que combina com a hora: de manhã e à tarde procura comida/água em clareiras e bordas de mata;
   // no resto do dia e à noite descansa escondido onde há árvores e arbustos. Foge de fogueira, construção e do jogador. Cervo come maçã caída.
@@ -3991,7 +4003,7 @@ const Entities = (() => {
     if (a.mode !== a.__pm) { if (a.mode === 'roar') Sfx.fxd('trexberro', 1.4, a.x, a.y, .95 + Math.random() * .1, 2000); a.__pm = a.mode; }
     const slide = (tx, ty, sp) => {   /* na perseguição o rex quase atravessa árvores/pedras (passa devagar por cima); só a água o segura */
       const ox = a.x, oy = a.y, mv = go(tx, ty, sp), dd = Math.hypot(tx - ox, ty - oy) || 1;
-      if (Math.hypot(a.x - ox, a.y - oy) < sp * dt * .5 && dd > 20) { const nx = ox + (tx - ox) / dd * sp * dt * .6, ny = oy + (ty - oy) / dd * sp * dt * .6; if (!World.inWater(nx, ny) && nx > 40 && ny > 40 && nx < World.size.w - 40 && ny < World.size.h - 40) { a.x = nx; a.y = ny; a.moving = true; return true; } }
+      if (Math.hypot(a.x - ox, a.y - oy) < sp * dt * .5 && dd > 20) { const nx = ox + (tx - ox) / dd * sp * dt * .6, ny = oy + (ty - oy) / dd * sp * dt * .6; if (!World.inWater(nx, ny) && nx > 40 && ny > WBY0 + 40 && nx < WBX - 40 && ny < WBY1 - 40) { a.x = nx; a.y = ny; a.moving = true; return true; } }
       return mv; };
     switch (a.mode) {
       case 'idle':
@@ -4708,7 +4720,7 @@ const Entities = (() => {
   function updateUrubu(a, dt, K, P) {
     a.far = false; a.moving = a.running = false; a.mt = (a.mt || 0) + dt; a.t += dt;
     Assets.touch(K.sprite, Math.abs(a.x - Player.p.x) < 700 && Math.abs(a.y - Player.p.y) < 700);
-    const set = m => { a.mode = m; a.mt = 0; }, now = World.clock, WT = CONFIG.WORLD_W * CONFIG.TILE, HT = CONFIG.WORLD_H * CONFIG.TILE;
+    const set = m => { a.mode = m; a.mt = 0; }, now = World.clock, WT = WBX, HT = WBY1;
     const air = a.alt > 6;
     const danger = (x, y, r, rp) => { if (!P.swim && noticed(a, Math.hypot(P.x - x, P.y - y), rp)) return true; for (let _i40 = 0, o; _i40 < animals.length && (o = animals[_i40], true); _i40++) if (!o.dead && !o.sleeping && !o.far && (o.kind === 'wolf' || o.kind === 'boar' || o.kind === 'bear') && Math.hypot(o.x - x, o.y - y) < r) return true; return false; };
     const fly = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1; a.x += dx / d * sp * dt; a.y += dy / d * sp * dt; a.dir = dirOf(dx, dy); return d; };
@@ -4718,7 +4730,7 @@ const Entities = (() => {
     switch (a.mode) {
       case 'soar': {
         a.alt = Math.min(46, a.alt + 30 * dt);
-        if (!a.tx || Math.hypot(a.tx - a.x, a.ty - a.y) < 40 || a.mt > 25) { const an = Math.random() * 6.283, r = 200 + Math.random() * 700; a.tx = Math.max(200, Math.min(WT - 200, a.hx + Math.cos(an) * r)); a.ty = Math.max(200, Math.min(HT - 200, a.hy + Math.sin(an) * r)); a.mt = 0; if (Math.random() < .15) { a.hx = a.x; a.hy = a.y; } }
+        if (!a.tx || Math.hypot(a.tx - a.x, a.ty - a.y) < 40 || a.mt > 25) { const an = Math.random() * 6.283, r = 200 + Math.random() * 700; a.tx = Math.max(200, Math.min(WT - 200, a.hx + Math.cos(an) * r)); a.ty = Math.max(WBY0 + 200, Math.min(HT - 200, a.hy + Math.sin(an) * r)); a.mt = 0; if (Math.random() < .15) { a.hx = a.x; a.hy = a.y; } }
         fly(a.tx, a.ty, 55);
         a.lkT = (a.lkT || 0) - dt; if (a.lkT <= 0 && !(a.noLand > now)) { a.lkT = 1.5; let bc = null, bd = 4000;   /* enxerga carcaça do mapa todo */ for (let _i41 = 0, c; _i41 < corpses.length && (c = corpses[_i41], true); _i41++) if (valid(c)) { const d = Math.hypot(c.x - a.x, c.y - a.y); if (d < bd) { bd = d; bc = c; } } if (bc) { a.cc = bc; a.ang = Math.atan2(a.y - bc.y, a.x - bc.x); set('circle'); } }
         break; }
@@ -4750,7 +4762,7 @@ const Entities = (() => {
         if (a.mt > 3.5) { a.hx = a.x; a.hy = a.y; a.tx = 0; set('soar'); }
         break; }
     }
-    a.x = Math.max(120, Math.min(WT - 120, a.x)); a.y = Math.max(120, Math.min(HT - 120, a.y));
+    a.x = Math.max(120, Math.min(WT - 120, a.x)); a.y = Math.max(WBY0 + 120, Math.min(HT - 120, a.y));
     if (a.mode === 'land' || a.mode === 'eat') { a.moving = false; }
   }
   function urubuPose(w) {
@@ -4772,9 +4784,9 @@ const Entities = (() => {
   // ---------- gaivota: anda e bica na praia, grita, cuida das penas, dorme à noite; voa em círculos, mergulha para pescar, boia na água; foge de você ----------
   const isBeach = (x, y) => World.okL(x, y, 1, 1) && World.waterNear(x, y, 230) && !World.waterNear(x, y, 24) && !World.inWater(x, y);
   function gullSpot(x0, y0, R, kind) {
-    const T = CONFIG.TILE, WT = CONFIG.WORLD_W * T, HT = CONFIG.WORLD_H * T;
+    const T = CONFIG.TILE, WT = WBX, HT = WBY1;
     for (let i = 0; i < 60; i++) {
-      const an = Math.random() * 6.283, r = 80 + Math.random() * R, x = Math.max(150, Math.min(WT - 150, x0 + Math.cos(an) * r)), y = Math.max(150, Math.min(HT - 150, y0 + Math.sin(an) * r));
+      const an = Math.random() * 6.283, r = 80 + Math.random() * R, x = Math.max(150, Math.min(WT - 150, x0 + Math.cos(an) * r)), y = Math.max(WBY0 + 150, Math.min(HT - 150, y0 + Math.sin(an) * r));
       if (kind === 'beach' ? isBeach(x, y) : (World.inWater(x, y) && World.depthAt(x, y) >= 2)) return { x, y };
     }
     return null;
@@ -4792,7 +4804,7 @@ const Entities = (() => {
   function updateGull(a, dt, K, P) {
     a.far = false; a.moving = a.running = false; a.mt = (a.mt || 0) + dt; a.t += dt;
     Assets.touch(K.sprite, Math.abs(a.x - P.x) < 700 && Math.abs(a.y - P.y) < 700);
-    const set = (m, d) => { a.mode = m; a.mt = 0; a.dur = d || 1; }, now = World.clock, WT = CONFIG.WORLD_W * CONFIG.TILE, HT = CONFIG.WORLD_H * CONFIG.TILE;
+    const set = (m, d) => { a.mode = m; a.mt = 0; a.dur = d || 1; }, now = World.clock, WT = WBX, HT = WBY1;
     const air = a.alt > 6, onWater = a.mode === 'float' || a.mode === 'swim' || a.mode === 'fish';
     const hurtNow = a.hp < K.hp - .5;
     const danger = (rp, r) => { if (!P.swim && noticed(a, Math.hypot(P.x - a.x, P.y - a.y), rp)) return true; for (let _i42 = 0, o; _i42 < animals.length && (o = animals[_i42], true); _i42++) if (!o.dead && !o.sleeping && !o.far && (o.kind === 'wolf' || o.kind === 'boar' || o.kind === 'bear' || o.kind === 'fox') && Math.hypot(o.x - a.x, o.y - a.y) < r) return true; return false; };
@@ -4837,7 +4849,7 @@ const Entities = (() => {
         if (a.gl) { const g = a.gl, dg = Math.hypot(g.x - a.x, g.y - a.y);   /* voa normal até perto do destino e só então desce/mergulha */
           if (a.noLand > now || Math.hypot(P.x - g.x, P.y - g.y) < 150) { a.gl = null; a.tx = 0; }
           else if (dg < 170) { a.gl = null; a.lx = g.x; a.ly = g.y; a.alt0 = a.alt; a.d0 = Math.max(60, dg); set(g.m, 1); break; } }
-        if (!a.tx || Math.hypot(a.tx - a.x, a.ty - a.y) < 40 || a.mt > 40) { const an = a.hd + (Math.random() - .5) * 1.6, r = 400 + Math.random() * 1100; a.hd = an; a.tx = Math.max(200, Math.min(WT - 200, a.x + Math.cos(an) * r)); a.ty = Math.max(200, Math.min(HT - 200, a.y + Math.sin(an) * r)); a.mt = 0; }
+        if (!a.tx || Math.hypot(a.tx - a.x, a.ty - a.y) < 40 || a.mt > 40) { const an = a.hd + (Math.random() - .5) * 1.6, r = 400 + Math.random() * 1100; a.hd = an; a.tx = Math.max(200, Math.min(WT - 200, a.x + Math.cos(an) * r)); a.ty = Math.max(WBY0 + 200, Math.min(HT - 200, a.y + Math.sin(an) * r)); a.mt = 0; }
         fly(a.tx, a.ty, 62);
         a.gT = (a.gT || 0) - dt; if (a.gT <= 0) { a.glide = !a.glide; a.gT = 2.5 + Math.random() * 3.5; }
         a.lkT = (a.lkT || 0) - dt; if (a.lkT <= 0 && !a.gl && !(a.noLand > now)) {
@@ -4866,7 +4878,7 @@ const Entities = (() => {
         break; }
       default: set('idle', 1);
     }
-    a.x = Math.max(120, Math.min(WT - 120, a.x)); a.y = Math.max(120, Math.min(HT - 120, a.y));
+    a.x = Math.max(120, Math.min(WT - 120, a.x)); a.y = Math.max(WBY0 + 120, Math.min(HT - 120, a.y));
   }
   function gullPose(w) {
     const S = 'gull', d = w.dir, m = w.mode, e = w.mt || 0, fr = (an, fps) => Math.floor(e * fps) % FR(S, an, d), one = (an, fps) => Math.min(FR(S, an, d) - 1, Math.floor(e * fps));
@@ -7459,7 +7471,7 @@ const Save = (() => {
     return { v: VER, seed: CONFIG.SEED, w: CONFIG.WORLD_W, h: CONFIG.WORLD_H, at: Date.now(), tod: Weather.tod(), day: Weather.day(),
       p: { x: Math.round(P.x), y: Math.round(P.y), hp: P.hp, thirst: P.thirst, dir: P.dir, bleed: !!P.bleeding, carry: P.carry || false, sick: Math.round(P.sick || 0), food: Math.round(P.food ?? 100), warm: Math.round(P.warm ?? 100) }, inv: Object.assign({}, inv), cq: Entities.cqSave(), bm: Entities.bearMem(),
       wn: World.wornList(), tk: Entities.tracksList(), an: Entities.animalsList(), eco: Entities.ecoList(), ac: LOCS[LOC].fixed ? Entities.counts() : undefined,
-      objs: World.objsSave().filter(o => o.fall === undefined && !o.dead && !o.broken && !o.nosave).map(o => [o.kind, Math.round(o.x), Math.round(o.y), o.kind === 'mato' ? Math.round(o.cutT || 0) : o.kind.startsWith('sap') ? Math.round(o.g || 0) : o.kind === 'bridge' ? (o.nat ? 1 : 0) : (o.kind === 'fence' || o.kind === 'wall') ? (o.vert ? 1 : 0) : o.palmStump || o.palm ? 1 : (o.hp === undefined ? null : o.hp), o.kind === 'fence' ? o.stage : (o.kind === 'wall' || o.kind === 'door') ? { h: o.h || 1, op: o.open ? 1 : 0, lv: o.lv === 2 ? 2 : 1 } : o.kind === 'palm' ? o.co : o.kind === 'fire' ? { d: o.dmg || 0, i: o.fin | 0, t: Math.round((o.fct || 0) * 10) / 10, d: o.fdone | 0, a: o.fk || null, q: o.fo || null, k: o.fuelK || null, f: o.fuelN | 0, b: o.boilT || 0, n: o.boilN || 0, w: o.waterReady || 0 } : (o.ap || o.items || null), o.coT ? o.coT.map(v => Math.round(v)) : o.apT ? o.apT.map(v => Math.round(v)) : null]), rg: Entities.regrow().map(g => [Math.round(g.x), Math.round(g.y), Math.round(g.t)]), eo: World.ecSave() };
+      objs: World.objsSave().filter(o => o.fall === undefined && !o.dead && !o.broken && !o.nosave).map(o => [o.kind, Math.round(o.x), Math.round(o.y), o.kind === 'mato' ? Math.round(o.cutT || 0) : o.kind.startsWith('sap') ? Math.round(o.g || 0) : o.kind === 'bridge' ? (o.nat ? 1 : 0) : (o.kind === 'fence' || o.kind === 'wall') ? (o.vert ? 1 : 0) : o.palmStump || o.palm ? 1 : (o.hp === undefined ? null : o.hp), o.kind === 'fence' ? o.stage : (o.kind === 'wall' || o.kind === 'door') ? { h: o.h || 1, op: o.open ? 1 : 0, lv: o.lv === 2 ? 2 : 1 } : o.kind === 'palm' ? o.co : o.kind === 'fire' ? { d: o.dmg || 0, i: o.fin | 0, t: Math.round((o.fct || 0) * 10) / 10, d: o.fdone | 0, a: o.fk || null, q: o.fo || null, k: o.fuelK || null, f: o.fuelN | 0, b: o.boilT || 0, n: o.boilN || 0, w: o.waterReady || 0 } : (o.ap || o.items || null), o.coT ? o.coT.map(v => Math.round(v)) : o.apT ? o.apT.map(v => Math.round(v)) : null]), rg: Entities.regrow().map(g => [Math.round(g.x), Math.round(g.y), Math.round(g.t)]), eo: World.ecSave(), ea: World.easSave() };
   }
   let wiped = false, saveWarned = false;
   let soonT = 0; function soon() { clearTimeout(soonT); soonT = setTimeout(() => { soonT = 0; save(true); }, 1200); }   /* ações do jogo (equipar, pegar, baú, construir): salva 1x logo depois, não a cada toque (salvar trava ~20 ms no celular) */
@@ -7506,7 +7518,7 @@ const Save = (() => {
       if (a[0] === 'camptent') { o.bw = 40; o.bh = 12; } if (a[0] === 'campmesa') { o.bw = 20; o.bh = 8; } if (a[0] === 'campvaral') { o.bw = 40; o.bh = 6; } if (a[0] === 'camptree') { o.bw = 20; o.bh = 10; }
       if (a[0] === 'chest') { o.items = a[4] || {}; o.ap = undefined; o.bw = 14; o.bh = 8; }
       return o; }));
-    World.setEO(d.eo); Entities.setBearMem(d.bm);
+    World.setEO(d.eo); World.setEA(d.ea); Entities.setBearMem(d.bm);
     Entities.setRegrow((d.rg || []).map(g => ({ x: g[0], y: g[1], t: g[2] })));
     return true;
   }
