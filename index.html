@@ -450,8 +450,8 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 </script>
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
-<div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v430z · chunk sobe para a placa em faixas</div>
+<div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmundo2">🌱 Mundo Novo<small>mar só a oeste, lagos, rios e florestas organizadas</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
+<div id="tver">v431 · Mundo Novo</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r" id="tmenur">Menu inicial<button id="tmenub">⌂ Voltar ao menu</button></div><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Sombras<button id="tsh">Ligadas</button></div><div class="r">Floresta em cache<button id="tfl">Ligada</button></div><div class="r">Modo voo (teste)<button id="tfly">Desligado</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -473,7 +473,7 @@ const CONFIG = {
 };
 /* Locais: cada um é um mapa próprio, com save próprio, ligados por uma trilha na borda do mapa.
    Floresta = o mapa original. Home = floresta rala para construir a casa: segura (só bichos mansos) e fixa (nada renasce). */
-const LOCS = { floresta: { name: 'Floresta' }, mundo: { name: 'Mundo Grande', seed: 51730911, w: 240, h: 160, dens: 5, rivers: 14, big: 1 } };   /* mapa único (Alvorada, Acampamento, Deserto e Neve foram removidos) */
+const LOCS = { floresta: { name: 'Floresta' }, mundo: { name: 'Mundo Grande', seed: 51730911, w: 240, h: 160, dens: 5, rivers: 14, big: 1 }, mundo2: { name: 'Mundo Novo', seed: 71920433, w: 240, h: 160, dens: 5, rivers: 6, big: 1, v2: 1 } };   /* mapa único (Alvorada, Acampamento, Deserto e Neve foram removidos) */
 try { if (!localStorage.getItem('iv_size_fix1')) { localStorage.setItem('iv_size_fix1', '1'); localStorage.removeItem('iv_map_alv_size'); } } catch (e) {}   /* volta ao tamanho original (26x30) uma vez */
 try { const z = JSON.parse(localStorage.getItem('iv_map_alv_size')); if (z && z.w >= 20 && z.w <= 80 && z.h >= 20 && z.h <= 80) { } } catch (e) {}
 let LOC = 'floresta';
@@ -927,6 +927,16 @@ const World = (() => {
     return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
       return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
   }
+  function carveLakesV2(el) {   /* Mundo Novo: 5 lagos grandes ligados por rios (para oeste, até o mar) e lagoas pequenas espalhadas */
+    const r = rng(CONFIG.SEED + 9001), n = noise(CONFIG.SEED + 9002), lakes = [];
+    for (let t = 0; t < 900 && lakes.length < 5; t++) { const cx = 70 + Math.floor(r() * (W - 100)), cy = 22 + Math.floor(r() * (H - 44)), rx = 5 + r() * 4.5, ry = 3.5 + r() * 3; if (lakes.some(q => Math.hypot(q.cx - cx, (q.cy - cy) * 1.4) < 38)) continue; lakes.push({ cx, cy, rx, ry }); }
+    const nb = lakes.length;
+    for (let t = 0; t < 1500 && lakes.length < nb + 9; t++) { const cx = 60 + Math.floor(r() * (W - 80)), cy = 14 + Math.floor(r() * (H - 28)), rx = 1.6 + r() * 1.4, ry = 1.2 + r(); if (lakes.some(q => Math.hypot(q.cx - cx, (q.cy - cy) * 1.4) < 15)) continue; lakes.push({ cx, cy, rx, ry }); }
+    for (const q of lakes) for (let y = Math.floor(q.cy - q.ry - 3); y <= q.cy + q.ry + 3; y++) for (let x = Math.floor(q.cx - q.rx - 3); x <= q.cx + q.rx + 3; x++) { if (x < 2 || y < 2 || x > W - 2 || y > H - 2) continue; const dd = Math.hypot((x - q.cx) / q.rx, (y - q.cy) / q.ry) + (n(x / 3, y / 3) - .5) * .4; if (dd < 1) { lvl[y * VW + x] = 0; el[y * VW + x] = -.1; } }
+    const line = (x0, y0, x1, y1) => { const len = Math.hypot(x1 - x0, y1 - y0), steps = Math.ceil(len * 2); for (let i = 0; i <= steps; i++) { const u = i / steps, wb = (n(u * 6 + x0, y0 / 5) - .5) * 9 * Math.sin(u * Math.PI), x = Math.round(x0 + (x1 - x0) * u), y = Math.round(y0 + (y1 - y0) * u + wb); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const xx = x + a, yy = y + b; if (xx < 2 || yy < 2 || xx > W - 2 || yy > H - 2) continue; const j = yy * VW + xx; if (lvl[j] < 4) { lvl[j] = 0; el[j] = -.1; } } } };
+    const big = lakes.slice(0, nb).sort((a, b) => a.cx - b.cx); let px = 24, py = big.length ? big[0].cy : H / 2;
+    for (const q of big) { line(q.cx, q.cy, px, py); px = q.cx; py = q.cy; }
+  }
   function generate() {
     pend = null; const n1 = noise(CONFIG.SEED), n2 = noise(CONFIG.SEED + 7), n3 = noise(CONFIG.SEED + 99);
     lvl = new Uint8Array(VW * (H + 1)); const el = new Float32Array(VW * (H + 1));
@@ -936,10 +946,12 @@ const World = (() => {
       let l = e < .08 ? 0 : e < .2 ? 1 : 2;
       if (LOCS[LOC].big) {   /* mundo grande: continente por ruído, mar gigante em volta, lagos e golfos por dentro */
         const d = Math.min(x, y, W - x, H - y), cont = .55 * n1(x / 62, y / 62) + .3 * n2(x / 26, y / 26) + .15 * n3(x / 10, y / 10), f = Math.min(1, Math.max(0, (d - 6) / 46));
-        e = (cont - .34) * 3.6 * f; l = e < .08 ? 0 : e < .16 ? 1 : 2; }
+        e = (cont - .34) * 3.6 * f; l = e < .08 ? 0 : e < .16 ? 1 : 2;
+        if (LOCS[LOC].v2) { const fx2 = Math.min(1, Math.max(0, (x - 8) / 46)); e = (cont - .34) * 3.6 * fx2; e = Math.max(e, Math.min(1, Math.max(0, (x - 44) / 18)) * .32); l = e < .08 ? 0 : e < .16 ? 1 : 2; } }   /* Mundo Novo: mar só a oeste; cima, direita e embaixo são terra */
       
       lvl[y * VW + x] = l; el[y * VW + x] = e;
     }
+    if (LOCS[LOC].v2) carveLakesV2(el);
     carveRivers(el);
     // ilhotas de areia/terra cercadas de água viram água: bicho que ficasse ali não conseguia sair (preso)
     const removeIslands = (minSize) => {
@@ -980,7 +992,7 @@ const World = (() => {
       const m1 = noise(CONFIG.SEED + 501), m2 = noise(CONFIG.SEED + 502), c1 = noise(CONFIG.SEED + 503);
       for (let y = 4; y <= H - 4; y++) for (let x = 4; x <= W - 4; x++) { const i = y * VW + x; if (lvl[i] !== 2 || el[i] < .22) continue;
         const m = .6 * m1(x / 34, y / 34) + .4 * m2(x / 13, y / 13), tmp = c1(x / 70 + 9, y / 70);
-        if (m > .64 && el[i] > .3) lvl[i] = 4; else if (tmp > .6 && m < .6) lvl[i] = 1; } }
+        if (m > .64 && el[i] > .3) lvl[i] = 4; else if (tmp > .6 && m < .6 && !LOCS[LOC].v2) lvl[i] = 1; } }
     if (LOCS[LOC].ring) { const RW = LOCS[LOC].ring;   /* Casa: mar em volta do mapa todo, com uma faixa só de areia (a praia do oeste, onde fica a jangada, continua igual) */
       for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) { const i = y * VW + x, d = Math.min(x, y, W - x, H - y); if (d < RW) lvl[i] = 0; else if (d === RW) { if (lvl[i] >= 1) lvl[i] = 1; } else if (lvl[i] === 1 && x > W * .42) lvl[i] = 2; } }
     if (LOCS[LOC].desert) { const RW = LOCS[LOC].ring || 3, dr = rng(CONFIG.SEED + 55), nd = noise(CONFIG.SEED + 56);   /* Deserto (teste): tudo areia, com 3 oásis (lago no meio e grama em volta) */
@@ -988,7 +1000,7 @@ const World = (() => {
       const oas = []; for (let t = 0; t < 400 && oas.length < 3; t++) { const cx = 12 + Math.floor(dr() * (W - 24)), cy = 10 + Math.floor(dr() * (H - 20)); if (oas.some(q => Math.hypot(q[0] - cx, q[1] - cy) < 18) || Math.hypot(cx - 8, cy - H / 2) < 12) continue; oas.push([cx, cy]); }
       for (const [cx, cy] of oas) for (let y = cy - 6; y <= cy + 6; y++) for (let x = cx - 6; x <= cx + 6; x++) { if (x < RW + 2 || y < RW + 2 || x > W - RW - 2 || y > H - RW - 2) continue; const dd = Math.hypot(x - cx, (y - cy) * 1.2) + (nd(x / 3, y / 3) - .5) * 1.6; if (dd < 2.1) lvl[y * VW + x] = 0; else if (dd < 4.6) lvl[y * VW + x] = 2; } }
     if (LOCS[LOC].clean) { const RW = LOCS[LOC].ring || 0; for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) { const d = Math.min(x, y, W - x, H - y); if (d > RW) lvl[y * VW + x] = 2; else if (d === RW && y < H - RW) lvl[y * VW + x] = 0; if (y > RW && y < H - RW && (x <= RW || x >= W - RW)) lvl[y * VW + x] = 2; if (x >= 3 && x <= 14 && y >= 19) lvl[y * VW + x] = 0; } }   /* enseada do pescador no canto sudoeste */   /* só a praia de baixo fica de areia: nas outras bordas o mar chega direto na grama, então não dá para contornar a muralha */   /* Alvorada: só chão limpo (sem rio, lago, pedra nem montanha) */
-    for (let x = 0; x <= W; x++) { if (lvl[x] < 4) lvl[x] = 0; if (lvl[H * VW + x] < 4) lvl[H * VW + x] = 0; } for (let y = 0; y <= H; y++) { lvl[y * VW] = 0; lvl[y * VW + W] = 0; }   // borda: água, menos onde é montanha
+    if (LOCS[LOC].v2) { for (let y = 0; y <= H; y++) lvl[y * VW] = 0; } else { for (let x = 0; x <= W; x++) { if (lvl[x] < 4) lvl[x] = 0; if (lvl[H * VW + x] < 4) lvl[H * VW + x] = 0; } for (let y = 0; y <= H; y++) { lvl[y * VW] = 0; lvl[y * VW + W] = 0; } }   // borda: água, menos onde é montanha
     // arruma de vez as vizinhanças (rochedo só encosta em grama, montanha só em pedra; areia/água nunca encostam em pedra)
     for (let it = 0; it < 60; it++) { let ch = false;
       for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) { const i = y * VW + x, v = lvl[i];
@@ -1501,7 +1513,7 @@ const World = (() => {
     for (let b = j; b <= j + 1; b++) for (let a = i; a <= i + 1; a++) { if (oob(a, b)) return false; if ((L(a, b) < 1 && !bridges.has(b * VW + a))) return false; } return true; }
   function openGround(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); return !oob(vx, vy) && !mtBlocked(vx, vy); }
   function inSolid(x, y) { if (stale) rebuildSolids(); return solidHit(x, y); }
-  const seaX = (vx, vy) => vx >= 1 && vx <= W - 1 && vy > -30 && vy < H + 30 && (vy < 1 || vy > H - 1);   /* mar aberto além das bordas de cima e de baixo do mapa: dá para nadar até ~30 casas */
+  const seaX = (vx, vy) => !LOCS[LOC].v2 && vx >= 1 && vx <= W - 1 && vy > -30 && vy < H + 30 && (vy < 1 || vy > H - 1);   /* mar aberto além das bordas de cima e de baixo do mapa: dá para nadar até ~30 casas */
   function swimmable(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); return ((!oob(vx, vy) && !mtBlocked(vx, vy)) || seaX(vx, vy)) && !solidHit(x, y); }   // montanha bloqueia o jogador também
   function inWater(x, y) { const vx = Math.round(x / T), vy = Math.round(y / T); if (seaX(vx, vy)) return true; if (oob(vx, vy) || L(vx, vy) >= 1) return false; if (stale) rebuildSolids(); return !bridges.has(vy * VW + vx); }
   const SHALLOW = 0;   // até ~2 casas da areia = água rasa (anda dentro); além disso = água funda (nada)
@@ -1544,8 +1556,8 @@ const World = (() => {
     { const inR = (x, y) => { const vx = Math.floor(x / T), vy = Math.floor(y / T); for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (midRiver.has((vy + q) * VW + vx + p)) return true; return false; }; for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i]; if (inR(o.x, o.y) || inR(o.x - 20, o.y) || inR(o.x + 20, o.y)) objs.splice(i, 1); } }   /* nada de árvore/pedra/enfeite dentro do rio do meio */
     { const rp = rng(CONFIG.SEED + 991); pocas = []; let tries = 0;   /* poças de chuva: só em clareira da floresta (grama/terra), longe de arbustos, mato, árvores e água; rng próprio (não mexe no resto do mapa) e fora da lista de objetos (o jogo salvo não precisa guardá-las) */
       const ok4 = (x, y, lo, hi) => okL(x, y, lo, hi) && okL(x - 28, y - 18, lo, hi) && okL(x + 28, y + 18, lo, hi) && okL(x + 28, y - 18, lo, hi) && okL(x - 28, y + 18, lo, hi);
-      while (pocas.length < 26 && tries++ < 4000) { const x = 160 + rp() * (W * T - 320), y = 160 + rp() * (H * T - 320);
-        if (!ok4(x, y, 2, 3) || waterNear(x, y, 100) || Math.hypot(x - spawnPt.x, y - spawnPt.y) < 130 || inPlat(x, y) || objs.some(o => Math.hypot(o.x - x, o.y - y) < (o.solid ? 70 : (o.kind === 'mato' || o.kind.startsWith('bush')) ? 90 : 56)) || pocas.some(q => Math.hypot(q.x - x, q.y - y) < 170)) continue;
+      const V2P = !!LOCS[LOC].v2; while (pocas.length < (V2P ? 70 : 26) && tries++ < (V2P ? 12000 : 4000)) { const x = 160 + rp() * (W * T - 320), y = 160 + rp() * (H * T - 320);
+        if (!ok4(x, y, 2, 3) || waterNear(x, y, 100) || Math.hypot(x - spawnPt.x, y - spawnPt.y) < 130 || inPlat(x, y) || objs.some(o => Math.hypot(o.x - x, o.y - y) < (o.solid ? 70 : (o.kind === 'mato' || o.kind.startsWith('bush')) ? 90 : 56)) || pocas.some(q => Math.hypot(q.x - x, q.y - y) < (V2P ? 110 : 170))) continue;
         pocas.push({ kind: 'poca', x, y, v: 1 + Math.floor(rp() * 4), w: .5 + .5 * rp(), ph: rp() * 9 }); } }
     if (LOCS[LOC].clean) pocas = [];   /* Alvorada: sem poças */
     trail = null; if (false) { let best = null;   /* (desligada: a viagem agora é pela jangada) trilha para o outro local: no ponto de grama mais a leste (borda do mapa), perto do meio */
@@ -1660,6 +1672,24 @@ const World = (() => {
   function clearArea(x, y, rx, ry) { const K = { pine: 1, oak: 1, fir: 1, appletree: 1, palm: 1, tuft: 1, rock: 1, bush1: 1, bush2: 1, flower: 1, boulder: 1, mato: 1, sapoak: 1, sappine: 1, sapapple: 1, dead: 1 }; const n0 = objs.length; for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i]; if (K[o.kind] && ((o.x - x) / rx) ** 2 + ((o.y - y) / ry) ** 2 < 1) objs.splice(i, 1); } if (objs.length !== n0) { stale = true; actVer++; } }
   /* sem flores no jogo; árvores, pedras e mato nunca ficam colados: afasta (remove a que sobra) por distância mínima, com grade para ser rápido */
   const SP_TREE = { pine: 1, oak: 1, fir: 1, appletree: 1, palm: 1, dead: 1 }, SP_ROCK = { rock: 1, boulder: 1 };
+  function zonesV2() {   /* Mundo Novo: ~2.500 árvores em blocos de floresta, borda fechada (cima, direita, embaixo), clareiras e campos abertos */
+    const zr = noise(CONFIG.SEED + 9101), zc = noise(CONFIG.SEED + 9102), hz = o => { const v = Math.sin(o.x * 12.9898 + o.y * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const q = (f, p) => { const a = []; for (let y = 4; y < H - 3; y += 2) for (let x = 4; x < W - 3; x += 2) a.push(f(x, y)); a.sort((u, v) => u - v); return a[Math.floor(a.length * p)]; };
+    const fN = (x, y) => zr(x / 24, y / 24) * .6 + zr(x / 9 + 40, y / 9) * .4, cN = (x, y) => zc(x / 15 + 70, y / 15), f1 = q(fN, .66), f0 = q(fN, .48), c1 = q(cN, .86);
+    const wt = o => { const vx = o.x / T, vy = o.y / T, ed = Math.min(vy, H - vy, W - vx), bd = ed < 10 ? 1 : ed < 15 ? (15 - ed) / 5 : 0, nf = fN(vx, vy), f = nf > f1 ? 1 : nf > f0 ? .1 + .8 * (nf - f0) / (f1 - f0) : .05, cl = cN(vx, vy) > c1 ? .02 : 1; return Math.max(bd, f * cl); };
+    const isTree = k => k === 'pine' || k === 'oak' || k === 'fir' || k === 'appletree' || (FT[k] && k !== 'ftab1' && k !== 'ftab2');
+    const rb = rng(CONFIG.SEED + 9105); let bn = 0;
+    for (let vy = 1; vy < H - 1; vy += 2.1) for (let vx = 40, rowS = Math.floor(vy / 2.1) % 2; vx < W - 1; vx += 2.1) { const ed = Math.min(vy, H - vy, W - vx); if (ed > 8.5) { if (vy > 9 && vy < H - 9) vx = Math.max(vx, W - 9.2); if (ed > 8.5 && vx < W - 9) continue; }
+      const x = (vx + (rowS ? 1 : 0) + (rb() - .5) * .9) * T, y = (vy + (rb() - .5) * .9) * T; if (!okL(x, y, 2, 2) || Math.hypot(x - spawnPt.x, y - spawnPt.y) < 140) continue; if (Math.min(y / T, H - y / T, W - x / T) > 8.5) continue;
+      objs.push({ kind: rb() < .65 ? 'pine' : 'oak', x, y, ph: rb() * 9, solid: true, __bk: 1 }); bn++; }
+    const trees = [], mato = [], arb = [], rocks = [];
+    for (const o of objs) { if (o.__bk) continue; const k = o.kind; if (isTree(k)) trees.push(o); else if (k === 'mato') mato.push(o); else if (k === 'ftab1' || k === 'ftab2') arb.push(o); else if (k === 'rock' || k === 'boulder') rocks.push(o); }
+    const pick = (list, target, wf) => { const w = list.map(wf); let lo = 0, hi = 400; for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; let t = 0; for (const x of w) t += Math.min(1, x * m); if (t < target) lo = m; else hi = m; } const gone = new Set(); list.forEach((o, i) => { if (hz(o) >= Math.min(1, w[i] * hi)) gone.add(o); }); return gone; };
+    const gone = new Set([...pick(trees, Math.max(300, 2480 - bn - 18), wt), ...pick(mato, 2200, o => .12 + .88 * wt(o)), ...pick(arb, 330, o => .2 + .8 * wt(o))]);
+    for (const o of rocks) if (hz(o) > .55) gone.add(o);
+    if (gone.size) { let j = 0; for (let i = 0; i < objs.length; i++) if (!gone.has(objs[i])) objs[j++] = objs[i]; objs.length = j; }
+    for (const o of objs) if (o.__bk) delete o.__bk;
+  }
   function spaceOut() {
     for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i]; if (o.kind === 'flower' || ((SP_TREE[o.kind] || SP_ROCK[o.kind] || o.kind === 'mato') && o.kind !== 'palm' && !(edOK(o) && SP_TREE[o.kind]) && !okL(o.x, o.y, 1, 99))) objs.splice(i, 1); }   /* árvore/pedra/mato nunca dentro de rio ou mar */
     { /* menos coqueiros (saves antigos): mantém ~22, sempre os mesmos; some também os cocos no chão em volta */
@@ -1786,11 +1816,11 @@ const World = (() => {
     // faz o spawn na areia mais próxima do centro: se ainda estiver na água, procura qualquer vértice com nível ≥1
     if (best > 1e8) for (let y = 3; y < H; y++) for (let x = 3; x < W; x++) if (L(x, y) >= 1 && best > 1e8) { best = 0; spawnPt = { x: x * T, y: y * T }; }
     if (LOCS[LOC].clean) { const RW = LOCS[LOC].ring || 3; raftPos = { x: (W - RW - 4) * T, y: (H - RW + .8) * T - 28 }; spawnPt = { x: (W - RW - 7) * T, y: (H - RW - 1.2) * T }; }   /* Alvorada: início no canto de cima à direita, jangada na água */
-    scatter(); spaceOut(); ensureRope(); actVer++;
+    scatter(); spaceOut(); if (LOCS[LOC].v2) zonesV2(); ensureRope(); actVer++;
     if (LOCS[LOC].desert) for (let i = objs.length - 1; i >= 0; i--) if ({ pine: 1, oak: 1, fir: 1, appletree: 1, camptree: 1, mato: 1, sappine: 1, sapoak: 1 }[objs[i].kind]) objs.splice(i, 1);   /* Deserto: sem pinheiro, carvalho nem mato */
   }
   function draw(ctx, camX, camY, vw, vh) {
-    const cs = CH * T, NX = Math.ceil(W / CH), NY = Math.ceil(H / CH), x0 = Math.max(-3, Math.floor(camX / cs)), x1 = Math.min(NX + 2, Math.floor((camX + vw) / cs)), y0 = Math.max(-3, Math.floor(camY / cs)), y1 = Math.min(NY + 2, Math.floor((camY + vh) / cs));
+    const cs = CH * T, NX = Math.ceil(W / CH), NY = Math.ceil(H / CH), V2 = !!LOCS[LOC].v2, x0 = Math.max(-3, Math.floor(camX / cs)), x1 = Math.min(V2 ? NX - 1 : NX + 2, Math.floor((camX + vw) / cs)), y0 = Math.max(V2 ? 0 : -3, Math.floor(camY / cs)), y1 = Math.min(V2 ? NY - 1 : NY + 2, Math.floor((camY + vh) / cs));
     chunkMade = false; LAZY = (ctx.frame | 0) > 240 && !window.NOLAZY && !(typeof Title !== 'undefined' && Title.active);
     { const Mg = 960, lim = Math.max(48, Math.min(300, Math.ceil(((vw + 2 * Mg) / cs + 1) * ((vh + 2 * Mg) / cs + 1) * 1.25))); CONFIG.CACHE_CHUNKS = lim;   /* guarda só o que a tela e a área de adiantamento precisam (zoom baixo = mais pedaços; zoom normal ≈ 60): menos memória e nada de pedaço velho parado */
       if (cache.size > lim + 3) { const PL = typeof Player !== 'undefined' && Player.p; let k1 = null, bd = -1; if (PL) for (const [kid, kc] of cache) { if (kc.__keep || (pend && pend.c === kc)) continue; const ky = Math.round(kid / 1000), kx = kid - ky * 1000, dd = Math.hypot((kx + .5) * cs - PL.x, (ky + .5) * cs - PL.y); if (dd > bd) { bd = dd; k1 = kid; } } if (k1 !== null) { const o1 = cache.get(k1); cache.delete(k1); if (o1 && o1.width) { try { o1.width = o1.height = 0; } catch (e) {} } } } }
@@ -8171,6 +8201,7 @@ const Title = (() => {
     const go = (id, fn) => { const b = el(id); let t = 0; const h = e => { e.preventDefault(); e.stopPropagation(); if (performance.now() - t < 350) return; t = performance.now(); fn(); }; b.addEventListener('touchend', h, { passive: false }); b.addEventListener('click', h); };   // touchend (não touchstart): só ele conta como toque do usuário para o navegador liberar tela cheia/girar
     go('tcont', () => { if (window.__envGo) window.__envGo(play); else play(); });
     { const sb = document.getElementById('tmundo'); if (sb) { sb.textContent = LOC === 'mundo' ? '🌲 Voltar à Floresta' : '🌍 Mundo Grande'; sb.onclick = () => { const to = LOC === 'mundo' ? 'floresta' : 'mundo'; location.href = location.href.split('#')[0] + '#viagem=' + encodeURIComponent(JSON.stringify({ to, raft: 1, inv: {}, p: { hp: 100, thirst: 100, food: 100, warm: 100, sick: 0, bleed: false }, tod: 0.02, day: 1 })); location.reload(); }; } }
+    { const sb = document.getElementById('tmundo2'); if (sb) { sb.textContent = LOC === 'mundo2' ? '🌲 Voltar à Floresta' : '🌱 Mundo Novo'; sb.onclick = () => { const to = LOC === 'mundo2' ? 'floresta' : 'mundo2'; location.href = location.href.split('#')[0] + '#viagem=' + encodeURIComponent(JSON.stringify({ to, raft: 1, inv: {}, p: { hp: 100, thirst: 100, food: 100, warm: 100, sick: 0, bleed: false }, tod: 0.02, day: 1 })); location.reload(); }; } }
     let armN = 0; go('tsolo', () => { if (!has) return openChar(play); if (armN && performance.now() - armN < 3000) { try { sessionStorage.setItem('iv_autoplay', '1'); } catch (e) {} const r = el('reset'); r.dispatchEvent(new MouseEvent('mousedown')); r.dispatchEvent(new MouseEvent('mousedown')); } else { armN = performance.now(); el('tsolo').textContent = 'Apagar o salvo? Toque de novo'; setTimeout(() => { armN = 0; el('tsolo').textContent = '✦ Nova aventura'; }, 3000); } });
     { const rot = () => { goFull(true); setTimeout(() => { if (innerHeight > innerWidth) toast('Se não girou: ative a rotação automática do celular e deite o aparelho'); }, 900); }; go('trot', rot); const rb = el('rot'); let rt = 0; const rh = e => { e.preventDefault(); e.stopPropagation(); if (performance.now() - rt < 500) return; rt = performance.now(); rot(); }; rb.addEventListener('touchend', rh, { passive: false }); rb.addEventListener('click', rh); }
     { const shA = () => { let on = true; try { on = localStorage.getItem('iv_sh') !== '0'; } catch (e) {} window.NOSH = !on; el('tsh').textContent = on ? 'Ligadas' : 'Desligadas'; }; shA(); go('tsh', () => { try { localStorage.setItem('iv_sh', window.NOSH ? '1' : '0'); } catch (e) {} shA(); }); }
@@ -8388,7 +8419,7 @@ const Title = (() => {
     const camX = Math.round(cx0) - (vw >> 1) + (window.DIG_SX | 0), camY = Math.round(cy0) - (vh >> 1) + (window.DIG_SY | 0); window.__cv = [camX, camY, vw, vh];   /* câmera sempre centrada no personagem, também nas beiradas do mapa (fora do mapa aparece o mar) */
     window.__cam = { x: camX, y: camY, vw, vh }; if (ctx.begin) ctx.begin(); ctx.setTransform(window.RS || 1, 0, 0, window.RS || 1, 0, 0);
     if (TT && !ED && (window.__wp = (window.__wp || 0) + 1) <= 12 && window.__wp % 2 === 0) { try { World.draw(ctx, Math.round(Player.p.x) - (vw >> 1), Math.round(Player.p.y) - (vh >> 1), vw, vh); } catch (e) {} }   /* tela inicial: aquece o terreno em volta do personagem (a próxima fillRect cobre), para não travar ~1 s ao apertar Jogar */
-    ctx.fillStyle = '#1d5a7a'; ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = LOCS[LOC].v2 ? '#1c3a22' : '#1d5a7a'; ctx.fillRect(0, 0, vw, vh);
     const b0 = pn(); if (!(window.NOL && window.NOL.ground)) World.draw(ctx, camX, camY, vw, vh); const b1 = pn();
     if (!(window.NOL && window.NOL.ents)) { Sea.draw(ctx, camX, camY, vw, vh); try { Entities.drawHint(ctx, camX, camY); } catch (e) {} Entities.draw(ctx, camX, camY, vw, vh, Player); try { Entities.drawSay(ctx, camX, camY, vw, vh); } catch (e) {} } const b2 = pn();
     if (!(window.NOL && window.NOL.wx)) Weather.draw(ctx, vw, vh, camX, camY); try { if (window.Dig && Dig.on) Dig.over(ctx, vw, vh, camX, camY); } catch (e) {} if (ctx.end) ctx.end(); const b3 = pn();
