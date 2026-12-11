@@ -451,7 +451,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v431k · mundo volta ao tamanho normal (Floresta 80x50)</div>
+<div id="tver">v431l · esquilo some na copa e cai sem morrer; caçador alcança a presa na água</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r" id="tmenur">Menu inicial<button id="tmenub">⌂ Voltar ao menu</button></div><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Sombras<button id="tsh">Ligadas</button></div><div class="r">Floresta em cache<button id="tfl">Ligada</button></div><div class="r">Modo voo (teste)<button id="tfly">Desligado</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -3017,7 +3017,7 @@ const Entities = (() => {
     const ox = a.x, oy = a.y;
     const AV = a.kind === 'wolf' || a.kind === 'deer' || a.kind === 'fawn' || a.kind === 'rabbit' || a.kind === 'fox' || isJag(a.kind), calm = AV && !a.running && !(a.angry > 0) && !(a.pursue > 0) && !a.fleeing && !(a.spooked > 0);   /* bichos da floresta, andando com calma: não entram na praia nem chegam perto do rio/mar */
     const bad = (x, y) => World.okL(x, y, 1, 1) || World.waterNear(x, y, 55), wasBad = calm && bad(ox, oy);
-    const here = World.firm(ox, oy), can = (x, y) => World.walkable(x, y) && (World.firm(x, y) || !here) && !(calm && !wasBad && bad(x, y));   // só pisa em chão firme (longe da borda da água); se já está na borda, pode sair dela
+    const here = World.firm(ox, oy), chase = a.mode === 'chase' || a.mode === 'stalk' || a.mode === 'leap' || a.mode === 'pounce' || a.mode === 'charge' || (a.pursue > 0) || (a.angry > 0), can = (x, y) => World.walkable(x, y) && (World.firm(x, y) || !here || chase) && !(calm && !wasBad && bad(x, y));   /* caçando: pode pisar na beira da água/areia molhada para alcançar a presa (antes parava a 55 px da água e desistia) */   // só pisa em chão firme (longe da borda da água); se já está na borda, pode sair dela
     if (can(nx, a.y)) { a.x = nx; ok = true; } if (can(a.x, ny)) { a.y = ny; ok = true; }
     // travou numa árvore/pedra (nenhum eixo livre) ou só desliza colado nela: gira o rumo para contornar, sempre para o mesmo lado
     if (!ok || (a.kind === 'deer' || a.kind === 'fawn' || hunter) && Math.hypot(a.x - ox, a.y - oy) < sp * dt * .35) {
@@ -4247,7 +4247,7 @@ const Entities = (() => {
     const go = (tx, ty, sp) => { const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1, ox = a.x, oy = a.y; step(a, dx / d, dy / d, sp, dt); a.moving = Math.hypot(a.x - ox, a.y - oy) > .05; return a.moving; };
     if (a.up) {   /* no alto da árvore: some atrás da copa (só o rabo aparece, veja ecoUpDraw) */
       a.hid = true; a.upT = (a.upT || 0) + dt; const tr = a.tree;
-      if (!tr || tr.dead || tr.fall !== undefined) { a.up = false; a.hid = false; if (tr) { a.x = tr.x; a.y = tr.y + 16; } set('fall'); a.dir = 'south'; a.hp -= 3; if (a.hp <= 0) killAnimal(a, 'queda'); return; }   /* árvore derrubada: o esquilo cai junto */
+      if (!tr || tr.dead || tr.fall !== undefined) { a.up = false; a.hid = false; if (tr) { a.x = tr.x; a.y = tr.y + 16; } set('fall'); a.dir = 'south'; return; }   /* árvore derrubada: cai sem se machucar e sai correndo: o esquilo cai junto */
       a.x = tr.x; a.y = tr.y + 4;
       const thr = ecoThreat(a, P, 280);
       if (!thr && a.upT > 6 && night < .2 && (a.hunger > 55 || a.upT > 28)) { a.up = false; a.hid = false; a.y = tr.y + 16; a.dir = 'south'; a.cool = 5; set('idle', 1); }
@@ -4255,7 +4255,7 @@ const Entities = (() => {
     }
     if (hurtNow && a.mode !== 'hurt' && a.mode !== 'climb' && a.mode !== 'fall') { set('hurt'); }
     if (a.mode === 'hurt') { if (a.mt > .85) { a.sqd = 8; set('flee'); } return; }
-    if (a.mode === 'fall') { if (a.mt > .85) set('idle', 1); return; }
+    if (a.mode === 'fall') { if (a.mt > .85) { set('flee'); a.fleeT = 0; a.running = true; a.runAway = 3.5; const an = Math.random() * 6.283; a.rax = Math.cos(an) * 300; a.ray = Math.sin(an) * 300; } return; }
     if (a.mode === 'climb') { a.dir = 'north'; if (a.mt > 1) { a.up = true; a.upT = 0; a.hid = true; } return; }
     if (a.mode === 'squeak') { if (a.mt > .85) set('flee'); return; }
     if (a.mode === 'bury') { if (a.mt > .9) set('idle', eR(1, 3)); return; }
@@ -4264,6 +4264,7 @@ const Entities = (() => {
     if (thr && a.mode !== 'flee') { a.dir = dirOf(thr.x - a.x, thr.y - a.y); a.fleeT = 0; if (thr.k === 'lince' && !(a.sqd > 0) && Math.random() < .6) { a.sqd = 12; a.mode = 'squeak'; a.mt = 0; return; } set('flee'); }
     if (a.mode === 'flee') {
       a.fleeT = (a.fleeT || 0) + dt; a.running = true;
+      if (a.runAway > 0) { a.runAway -= dt; go(a.x + a.rax, a.y + a.ray, K.run); return; }   /* acabou de cair da árvore: corre um pouco antes de procurar outra */
       if (!a.ft || a.ft.dead || a.ft.fall !== undefined || World.clock - (a.ftT || -9) > 2) { a.ft = ecoNearTree(a.x, a.y, 340); a.ftT = World.clock; }
       if (a.ft) { const d = Math.hypot(a.ft.x - a.x, a.ft.y - a.y); if (d < 30 || (a.stallT || 0) > .8 && d < 60) { a.tree = a.ft; a.x = a.ft.x; a.y = a.ft.y + 6; a.hid = false; set('climb'); a.dir = 'north'; return; } go(a.ft.x, a.ft.y + 4, K.run); }
       else if (thr) go(a.x - (thr.x - a.x), a.y - (thr.y - a.y), K.run);
@@ -4446,11 +4447,11 @@ const Entities = (() => {
   }
   function ecoUpDraw(ctx, w, camX, camY) {   /* esquilo no alto: fica atrás da copa (desenhado antes da árvore); só o rabo aparece e as folhas mexem */
     const tr = w.tree; if (!tr || w.sp === 'lince') return; const s = (TREES[tr.kind] || { s: .85 }).s / .85, x = Math.round(tr.x - camX + ECO.tx * s), y = Math.round(tr.y - camY - ECO.ty * s), c = Assets.frames('esquilo', 'tail', 'north') || 0;
-    if (c) Assets.draw(ctx, 'esquilo', 'tail', 'north', Math.floor(w.t * Assets.fps('esquilo', 'tail')) % c, x, y, 1);
+    /* esquilo no alto some por completo (sem rabo); só as folhas caem (ecoLeaves) */
   }
   function ecoLeaves(ctx, w, camX, camY) {   /* folhas caindo da copa onde o esquilo está */
     const tr = w.tree; if (!tr) return; const s = (TREES[tr.kind] || { s: .85 }).s / .85, x = tr.x - camX + ECO.tx * s, y = tr.y - camY - ECO.ty * s;
-    for (let i = 0; i < 3; i++) { const ph = (w.t * .8 + i * .34) % 1; ctx.globalAlpha = 1 - ph; ctx.fillStyle = i % 2 ? '#4f8a3a' : '#7bb653'; ctx.fillRect(Math.round(x - 16 + i * 14 + Math.sin(w.t * 5 + i * 2) * 4), Math.round(y - 10 + ph * 44), 2, 2); }
+    for (let i = 0; i < 6; i++) { const ph = (w.t * .8 + i * .17) % 1; ctx.globalAlpha = 1 - ph; ctx.fillStyle = i % 2 ? '#4f8a3a' : '#7bb653'; ctx.fillRect(Math.round(x - 16 + i * 14 + Math.sin(w.t * 5 + i * 2) * 4), Math.round(y - 10 + ph * 44), 2, 2); }
     ctx.globalAlpha = 1;
   }
   ECO.tx = 16; ECO.ty = 74;  window.__ECO = ECO;
@@ -5392,7 +5393,7 @@ const Entities = (() => {
   function spawnGet(type, x, y, n, delay) { n = n | 0; if (n <= 0) return; try { if (MAX[type] === undefined) { spawnDrop(type, x, y, n, delay); return; } inv[type] = (inv[type] | 0) + n; showHud(); Save.soon(); } catch (e) { spawnDrop(type, x, y, n, delay); } }
   function spawnDrop(type, x, y, n, delay) { for (let i = 0; i < n; i++) drops.push({ type, x: x + (Math.random() - .5) * 50, y: y + 6 + Math.random() * 18, age: delay ? -delay : 0 }); }
   // botão de ação: corta a árvore mais próxima ou colhe o arbusto mais próximo (alcance 90px)
-  const nearestAnimal = (p, d) => nearest(p, o => !o.dead && o.kind !== 'woodpecker' && !(o.kind === 'urubu' && o.alt > 5) && !(o.kind === 'gull' && o.alt > 5) && !(o.kind === 'crab' && o.hid) && !(o.kind === 'gator' && (o.mode === 'hide' || o.mode === 'sink' || World.inWater(o.x, o.y) && !o.emerged)), d);
+  const nearestAnimal = (p, d) => nearest(p, o => !o.dead && !o.up && o.kind !== 'woodpecker' && !(o.kind === 'urubu' && o.alt > 5) && !(o.kind === 'gull' && o.alt > 5) && !(o.kind === 'crab' && o.hid) && !(o.kind === 'gator' && (o.mode === 'hide' || o.mode === 'sink' || World.inWater(o.x, o.y) && !o.emerged)), d);
   // ATAQUE: entra em modo batalha e golpeia o animal mais próximo com a ferramenta equipada (ou o ar)
 
   /* ===== HABILIDADES: Lança-facão (ataque) e Postura de defesa (apoio) ===== */
