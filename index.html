@@ -447,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v457 · menos varreduras repetidas (findUse) e leitura do nome no HUD</div>
+<div id="tver">v458 · craft reaproveita cartões, bichos longe pensam 1 a cada 3 quadros, mar com orçamento menor</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -1320,7 +1320,7 @@ const World = (() => {
     const nw = performance.now(); const idk = id0 + k;   /* montar um quadro de mar custa 20-100 ms: agora é feito aos poucos, uma casa por vez, dentro do que sobra do quadro (a água usa a fase vizinha já pronta enquanto isso) */
     const near = () => { for (let d = 2; d < 16; d += 2) { const o = SEAC.get(id0 + ((k + 16 - d) & 15)); if (o && o.ref === ref) { o.ut = nw; return o; } } for (let d = 2; d < 16; d += 2) { const o = SEAC.get(id0 + ((k + d) & 15)); if (o && o.ref === ref) { o.ut = nw; return o; } } return null; };
     if (!SEAJ && nw - SEAF >= 50) { SEAJ = { id: idk, gen: seaGen(cx, cy, ref, k), ft: -1 }; }
-    if (SEAJ && SEAJ.ft !== window.__ft0) { SEAJ.ft = window.__ft0; const hb = 1000 / Math.max(window.__hzMax || 60, 60), bud = Math.max(.7, hb * .4 - (nw - (window.__ft0 || nw))), t0 = performance.now(); let dn = false; try { while (performance.now() - t0 < bud) { if (SEAJ.gen.next().done) { dn = true; break; } } } catch (er) { dn = true; } window.__uiAdd('mar: montar (fila normal)', performance.now() - t0); if (dn) { SEAJ = null; SEAF = performance.now(); } }
+    if (SEAJ && SEAJ.ft !== window.__ft0) { SEAJ.ft = window.__ft0; const hb = 1000 / Math.max(window.__hzMax || 60, 60), bud = Math.max(.6, Math.min(1.2, hb * .4 - (nw - (window.__ft0 || nw)))), t0 = performance.now(); let dn = false; try { while (performance.now() - t0 < bud) { if (SEAJ.gen.next().done) { dn = true; break; } } } catch (er) { dn = true; } window.__uiAdd('mar: montar (fila normal)', performance.now() - t0); if (dn) { SEAJ = null; SEAF = performance.now(); } }
     e = SEAC.get(idk); if (e && e.ref === ref) { e.ut = nw; return e; }
     const nb = near(); if (nb) return nb;
     if (window.__ft0 === undefined) { const r = seaChunk(cx, cy, ref, k); SEAF = performance.now(); if (r) r.ut = SEAF; return r; }   /* fora do laço de quadros (carregamento): monta de uma vez */
@@ -2581,6 +2581,7 @@ function queueTick(...__A) { const __T = performance.now(); try { return queueTi
   }   // à mão (botão 🛠); o resto só na bancada
   let craftMode = 'bench';
   let craftSel = null;
+const CCC = new Map();
 function renderCraft(...__A) { const __T = performance.now(); try { return renderCraft__w.apply(this, __A); } finally { window.__uiAdd('interface: bancada/craft', performance.now() - __T); } }
   function renderCraft__w() {
     const keep = craftEl.querySelector('.cgg'); if (keep) craftEl._sc = keep.scrollTop;
@@ -2596,10 +2597,12 @@ function renderCraft(...__A) { const __T = performance.now(); try { return rende
     list.sort((a, b) => ORDS[a[1].s] - ORDS[b[1].s]);
     if (!list.some(([r]) => r[0] === craftSel)) craftSel = list.length ? list[0][0][0] : null;
     const grid = document.createElement('div'); grid.className = 'cgg';
-    for (const [[id, nome], S] of list) { const c = document.createElement('div'); c.className = 'cd ' + S.s + (id === craftSel ? ' sel' : ''); c.appendChild(ic(id, 44)); const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = nome; c.appendChild(nm);
-      const own = SINGLE[id] ? (inv[id] ? '✔' : '') : (inv[id] | 0) > 0 ? String(inv[id] | 0) : ''; if (own) { const b = document.createElement('i'); b.textContent = own; c.appendChild(b); }
+    if (CCC.size > 300) CCC.clear();
+    for (const [[id, nome], S] of list) { const own0 = SINGLE[id] ? (inv[id] ? '✔' : '') : (inv[id] | 0) > 0 ? String(inv[id] | 0) : '', ck = id + '|' + S.s + '|' + (id === craftSel ? 1 : 0) + '|' + own0 + '|' + nome; let c = CCC.get(ck); if (c) { grid.appendChild(c); continue; }   /* cartão igual ao da última vez: reaproveita (antes recriava 40+ canvas a cada toque: ~9 ms) */
+      c = document.createElement('div'); c.className = 'cd ' + S.s + (id === craftSel ? ' sel' : ''); c.appendChild(ic(id, 44)); const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = nome; c.appendChild(nm);
+      const own = own0; if (own) { const b = document.createElement('i'); b.textContent = own; c.appendChild(b); }
       if (S.s === 'lock' || S.s === 'unl' || S.s === 'lvl') { const e = document.createElement('em'); e.textContent = '🔒'; c.appendChild(e); }
-      c.onclick = () => { craftSel = id; renderCraft(); }; grid.appendChild(c); }
+      c.onclick = () => { craftSel = id; renderCraft(); }; CCC.set(ck, c); grid.appendChild(c); }
     if (!list.length) { const e = document.createElement('div'); e.className = 'cnote'; e.textContent = 'Nada nesta aba.'; grid.appendChild(e); }
     body.appendChild(grid);
     const dt = document.createElement('div'); dt.className = 'cgd'; body.appendChild(dt);
@@ -4398,15 +4401,18 @@ function noiseTick(...__A) { const __T = performance.now(); try { return noiseTi
     for (let i = 0; i < ECO.tgtFx; i++) { const p = ecoSpot(false, 0, 0, 600); if (p) ecoMake('fox', p[0], p[1], { sex: i % 2 ? 'f' : 'm' }); }
   }
 function ecoUpdate(...__A) { const __T = performance.now(); try { return ecoUpdate__w.apply(this, __A); } finally { window.__uiAdd('bichos: ecossistema (ecoUpdate)', performance.now() - __T); } }
+  let ecoF = 0;
   function ecoUpdate__w(dt) {
+    const D0 = dt; ecoF++; const evw = cam.vw > 1 ? cam.vw / 2 + 240 : 880, evh = cam.vh > 1 ? cam.vh / 2 + 240 : 540;
     if (animals.some(a => a.dead && a.sp)) animals = animals.filter(a => !(a.dead && a.sp));   /* morto vira só o corpo (antes ficava um em pé e outro deitado) */
     if (ECO.pend) ecoApplyPend();
     const P = Player.p;
     for (let i = 0; i < animals.length; i++) { const a = animals[i]; if (!a.sp || a.dead) continue; if (a.hp <= 0) { try { killAnimal(a, 'ferida'); } catch (e) { a.dead = true; } continue; }
       if (Math.abs(a.x - P.x) > FAR || Math.abs(a.y - P.y) > FAR) { a.far = true; a.farT = (a.farT || 0) + dt; continue; }
       if (a.far) { a.far = false; if (a.farT > 5) { try { ecoCatchUp(a, a.farT); } catch (e) {} } a.farT = 0; }
+      dt = D0; if (Math.abs(a.x - P.x) > evw || Math.abs(a.y - P.y) > evh) { if (a.lph2 === undefined) a.lph2 = (Math.random() * 3) | 0; if ((ecoF + a.lph2) % 3) { a.lacc2 = (a.lacc2 || 0) + D0; continue; } dt = Math.min(.15, D0 + (a.lacc2 || 0)); a.lacc2 = 0; } else a.lacc2 = 0;   /* fora da tela: pensa 1 a cada 3 quadros com o tempo somado (igual ao sistema antigo) */
       const K = KINDS[a.kind]; try { ecoLife(a, dt); if (a.kid) ecoKid(a, dt, K, P); else if (a.sp === 'esquilo') ecoSq(a, dt, K, P); else if (a.sp === 'rabbit') ecoRabbit(a, dt, K, P); else if (a.sp === 'fox') ecoFox(a, dt, K, P); else ecoLynx(a, dt, K, P); } catch (e) { if (!a.__err) { a.__err = 1; try { console.error('eco', e); } catch (_) {} } } }
-    ECO.popT += dt; if (ECO.popT > 20) { ECO.popT = 0;   /* sem reposição mágica: só nasce de mãe. Se a espécie some (ou falta um sexo) por muito tempo, um adulto "migra" de fora */
+    ECO.popT += D0; if (ECO.popT > 20) { ECO.popT = 0;   /* sem reposição mágica: só nasce de mãe. Se a espécie some (ou falta um sexo) por muito tempo, um adulto "migra" de fora */
       for (const sp of ['esquilo', 'lince', 'rabbit', 'fox']) { let ad = 0, m = 0, f = 0; for (const o of animals) if (o.sp === sp && !o.dead && !o.kid) { ad++; if (o.sex === 'm') m++; else f++; }
         if (ad < 2 || !m || !f) { ECO['ex' + sp] = (ECO['ex' + sp] || 0) + 20; if (ECO['ex' + sp] > ECO_SP[sp].ex) { ECO['ex' + sp] = 0; const p = ecoSpot(sp === 'esquilo', 0, 0, sp === 'lince' || sp === 'fox' ? 800 : 520); if (p) ecoMake(sp, p[0], p[1], { sex: !f ? 'f' : (!m ? 'm' : undefined) }); } } else ECO['ex' + sp] = 0; } }
   }
@@ -5930,7 +5936,7 @@ const FUC = { k: '', t: -1e9, v: null };
 
   /* árvores extras da floresta: altas e pequenas (estáticas: o vento é feito em código, tira por tira) */
   function drawFT(ctx, o, camX, camY) {
-    const d = FT[o.kind], f = Assets.meta.frames[d.sp + '/rot/_/0']; if (!f) return; const pg = Assets.pg[f[6]]; if (!pg || !pg.img) { if (pg) { pg.g.use = Assets.now; Assets.urgent(pg.g); } return; } pg.g.use = Assets.now;
+    const d = FT[o.kind], f = Assets.meta.frames[d.fk || (d.fk = d.sp + '/rot/_/0')]; if (!f) return; const pg = Assets.pg[f[6]]; if (!pg || !pg.img) { if (pg) { pg.g.use = Assets.now; Assets.urgent(pg.g); } return; } pg.g.use = Assets.now;
     const sc = d.s * (o.v || 1), a = Assets.meta.sprites[d.sp].anchor, sx = Math.round(o.x - camX), sy = Math.round(o.y - camY), tt = window.__dT || performance.now() / 1000;
     /* sombra no chão (para a direita, como a das outras árvores) */
     const shx = d.sh[0] * (o.v || 1), shy = d.sh[1] * (o.v || 1);
@@ -5944,7 +5950,7 @@ const FUC = { k: '', t: -1e9, v: null };
     const nf = Assets.frames(d.sp, 'sway', '_') || 1;   /* balanço feito no Pixellab */
     const fiS = Math.floor((tt + o.ph) * 5) % nf; window.castSh && window.castSh(ctx, sx, sy, o.x, o.y, 120, ((window.__LTI && window.__LTI[d.sp]) ? window.__LTI[d.sp][1] : 90) * sc, false, (x, y) => Assets.draw(ctx, d.sp, 'sway', '_', 0, x, y, sc)); Assets.draw(ctx, d.sp, 'sway', '_', fiS, sx, sy, sc);
     ctx.globalAlpha = a0;
-    if (o.fa > .9 && window.litDraw) window.litDraw(ctx, d.sp, 'sway', '_', fiS, sx, sy, sc, o.x, o.y, false, !/^ft_arbusto/.test(d.sp));   /* luz de fogo nas árvores da floresta (quadro fixo, como nas outras) */
+    if (o.fa > .9 && window.litDraw) window.litDraw(ctx, d.sp, 'sway', '_', fiS, sx, sy, sc, o.x, o.y, false, !(d.arb !== undefined ? d.arb : (d.arb = /^ft_arbusto/.test(d.sp))));   /* luz de fogo nas árvores da floresta (quadro fixo, como nas outras) */
   }
   function drawObj(ctx, o, camX, camY) {
     if (o.kind === 'trilha') { const px = Math.round(o.x - camX), py = Math.round(o.y - camY), nm = LOCS[o.to].name;   /* placa da trilha (desenho em código até ter arte) */
