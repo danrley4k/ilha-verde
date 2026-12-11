@@ -451,7 +451,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v431g · mundo por regiões: Floresta cresce p/ direita, cima e baixo (chão)</div>
+<div id="tver">v431h · árvores, mato e pedras por região + save só do que mudou</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r" id="tmenur">Menu inicial<button id="tmenub">⌂ Voltar ao menu</button></div><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Sombras<button id="tsh">Ligadas</button></div><div class="r">Floresta em cache<button id="tfl">Ligada</button></div><div class="r">Modo voo (teste)<button id="tfly">Desligado</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -915,7 +915,8 @@ const World = (() => {
     if ((natT -= dt) <= 0) { natT = 25 + Math.random() * 20; natural(px, py); }
     for (let i = 0; i < act.length; i++) { const o = act[i]; if (o.kind === 'mato' && o.cutT > 0) { if (!LOCS[LOC].fixed) o.cutT -= dt; if (o.cutT <= 0) o.cutT = 0; } else if (o.g !== undefined && o.kind.startsWith('sap')) { if (LOCS[LOC].fixed && !o.dead) { o.dead = true; actVer++; continue; }   /* Casa: mudas que nasceram antes desta correção somem */
       o.g += dt; if (o.g >= GROW && !o.dead && Math.hypot(o.x - px, o.y - py) > 50) { if (nearBuilt(o.x, o.y)) { o.dead = true; actVer++; continue; }   /* muda que ficou em cima da construção não vira árvore */ o.dead = true; const k = o.kind === 'sappine' ? 'pine' : o.kind === 'sapoak' ? 'oak' : 'appletree'; add(Object.assign({ kind: k, x: o.x, y: o.y, ph: Math.random() * 9, solid: true }, k === 'appletree' ? { ap: [0, 0, 0, 0], apT: [30, 40, 50, 60] } : {})); } } }
-    clock += dt; actT -= dt; const cx = (px / 200) | 0, cy = (py / 200) | 0;
+    if ((eoT -= dt) <= 0) { eoT = .15; eoStream(px, py); }
+    clock += dt; actT -= dt; const cx = Math.floor(px / 200), cy = Math.floor(py / 200);
     if (actVer !== lastVer || objs.length !== lastLen || cx !== lastCx || cy !== lastCy || actT <= 0) { lastCx = cx; lastCy = cy; rebuildAct(px, py); }
     rebuildSolids();
   }
@@ -942,7 +943,7 @@ const World = (() => {
   const inCore = (x, y) => x >= 0 && y >= 0 && x <= W && y <= H;
   const RIVC = H - 8;   /* o rio de baixo (no lugar do mar) corre de oeste a leste pelo mundo todo */
   function riverY(x) { if (!EN) extInit(); const a = 1.5 + 11 * Math.min(1, Math.max(0, (x - 80) / 260)); return RIVC + (EN.r(x / 26, 3.7) - .5) * 2 * a; }
-  function extInit() { const S = CONFIG.SEED; EN = { r: noise(S + 5101), a: noise(S + 8101), b: noise(S + 8102), c: noise(S + 8103), d: noise(S + 8104), s1: noise(S), s2: noise(S + 7) }; }
+  function extInit() { const S = CONFIG.SEED; EN = { r: noise(S + 5101), a: noise(S + 8101), b: noise(S + 8102), c: noise(S + 8103), d: noise(S + 8104), s1: noise(S), s2: noise(S + 7), za: noise(S + 8201), zb: noise(S + 8202), zc: noise(S + 8203), zd: noise(S + 8204) }; }
   function extBase(x, y) {   /* nível do chão (0 água, 1 areia, 2 grama) de uma casa fora da Floresta, sem acabamento */
     if (!EN) extInit(); const N = EN;
     const cx0 = 11 + (N.s1(y / 7, 5) - .5) * 5, left = (x - cx0) / 10;
@@ -972,9 +973,9 @@ const World = (() => {
   function extReg(x, y) { const rx = x >> 5, ry = y >> 5; return ER.get((ry + 100) * 1000 + rx) || extGen(rx, ry); }
   function extL(x, y) { if (x < 0 || x > EXT.x1 + 2 || y < EXT.y0 - 2 || y > EXT.y1 + 2) return 0; return extReg(x, y).l[(y & 31) * RS + (x & 31)]; }
   function extD(x, y) { if (x < 0 || x > EXT.x1 + 2 || y < EXT.y0 - 2 || y > EXT.y1 + 2) return 9; return extReg(x, y).d[(y & 31) * RS + (x & 31)]; }
-  window.__extL = extL; window.__extB = extBase; window.__EN = () => EN; window.__ry = riverY; const BK = (vx, vy) => (vy + 1000) * 4096 + vx;
+  window.__extL = extL; window.__extB = extBase; window.__eoGen = (a, b) => eoGen(a, b); window.__EN = () => EN; window.__ry = riverY; const BK = (vx, vy) => (vy + 1000) * 4096 + vx;
   function generate() {
-    pend = null; ER.clear(); extInit(); const n1 = noise(CONFIG.SEED), n2 = noise(CONFIG.SEED + 7), n3 = noise(CONFIG.SEED + 99);
+    pend = null; ER.clear(); extInit(); EO.clear(); EOR.clear(); const n1 = noise(CONFIG.SEED), n2 = noise(CONFIG.SEED + 7), n3 = noise(CONFIG.SEED + 99);
     lvl = new Uint8Array(VW * (H + 1)); const el = new Float32Array(VW * (H + 1));
     for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) {
       const cx0 = 11 + (n1(y / 7, 5) - .5) * 5, left = (x - cx0) / 10, edge = LOCS[LOC].v2 ? Math.min(y, H - y, W - x) / 6 : 9;   // mar a oeste, praia, depois floresta
@@ -1513,20 +1514,20 @@ const World = (() => {
     return c;
   }
   // Colisão: grade espacial só com os objetos sólidos, reconstruída 1x por quadro e reaproveitada (sem criar lixo).
-  const GC = 64, GW = W + 3, GH = H + 3, grid = new Array(GW * GH), used = []; for (let i = 0; i < grid.length; i++) grid[i] = [];
+  const GC = 64, grid = new Map(), used = [], GK = (cx, cy) => (cy + 1024) * 4096 + cx;   /* grade de colisão do mundo todo: só as células com objetos existem */
   const BOX = { rock: [31, 11], boulder: [43, 14], bench: [34, 9], carp: [34, 9], palm: [13, 7, 22] };   // 3º valor = deslocamento do centro (coqueiro: o tronco fica à direita do ponto de base)   // colisão alinhada ao desenho (o padrão 14×8 só serve para tronco)
   function rebuildSolids() {
-    for (let i = 0; i < used.length; i++) grid[used[i]].length = 0; used.length = 0; bridges.clear();
-    for (let i = 0; i < act.length; i++) { const o = act[i]; if (o.kind === 'bridge' || o.kind === 'deck') { if (!o.dead) bridges.add(BK(Math.round(o.x / T), Math.round(o.y / T))); continue; } if (!o.solid) continue; if (o.bw === undefined && BOX[o.kind]) { o.bw = BOX[o.kind][0]; o.bh = BOX[o.kind][1]; o.ox = BOX[o.kind][2] || 0; } let cx = (o.x / GC) | 0, cy = (o.y / GC) | 0; if (cx < 0) cx = 0; else if (cx >= GW) cx = GW - 1; if (cy < 0) cy = 0; else if (cy >= GH) cy = GH - 1; const id = cy * GW + cx, b = grid[id]; if (b.length === 0) used.push(id); b.push(o); }
+    for (let i = 0; i < used.length; i++) used[i].length = 0; used.length = 0; bridges.clear();
+    for (let i = 0; i < act.length; i++) { const o = act[i]; if (o.kind === 'bridge' || o.kind === 'deck') { if (!o.dead) bridges.add(BK(Math.round(o.x / T), Math.round(o.y / T))); continue; } if (!o.solid) continue; if (o.bw === undefined && BOX[o.kind]) { o.bw = BOX[o.kind][0]; o.bh = BOX[o.kind][1]; o.ox = BOX[o.kind][2] || 0; } let cx = Math.floor(o.x / GC), cy = Math.floor(o.y / GC); if (cx < 0) cx = 0; else if (cx > 4000) cx = 4000; const id = GK(cx, cy); let b = grid.get(id); if (!b) grid.set(id, b = []); if (b.length === 0) used.push(b); b.push(o); }
     stale = false;
   }
   let stale = true;
   function solidHit(x, y) {
     if (stale) rebuildSolids(); let fr = false;
     if (CF.size || CB.size) { const ck = Math.floor(y / 32) * 1000 + Math.floor(x / 32); if (CB.has(ck)) return true; fr = CF.has(ck); }
-    const cx = (x / GC) | 0, cy = (y / GC) | 0;
-    for (let j = cy - 1; j <= cy + 1; j++) { if (j < 0 || j >= GH) continue;
-      for (let i = cx - 1; i <= cx + 1; i++) { if (i < 0 || i >= GW) continue; const b = grid[j * GW + i];
+    const cx = Math.floor(x / GC), cy = Math.floor(y / GC);
+    for (let j = cy - 1; j <= cy + 1; j++) {
+      for (let i = cx - 1; i <= cx + 1; i++) { if (i < 0) continue; const b = grid.get(GK(i, j)); if (!b) continue;
         for (let k = 0; k < b.length; k++) { const o = b[k]; if (fr && !o.dh) continue; if (Math.abs(o.x + (o.ox || 0) - x) < (o.bw || 14) && Math.abs(o.y - y) < (o.bh || 8)) return true; } } }
     return false;
   }
@@ -1750,6 +1751,56 @@ const World = (() => {
       if (bad && !(edOK(o) && c === 1)) { rm.add(o); continue; } const k = key(o.x, o.y); let L = grid.get(k); if (!L) grid.set(k, L = []); L.push(o); }
     if (rm.size) { let j = 0; for (const o of objs) if (!rm.has(o)) objs[j++] = o; objs.length = j; }
   }
+  /* OBJETOS POR REGIÃO: as árvores, o mato e as pedras de cada região (32x32 casas) nascem quando o jogador chega perto (sempre os mesmos: vêm da semente) e saem da lista quando ele se afasta.
+     O que foi mexido (árvore cortada, pedra minerada, construção) é guardado: o 'consumido' da região entra no save e o objeto não nasce de novo. */
+  const EO = new Map(), EOR = new Map(); let eoT = 0, ECV = [];
+  const EKM = [['pine', .30], ['oak', .14], ['fir', .13], ['ftpa', .08], ['ftca', .04], ['ftab1', .05], ['ftab2', .045], ['ftbe', .045], ['ftbo', .035], ['ftfa', .03], ['ftcd', .025], ['ftgi', .022], ['ftsa', .013], ['appletree', .02]];
+  const eoSig = o => o.kind + '|' + (o.hp === undefined ? '' : o.hp), eoMod = o => o.dead || o.fall !== undefined || o.carried || o.broken || eoSig(o) !== o.gs;
+  function eoGen(rx, ry) {
+    if (!EN) extInit(); const N = EN, key = (ry + 100) * 1000 + rx, r = rng((CONFIG.SEED ^ Math.imul(rx + 500, 73856093) ^ Math.imul(ry + 500, 19349663)) >>> 0), out = [], SZ = RS * T, X0 = rx * SZ, Y0 = ry * SZ;
+    const GG = 72, cells = new Map(), need = (a, b) => (a === 3 && b === 3) ? 30 : (a === 3 || b === 3) ? 40 : (a === 1 && b === 1) ? 54 : 56;
+    const tooNear = (x, y, cls, d2) => { const gx = Math.floor(x / GG), gy = Math.floor(y / GG); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const Lc = cells.get((gx + a) * 8192 + gy + b + 4096); if (Lc) for (const q of Lc) if (Math.hypot(q.x - x, q.y - y) < Math.max(need(cls, q.c), d2 || 0, q.d || 0 ? 0 : 0)) return true; } return false; };
+    const put = (o, cls, d2) => { o.gr = key; o.gi = out.length; o.gs = eoSig(o); out.push(o); if (cls) { const k = Math.floor(o.x / GG) * 8192 + Math.floor(o.y / GG) + 4096; let Lc = cells.get(k); if (!Lc) cells.set(k, Lc = []); Lc.push({ x: o.x, y: o.y, c: cls }); } };
+    const inCoreBox = (x, y) => x > -1.5 * T && x < (W + 1.5) * T && y > -1.5 * T && y < (H + 1.5) * T;
+    const tz = (x, y) => N.za(x / 40 + 2, y / 40 + 6) * .65 + N.zb(x / 17 + 9, y / 17 + 1) * .35, mz = (x, y) => N.zc(x / 26 + 4, y / 26 + 2) * .6 + N.zd(x / 11 + 1, y / 11 + 7) * .4;
+    const pos = m => [X0 + m + r() * (SZ - 2 * m), Y0 + m + r() * (SZ - 2 * m)];
+    for (let t = 0; t < 1800; t++) {   /* árvores: florestas fechadas e clareiras (ruído suave, sem corte na borda da região) */
+      const [x, y] = pos(27), z = tz(x / T, y / T), p = z < .42 ? .05 : z < .58 ? .05 + (z - .42) / .16 * .6 : .8; if (r() > p) continue;
+      let u = r(), kd = 'pine'; for (const [k, w] of EKM) { if (u < w) { kd = k; break; } u -= w; }
+      if (inCoreBox(x, y) || !okL(x, y, 2, 2) || (BIGFT[kd] && !ftGrass(x, y)) || tooNear(x, y, 1)) continue;
+      const o = { kind: kd, x, y, ph: r() * 9, solid: true }; if (kd === 'appletree') { o.ap = [1, 1, 1, 1]; o.apT = [0, 0, 0, 0]; } if (FT[kd]) ftNorm(o); put(o, 1);
+    }
+    for (let t = 0; t < 1900; t++) {   /* mato alto: manchas */
+      const [x, y] = pos(20), z = mz(x / T, y / T), p = z < .45 ? .03 : z < .62 ? .03 + (z - .45) / .17 * .6 : .65; if (r() > p) continue;
+      if (inCoreBox(x, y) || !okL(x, y, 2, 2) || tooNear(x, y, 3)) continue; put({ kind: 'mato', x, y, ph: r() * 9, v: Math.floor(r() * 4), cutT: 0 }, 3);
+    }
+    for (let t = 0; t < 70; t++) { const [x, y] = pos(30); if (r() > .22 || inCoreBox(x, y) || !okL(x, y, 2, 2) || tooNear(x, y, 2)) continue; put({ kind: 'rock', x, y, ph: r() * 9, solid: true, hp: 6 }, 2); }
+    for (let t = 0; t < 8; t++) { const [x, y] = pos(40); if (r() > .3 || inCoreBox(x, y) || !okL(x, y, 2, 2) || tooNear(x, y, 2, 68)) continue; put({ kind: 'boulder', x, y, ph: r() * 9, solid: true }, 2); }
+    for (let t = 0; t < 160; t++) { const [x, y] = pos(20); if (r() > .3 || inCoreBox(x, y) || !okL(x, y, 1, 2)) continue; put({ kind: 'pedrinha', x, y, ph: r() * 9, v: 0 }, 0); }
+    return out;
+  }
+  function eoLoad(rx, ry) {
+    const key = (ry + 100) * 1000 + rx, list = eoGen(rx, ry), cons = EOR.get(key); for (let i = 0; i < list.length; i++) { if (cons && cons.has(i)) continue; objs.push(list[i]); }
+    EO.set(key, { n: list.length, rx, ry }); actVer++; stale = true; window.__eoN = EO.size;
+  }
+  function eoUnload(key) {
+    const E = EO.get(key); if (!E) return; let cons = EOR.get(key); if (!cons) EOR.set(key, cons = new Set()); const pres = new Set(); let j = 0;
+    for (let i = 0; i < objs.length; i++) { const o = objs[i]; if (o.gr === key) { if (o.dead) { cons.add(o.gi); continue; } if (eoMod(o)) { cons.add(o.gi); o.gr = undefined; objs[j++] = o; } else pres.add(o.gi); } else objs[j++] = o; }
+    objs.length = j; for (let i = 0; i < E.n; i++) if (!pres.has(i)) cons.add(i); if (!cons.size) EOR.delete(key); EO.delete(key); actVer++; stale = true; window.__eoN = EO.size;
+  }
+  function eoSave() {   /* objetos para o save (sem os gerados que continuam intactos) + o que foi consumido por região */
+    const ob = [], pres = new Map(), ec = new Map(); for (const [k, s] of EOR) ec.set(k, new Set(s));
+    const cs = k => { let s = ec.get(k); if (!s) ec.set(k, s = new Set()); return s; };
+    for (const o of objs) { if (o.gr === undefined) { ob.push(o); continue; } if (o.dead) { cs(o.gr).add(o.gi); continue; } if (eoMod(o)) { cs(o.gr).add(o.gi); ob.push(o); continue; } let p = pres.get(o.gr); if (!p) pres.set(o.gr, p = new Set()); p.add(o.gi); }
+    for (const [k, E] of EO) { const p = pres.get(k), s = cs(k); for (let i = 0; i < E.n; i++) if (!p || !p.has(i)) s.add(i); }
+    ECV = []; for (const [k, s] of ec) if (s.size) ECV.push([k, [...s]]); return ob;
+  }
+  function eoStream(px, py) {
+    const R = Math.min(6300, ACT + 300), SZ = RS * T, rx0 = Math.max(0, Math.floor((px - R) / SZ)), rx1 = Math.min(Math.floor(EXT.x1 / RS), Math.floor((px + R) / SZ)), ry0 = Math.max(Math.floor(EXT.y0 / RS), Math.floor((py - R) / SZ)), ry1 = Math.min(Math.floor(EXT.y1 / RS), Math.floor((py + R) / SZ)), want = [];
+    for (let ry = ry0; ry <= ry1; ry++) for (let rx = rx0; rx <= rx1; rx++) { const key = (ry + 100) * 1000 + rx; if (EO.has(key)) continue; if (rx * RS + RS - 1 <= W && ry * RS >= 0 && ry * RS + RS - 1 <= H) continue; want.push([Math.hypot((rx + .5) * SZ - px, (ry + .5) * SZ - py), rx, ry]); }
+    want.sort((a, b) => a[0] - b[0]); if (want.length) eoLoad(want[0][1], want[0][2]);
+    let n = 0; for (const [key, E] of EO) { if (n >= 3) break; if (Math.abs((E.rx + .5) * SZ - px) > R + SZ * .5 + 900 || Math.abs((E.ry + .5) * SZ - py) > R + SZ * .5 + 900) { eoUnload(key); n++; } }
+  }
   function ftNorm(o) { const d = FT[o.kind]; if (!d) return; const h = Math.abs(Math.sin(o.x * 12.9898 + o.y * 78.233) * 43758.5453) % 1; o.v = .88 + h * .28; o.ph = h * 9; o.solid = true; o.nochop = true; o.bw = d.bw; o.bh = d.bh; }
   function addDeco(W, H) {
     { let n = 0; for (const q of objs) if (q.kind === 'praia') n++; if (n > 120) for (let i = objs.length - 1; i >= 0; i--) if (objs[i].kind === 'praia' && Math.floor((objs[i].ph || 0) * 997) % 4) objs.splice(i, 1); }   /* mundos antigos: só 1 em cada 4 conchas */
@@ -1770,7 +1821,7 @@ const World = (() => {
   }
   function ftFix(list) { for (const o of list) { if (!BIGFT[o.kind] || ftGrass(o.x, o.y)) continue; let done = false; for (let r = 60; r <= 500 && !done; r += 40) for (let k = 0; k < 16 && !done; k++) { const an = k * .3927 + r, x = o.x + Math.cos(an) * r, y = o.y + Math.sin(an) * r; if (x > 100 && y > 100 && ftGrass(x, y) && !list.some(q => q !== o && Math.hypot(q.x - x, q.y - y) < 60)) { o.x = x; o.y = y; done = true; } } } }   /* árvores enormes salvas na areia: mudam para a grama mais perto */
   const FT_OFF = { ftpn: 1, ftar: 1, ftce: 1 };   /* árvores removidas do jogo: pinho novo, arvoreta (pequenas) e a enorme de raízes; saves antigos também perdem elas */
-  function loadObjs(list) { stale = true; objs.length = 0; if (list && list.some(q => FT_OFF[q.kind || q[0]])) list = list.filter(q => !FT_OFF[q.kind || q[0]]); ftFix(list); const fx = LOCS[LOC].fixed, cl = LOCS[LOC].clean; if (cl) gateObjs(); for (const o of list) { if (cl && !{ raft: 1, rope: 1 }[o.kind]) continue; if (LOCS[LOC].desert && { pine: 1, oak: 1, fir: 1, appletree: 1, mato: 1, sappine: 1, sapoak: 1 }[o.kind]) continue;   /* Deserto: sem pinheiro, carvalho nem mato */ if (o.kind === 'flower' || o.kind === 'ftou' || o.kind === 'tuft' || (o.kind && o.kind.startsWith('bush')) || (fx && (o.kind === 'mato' && o.cutT > 0))) continue; objs.push(o); }   cleanWet(); for (const o of objs) if (FT[o.kind]) ftNorm(o); addExtras();   /* Casa: sem mato cortado; flores não existem mais */ spaceOut(); ensureRope(); actVer++; }
+  function loadObjs(list) { stale = true; objs.length = 0; EO.clear(); if (list && list.some(q => FT_OFF[q.kind || q[0]])) list = list.filter(q => !FT_OFF[q.kind || q[0]]); ftFix(list); const fx = LOCS[LOC].fixed, cl = LOCS[LOC].clean; if (cl) gateObjs(); for (const o of list) { if (cl && !{ raft: 1, rope: 1 }[o.kind]) continue; if (LOCS[LOC].desert && { pine: 1, oak: 1, fir: 1, appletree: 1, mato: 1, sappine: 1, sapoak: 1 }[o.kind]) continue;   /* Deserto: sem pinheiro, carvalho nem mato */ if (o.kind === 'flower' || o.kind === 'ftou' || o.kind === 'tuft' || (o.kind && o.kind.startsWith('bush')) || (fx && (o.kind === 'mato' && o.cutT > 0))) continue; objs.push(o); }   cleanWet(); for (const o of objs) if (FT[o.kind]) ftNorm(o); addExtras();   /* Casa: sem mato cortado; flores não existem mais */ spaceOut(); ensureRope(); actVer++; }
   function poolNear(x, y, r) { for (let _i4 = 0, p; _i4 < pocas.length && (p = pocas[_i4], true); _i4++) if (p.w > .3 && Math.hypot(p.x - x, p.y - y) < r) return p; return null; }
   function nearestPool(x, y, maxR) { let b = null, bd = maxR; for (let _i5 = 0, p; _i5 < pocas.length && (p = pocas[_i5], true); _i5++) { if (p.w < .4) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; b = p; } } return b; }
   function sipPool(x, y) { const p = poolNear(x, y, 50); if (p) p.w = Math.max(0, p.w - .08); }
@@ -1988,7 +2039,7 @@ const World = (() => {
         const ref = chunkCanvas(cx, cy); ref.__keep = 1; kept.push(ref); n++; if (gx && !gx.texs.has(ref)) { gx.bigF = -9; gx.fpx = 0; gx.drawImage(ref, 0, 0, 2, 2, 0, 0, 2, 2); await pz(); }
         for (let k = 0; k < 16; k += 2) { if (budget && performance.now() - tb > budget) return kept; const e = seaChunk(cx, cy, ref, k); e.c.__keep = 1; kept.push(e.c); n++; if (gx && !gx.texs.has(e.c)) { gx.bigF = -9; gx.fpx = 0; gx.drawImage(e.c, 0, 0, 2, 2, 0, 0, 2, 2); await pz(); } if (onP) onP(n, tot); } } catch (e) {} }
     return dry ? miss : kept; }   /* o mar tem 16 quadros por pedaço: antes só 3 subiam e o resto (uns 190 envios, ~50 milhões de pixels) travava logo ao entrar */
-  return { dims: () => [W, H], bounds: () => [EXT.x1, EXT.y0, EXT.y1], cacheN: () => cache.size, riv: () => rivers, warmGround, warm, shoreS, ed: edApi, openGate, waterPt, beach, trail: () => trail, pocas: () => pocas, poolNear, nearestPool, sipPool, pocaTick, shallow, inSolid, openGround, plant, okL, clearArea, inMato, matoNear, cutMato, trample, wearTick, wornList, setWorn, plateaus: () => plateaus, onPlat: (x, y) => { if (!plat) return false; const vx = Math.round(x / T), vy = Math.round(y / T); return !oob(vx, vy) && plat[vy * VW + vx] === 1; }, current: (x, y) => { if (!flowX) return null; const vx = Math.round(x / T), vy = Math.round(y / T); if (vx < 0 || vy < 0 || vx > W || vy > H) return null; const i = vy * VW + vx; return (flowX[i] || flowY[i]) ? [flowX[i] / 100, flowY[i] / 100] : null; }, isRope: (vx, vy) => ropeCells.has(vx * 1000 + vy), get falls() { return falls; }, get rivers() { return rivers; }, get act() { return act; }, get near() { return near; }, get nearR() { return nearR; }, setViewR(r) { if (ACT > 5000) return; const want = Math.max(1150, Math.round(r) + 150); if (want > ACT + 40 || want < ACT - 300) { ACT = Math.min(want, 6000); actT = 0; }   /* zoom baixo (0.3×): a tela mostra mais que 1150 de cada lado, então a área de objetos cresce junto */ const nr = Math.max(700, Math.min(ACT, Math.round(r))); if (nr > nearR + 40 || nr < nearR - 200) { nearR = nr; actT = 0; } },   /* near: objetos em volta do jogador (desenho e botão de ação usam esta lista menor) */ get clock() { return clock; }, set onWake(f) { onWake = f; }, tick, add, touch: () => { actVer++; }, ACT, size, init, draw, walkable, firm, swimmable, lvlAt: (vx, vy) => L(vx, vy), inWater, landDist, depthAt, bridgeSpot, bridgeNeighbors, refreshSolids: rebuildSolids, waterNear, loadObjs, land, spawn: () => spawnPt, get objs() { return objs; } };
+  return { objsSave: eoSave, ecSave: () => ECV, setEO: l => { EOR.clear(); for (const [k, a] of (l || [])) EOR.set(k, new Set(a)); }, dims: () => [W, H], bounds: () => [EXT.x1, EXT.y0, EXT.y1], cacheN: () => cache.size, riv: () => rivers, warmGround, warm, shoreS, ed: edApi, openGate, waterPt, beach, trail: () => trail, pocas: () => pocas, poolNear, nearestPool, sipPool, pocaTick, shallow, inSolid, openGround, plant, okL, clearArea, inMato, matoNear, cutMato, trample, wearTick, wornList, setWorn, plateaus: () => plateaus, onPlat: (x, y) => { if (!plat) return false; const vx = Math.round(x / T), vy = Math.round(y / T); return !oob(vx, vy) && plat[vy * VW + vx] === 1; }, current: (x, y) => { if (!flowX) return null; const vx = Math.round(x / T), vy = Math.round(y / T); if (vx < 0 || vy < 0 || vx > W || vy > H) return null; const i = vy * VW + vx; return (flowX[i] || flowY[i]) ? [flowX[i] / 100, flowY[i] / 100] : null; }, isRope: (vx, vy) => ropeCells.has(vx * 1000 + vy), get falls() { return falls; }, get rivers() { return rivers; }, get act() { return act; }, get near() { return near; }, get nearR() { return nearR; }, setViewR(r) { if (ACT > 5000) return; const want = Math.max(1150, Math.round(r) + 150); if (want > ACT + 40 || want < ACT - 300) { ACT = Math.min(want, 6000); actT = 0; }   /* zoom baixo (0.3×): a tela mostra mais que 1150 de cada lado, então a área de objetos cresce junto */ const nr = Math.max(700, Math.min(ACT, Math.round(r))); if (nr > nearR + 40 || nr < nearR - 200) { nearR = nr; actT = 0; } },   /* near: objetos em volta do jogador (desenho e botão de ação usam esta lista menor) */ get clock() { return clock; }, set onWake(f) { onWake = f; }, tick, add, touch: () => { actVer++; }, ACT, size, init, draw, walkable, firm, swimmable, lvlAt: (vx, vy) => L(vx, vy), inWater, landDist, depthAt, bridgeSpot, bridgeNeighbors, refreshSolids: rebuildSolids, waterNear, loadObjs, land, spawn: () => spawnPt, get objs() { return objs; } };
 })();
 
 // Teclado + joystick de toque (metade esquerda da tela).
@@ -7408,7 +7459,7 @@ const Save = (() => {
     return { v: VER, seed: CONFIG.SEED, w: CONFIG.WORLD_W, h: CONFIG.WORLD_H, at: Date.now(), tod: Weather.tod(), day: Weather.day(),
       p: { x: Math.round(P.x), y: Math.round(P.y), hp: P.hp, thirst: P.thirst, dir: P.dir, bleed: !!P.bleeding, carry: P.carry || false, sick: Math.round(P.sick || 0), food: Math.round(P.food ?? 100), warm: Math.round(P.warm ?? 100) }, inv: Object.assign({}, inv), cq: Entities.cqSave(), bm: Entities.bearMem(),
       wn: World.wornList(), tk: Entities.tracksList(), an: Entities.animalsList(), eco: Entities.ecoList(), ac: LOCS[LOC].fixed ? Entities.counts() : undefined,
-      objs: World.objs.filter(o => o.fall === undefined && !o.dead && !o.broken && !o.nosave).map(o => [o.kind, Math.round(o.x), Math.round(o.y), o.kind === 'mato' ? Math.round(o.cutT || 0) : o.kind.startsWith('sap') ? Math.round(o.g || 0) : o.kind === 'bridge' ? (o.nat ? 1 : 0) : (o.kind === 'fence' || o.kind === 'wall') ? (o.vert ? 1 : 0) : o.palmStump || o.palm ? 1 : (o.hp === undefined ? null : o.hp), o.kind === 'fence' ? o.stage : (o.kind === 'wall' || o.kind === 'door') ? { h: o.h || 1, op: o.open ? 1 : 0, lv: o.lv === 2 ? 2 : 1 } : o.kind === 'palm' ? o.co : o.kind === 'fire' ? { d: o.dmg || 0, i: o.fin | 0, t: Math.round((o.fct || 0) * 10) / 10, d: o.fdone | 0, a: o.fk || null, q: o.fo || null, k: o.fuelK || null, f: o.fuelN | 0, b: o.boilT || 0, n: o.boilN || 0, w: o.waterReady || 0 } : (o.ap || o.items || null), o.coT ? o.coT.map(v => Math.round(v)) : o.apT ? o.apT.map(v => Math.round(v)) : null]), rg: Entities.regrow().map(g => [Math.round(g.x), Math.round(g.y), Math.round(g.t)]) };
+      objs: World.objsSave().filter(o => o.fall === undefined && !o.dead && !o.broken && !o.nosave).map(o => [o.kind, Math.round(o.x), Math.round(o.y), o.kind === 'mato' ? Math.round(o.cutT || 0) : o.kind.startsWith('sap') ? Math.round(o.g || 0) : o.kind === 'bridge' ? (o.nat ? 1 : 0) : (o.kind === 'fence' || o.kind === 'wall') ? (o.vert ? 1 : 0) : o.palmStump || o.palm ? 1 : (o.hp === undefined ? null : o.hp), o.kind === 'fence' ? o.stage : (o.kind === 'wall' || o.kind === 'door') ? { h: o.h || 1, op: o.open ? 1 : 0, lv: o.lv === 2 ? 2 : 1 } : o.kind === 'palm' ? o.co : o.kind === 'fire' ? { d: o.dmg || 0, i: o.fin | 0, t: Math.round((o.fct || 0) * 10) / 10, d: o.fdone | 0, a: o.fk || null, q: o.fo || null, k: o.fuelK || null, f: o.fuelN | 0, b: o.boilT || 0, n: o.boilN || 0, w: o.waterReady || 0 } : (o.ap || o.items || null), o.coT ? o.coT.map(v => Math.round(v)) : o.apT ? o.apT.map(v => Math.round(v)) : null]), rg: Entities.regrow().map(g => [Math.round(g.x), Math.round(g.y), Math.round(g.t)]), eo: World.ecSave() };
   }
   let wiped = false, saveWarned = false;
   let soonT = 0; function soon() { clearTimeout(soonT); soonT = setTimeout(() => { soonT = 0; save(true); }, 1200); }   /* ações do jogo (equipar, pegar, baú, construir): salva 1x logo depois, não a cada toque (salvar trava ~20 ms no celular) */
@@ -7455,7 +7506,7 @@ const Save = (() => {
       if (a[0] === 'camptent') { o.bw = 40; o.bh = 12; } if (a[0] === 'campmesa') { o.bw = 20; o.bh = 8; } if (a[0] === 'campvaral') { o.bw = 40; o.bh = 6; } if (a[0] === 'camptree') { o.bw = 20; o.bh = 10; }
       if (a[0] === 'chest') { o.items = a[4] || {}; o.ap = undefined; o.bw = 14; o.bh = 8; }
       return o; }));
-    Entities.setBearMem(d.bm);
+    World.setEO(d.eo); Entities.setBearMem(d.bm);
     Entities.setRegrow((d.rg || []).map(g => ({ x: g[0], y: g[1], t: g[2] })));
     return true;
   }
