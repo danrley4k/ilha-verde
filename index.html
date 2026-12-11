@@ -447,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v412 · filhotes dormem respirando</div>
+<div id="tver">v413 · lince filhote deita e acorda</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -4205,6 +4205,7 @@ const Entities = (() => {
       if (m === 'climb') { w.dir = 'north'; return once('climb'); }
       if (m === 'hurt') return once('hurt');
       if (m === 'sleep') { const c = n('sleep_in'), dur = c ? c / fp('sleep_in') : 0; if (c && e < dur) return once('sleep_in'); return loop('sleep'); }
+      if (m === 'wake') return once('wake');
       if (m === 'eat') return loop('eat');
       if (m === 'groom') return loop(w.sp === 'lince' ? 'lick' : 'groom');
       const an = w.moving ? (w.running ? 'run' : 'walk') : 'idle', c = n(an); return c ? [S, an, Math.floor(w.t * fp(an)) % c] : [S, 'idle', 0]; }
@@ -4292,7 +4293,8 @@ const Entities = (() => {
       if (a.sp === 'esquilo') { const T = (mom && mom.up && mom.tree) || ecoNearTree(a.x, a.y, 520); if (T) { if (Math.hypot(T.x - a.x, T.y - a.y) < 30) { climbTo(T); return; } a.running = true; go(T.x, T.y + 4, K.run * .8); return; } }
       else if (mom && Math.hypot(mom.x - a.x, mom.y - a.y) > 55) { go(mom.x, mom.y, K.walk); return; }
       a.zz = true; if (a.mode !== 'sleep') set('sleep'); return; }
-    if (a.mode === 'sleep') set('idle', 1);
+    if (a.mode === 'sleep') { set('wake'); return; }
+    if (a.mode === 'wake') { const c = Assets.frames(K.sprite, 'wake', a.dir) || 0, dur = c ? c / (Assets.fps(K.sprite, 'wake') || 8) : .2; if (a.mt > dur) set('idle', 1); return; }
     if (a.mode === 'idle' && ecoWantsVisit(a, P)) { set('visit'); return; }
     if (a.mode === 'wander') { const d = Math.hypot(a.tx - a.x, a.ty - a.y); if (d < 8 || a.mt > 5 || !go(a.tx, a.ty, K.walk)) set('idle', eR(1.5, 4)); return; }
     if (mom) { const dm = Math.hypot(mom.x - a.x, mom.y - a.y); if (mom.up && mom.tree && a.sp === 'esquilo') { const T = mom.tree; if (Math.hypot(T.x - a.x, T.y - a.y) < 30) { climbTo(T); return; } go(T.x, T.y + 4, K.walk * 1.3); return; }
