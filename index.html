@@ -451,7 +451,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v431n · animais da Floresta ligados e voltam a nascer (sem onça/T-Rex)</div>
+<div id="tver">v431o · comida jogada distrai; bicho comendo não vê quem está atrás</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r" id="tmenur">Menu inicial<button id="tmenub">⌂ Voltar ao menu</button></div><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Sombras<button id="tsh">Ligadas</button></div><div class="r">Floresta em cache<button id="tfl">Ligada</button></div><div class="r">Modo voo (teste)<button id="tfly">Desligado</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -3142,11 +3142,15 @@ const Entities = (() => {
   const DANG = { east: 0, 'south-east': .785, south: 1.571, 'south-west': 2.356, west: 3.1416, 'north-west': -2.356, north: -1.571, 'north-east': -.785 };
   // agachado: o animal só percebe você de frente (e mais perto); por trás só se você encostar
   // presa distraída (dormindo, descansando, comendo, bebendo) ou de costas para o lobo: ele só é percebido bem de perto
+  const OLDDIET = { wolf: { r: 340, t: { meat: 1, cooked: 1, fish: 1 } }, bear: { r: 300, t: { meat: 1, cooked: 1, fish: 1, apple: 1, coconut: 1 } }, boar: { r: 260, t: { apple: 1, carrot: 1, coconut: 1 } } };
   const vulnPrey = a => !!(a.sleeping || a.nap > 0 || a.eat > 0 || a.drink > 0);
   const facingAway = (a, o) => { let d = Math.atan2(o.y - a.y, o.x - a.x) - (DANG[a.dir] || 0); d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); return d > 1.9; };
   function noticed(a, dp, r) {
-    const P = Player.p; if (!P.sneak || a.aware > World.clock) return dp < r; if (dp < 42) return true;
+    const P = Player.p, eating = a.eat > 0 || a.eatD > 0;   /* comendo (cabeça baixa): quase não vê quem está atrás */
+    if (dp < 42) return true;
     let d = Math.atan2(P.y - a.y, P.x - a.x) - (DANG[a.dir] || 0); d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+    if (!P.sneak || a.aware > World.clock) { if (!(a.aware > World.clock) && !P.run) { if (eating) r *= d > 1.9 ? .25 : d > 1.15 ? .45 : .7; else if (d > 1.9) r *= .55; } return dp < r; }   /* por trás ele enxerga bem menos (a menos que você corra e faça barulho) */
+    if (eating && d >= .8) return false;
     return d < 1.15 && dp < r;   // agachado de frente para o lobo: a área continua do mesmo tamanho (só some por trás)
   }
   // ---------- animais longe do jogador ----------
@@ -4955,6 +4959,13 @@ const Entities = (() => {
       if (a.far) wakeAnimal(a);
       Assets.touch(K.sprite, Math.abs(a.x - PR.x) < 600 && Math.abs(a.y - PR.y) < 600); // bicho acordado: carrega as animações básicas da espécie e, a <600 px, as raras também
       a.t += dt * (a.moving ? SPEED_K + .1 : 1);
+      if (OLDDIET[a.kind] && !a.script && !(a.angry > 0) && !(a.pursue > 0) && !(a.rage > 0) && !(a.windup > 0) && !(a.growl > 0) && !a.sleeping) {   /* comida jogada distrai: vem, come de cabeça baixa e não vê quem está atrás */
+        const dpF = Math.hypot(P.x - a.x, P.y - a.y);
+        if (a.dfood) { const f = a.dfood, fi = drops.indexOf(f);
+          if (fi < 0 || dpF < 40) { a.dfood = null; a.eatD = 0; a.eat = 0; }
+          else if (a.eatD > 0) { a.eatD -= dt; a.eat = a.eatD; a.moving = a.running = false; a.dir = dirOf(f.x - a.x, f.y - a.y); if (a.eatD <= 0) { drops.splice(fi, 1); a.dfood = null; a.eat = 0; a.hunger = Math.max(0, (a.hunger || 0) - 35); a.dck = 3; } continue; }
+          else { const dx = f.x - a.x, dy = f.y - a.y, dd = Math.hypot(dx, dy) || 1; a.dTO -= dt; if (dd < 26) { a.eatD = 4.5; a.moving = a.running = false; } else if (a.dTO <= 0) { a.dfood = null; a.dck = 4; } else { a.running = false; a.moving = step(a, dx / dd, dy / dd, K.walk * 1.15, dt) || false; if (!a.moving) a.dTO -= dt * 2; } continue; } }
+        else if ((a.dck = (a.dck || 0) - dt) <= 0) { a.dck = .8; const DI = OLDDIET[a.kind]; let bf = null, bd = DI.r; for (let i = 0; i < drops.length; i++) { const d = drops[i]; if (!DI.t[d.type] || d.age < 0) continue; const m = Math.hypot(d.x - a.x, d.y - a.y); if (m < bd) { bd = m; bf = d; } } if (bf) { a.dfood = bf; a.dTO = 14; } } }
       if (a.kind === 'boar') { if (a.hp < K.hp) a.hp = Math.min(K.hp, a.hp + dt * (a.rage > 0 || a.mode === 'atk' || a.mode === 'charge' ? .3 : 1.4)); updateBoar(a, dt, K, P); continue; }   // javali também se recupera (mais devagar em combate, rápido quando calmo)
       if (a.kind === 'woodpecker') { updateWoodpecker(a, dt, K, P); continue; }
       if (a.kind === 'urubu') { if (a.dead) continue; updateUrubu(a, dt, K, P); continue; }
@@ -5531,7 +5542,10 @@ const Entities = (() => {
     const p = Player.p; if (!p.carry || LOC === 'alvorada') return; const v = { south: [0, 1], 'south-west': [-.7, .7], west: [-1, 0], 'north-west': [-.7, -.7], north: [0, -1], 'north-east': [.7, -.7], east: [1, 0], 'south-east': [.7, .7] }[p.dir] || [0, 1];
     const x = p.x + v[0] * 30, y = p.y + v[1] * 24 + 6; World.add({ kind: p.carry === 'leaves' ? 'leaves' : 'log', palm: p.carry === 'palm' || undefined, x: World.land(x, y) ? x : p.x, y: World.land(x, y) ? y : p.y + 6, ph: 0 }); p.carry = false; showHud(); Save.soon();
   }
-  function drop(k, n) { if (LOC === 'alvorada') { Save.flash('Na Alvorada não pode soltar itens'); return; } n = Math.min(n, inv[k]); if (n <= 0 || !MAX[k]) return; inv[k] -= n; const P = Player.p; spawnDrop(k, P.x, P.y + 14, n, 3); showHud(); }
+  function drop(k, n) { if (LOC === 'alvorada') { Save.flash('Na Alvorada não pode soltar itens'); return; } n = Math.min(n, inv[k]); if (n <= 0 || !MAX[k]) return; inv[k] -= n; const P = Player.p;
+    if (THROWFOOD[k]) { const dv = DIRV[P.dir] || [0, 1], L = Math.hypot(dv[0], dv[1]) || 1; let tx = P.x, ty = P.y + 10; for (let r = 190; r >= 40; r -= 15) { const x = P.x + dv[0] / L * r, y = P.y + 10 + dv[1] / L * r; if (World.walkable(x, y) && !World.inWater(x, y)) { tx = x; ty = y; break; } } spawnDrop(k, tx, ty, n, .5); Save.flash('Você jogou ' + (k === 'meat' ? 'carne' : k === 'cooked' ? 'carne assada' : k === 'apple' ? 'maçã' : k === 'carrot' ? 'cenoura' : k === 'coconut' ? 'coco' : 'comida') + ' (distrai os bichos)'); showHud(); return; }
+    spawnDrop(k, P.x, P.y + 14, n, 3); showHud(); }
+  const THROWFOOD = { meat: 1, cooked: 1, apple: 1, carrot: 1, coconut: 1, fish: 1 };
   const STRUCT = { campfire: 'fire', fence: 'fence', shelter: 'shelter', chest: 'chest', bench: 'bench', carp: 'carp' };
   function placeItem(k) {
     if (LOC === 'alvorada') { Save.flash('Na Alvorada não pode colocar itens no chão'); return; }
