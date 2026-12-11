@@ -451,7 +451,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v429u · botões de zoom + e −</div>
+<div id="tver">v429v · HUD organizado: relógio menor, chat embaixo, zoom à esquerda</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -8858,6 +8858,15 @@ body.title #zb,body.title #chat,body.title #chatp,body:has(#bag[style*="flex"]) 
     const set = d => { z = Math.round(Math.max(.7, Math.min(2, z + d * .1)) * 10) / 10; window.ZOOMU = z; try { localStorage.setItem('iv_zoom', String(z)); } catch (e) {} show(); if (window.__resize) window.__resize(); };
     zb.addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(+b.dataset.z); }); show();
     for (const t of ['touchstart', 'mousedown', 'pointerdown']) zb.addEventListener(t, e => e.stopPropagation(), { passive: true }); }
+  /* ORGANIZAÇÃO DO HUD (deitado): relógio menor, chat embaixo entre o Auto e o botão de criar, zoom no lado esquerdo (nada em cima de outro botão) */
+  { const st = document.createElement('style'); st.textContent = `
+@media (orientation:landscape){
+#chat{left:calc(max(8px,env(safe-area-inset-left)) + 64px)!important;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 4px)!important;width:clamp(150px,calc(100vw - 64px - 380px),420px)!important}
+#clk{transform:translateX(-50%) scale(.62)!important;transform-origin:top center!important;top:4px!important}
+#zb{left:max(12px,env(safe-area-inset-left))!important;right:auto!important;top:max(176px,38vh)!important;flex-direction:row-reverse!important;gap:4px!important}
+#zb button{width:36px!important;height:36px!important;font-size:21px!important}
+}
+@media (orientation:portrait){#zb{left:max(12px,env(safe-area-inset-left))!important;right:auto!important;flex-direction:row-reverse!important;gap:4px!important}#zb button{width:36px!important;height:36px!important;font-size:21px!important}}`; document.head.appendChild(st); }
   paint(); return { log, open: () => setOpen(true), close: () => setOpen(false), entries: () => E };
 })();
 </script>
