@@ -447,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v455 · sombra das plantas sem quebrar lotes</div>
+<div id="tver">v456 · log completo: lógica, interface, chão e mar por parte</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -482,6 +482,7 @@ const LOCKEY = l => l === 'floresta' ? 'ilhaverde_save_v1' : l === 'alvorada' ? 
 // chega perto (Assets.touch) e são descarregados depois de TTL sem uso, para a memória de vídeo não crescer com o número de animações.
 window.FREEHZ = (() => { try { return localStorage.getItem('iv_free') === '1'; } catch (e) { return false; } })();
 window.FPS30 = (() => { try { return localStorage.getItem('iv_fps30') === '1'; } catch (e) { return false; } })();   /* 30 FPS travado: mais estável e frio em celular fraco */
+window.__uiAdd = (k, d) => { const A = window.__uiA || (window.__uiA = {}), q = A[k] || (A[k] = [0, 0]); q[0] += d; q[1]++; };   /* custo por parte do jogo, para o log de queda de FPS */
 window.AUTO30 = (() => { try { localStorage.removeItem('iv_auto30'); } catch (e) {} return false; })();   /* celular fraco: o jogo travou em 30 FPS sozinho numa sessão anterior */
 window.AUTO45 = (() => { try { localStorage.removeItem('iv_auto45'); } catch (e) {} return false; })();   /* trava automática de 30/45 FPS desligada: o FPS sobe e desce livre (só vale o botão 30 FPS das configurações) */
 window.GLMODE = (() => { try { if (/[?&#]gl=1/.test(location.href)) return true; if (/[?&#]gl=0/.test(location.href)) return false; const v = localStorage.getItem('iv_gl2'); return v !== 'off' && v !== 'auto'; } catch (e) { return true; } })();   /* motor de desenho: WebGL por padrão; volta ao Normal se o jogador escolher ou se ficar lento no aparelho */
@@ -1319,13 +1320,13 @@ const World = (() => {
     const nw = performance.now(); const idk = id0 + k;   /* montar um quadro de mar custa 20-100 ms: agora é feito aos poucos, uma casa por vez, dentro do que sobra do quadro (a água usa a fase vizinha já pronta enquanto isso) */
     const near = () => { for (let d = 2; d < 16; d += 2) { const o = SEAC.get(id0 + ((k + 16 - d) & 15)); if (o && o.ref === ref) { o.ut = nw; return o; } } for (let d = 2; d < 16; d += 2) { const o = SEAC.get(id0 + ((k + d) & 15)); if (o && o.ref === ref) { o.ut = nw; return o; } } return null; };
     if (!SEAJ && nw - SEAF >= 50) { SEAJ = { id: idk, gen: seaGen(cx, cy, ref, k), ft: -1 }; }
-    if (SEAJ && SEAJ.ft !== window.__ft0) { SEAJ.ft = window.__ft0; const hb = 1000 / Math.max(window.__hzMax || 60, 60), bud = Math.max(.7, hb * .4 - (nw - (window.__ft0 || nw))), t0 = performance.now(); let dn = false; try { while (performance.now() - t0 < bud) { if (SEAJ.gen.next().done) { dn = true; break; } } } catch (er) { dn = true; } if (dn) { SEAJ = null; SEAF = performance.now(); } }
+    if (SEAJ && SEAJ.ft !== window.__ft0) { SEAJ.ft = window.__ft0; const hb = 1000 / Math.max(window.__hzMax || 60, 60), bud = Math.max(.7, hb * .4 - (nw - (window.__ft0 || nw))), t0 = performance.now(); let dn = false; try { while (performance.now() - t0 < bud) { if (SEAJ.gen.next().done) { dn = true; break; } } } catch (er) { dn = true; } window.__uiAdd('mar: montar (fila normal)', performance.now() - t0); if (dn) { SEAJ = null; SEAF = performance.now(); } }
     e = SEAC.get(idk); if (e && e.ref === ref) { e.ut = nw; return e; }
     const nb = near(); if (nb) return nb;
     if (window.__ft0 === undefined) { const r = seaChunk(cx, cy, ref, k); SEAF = performance.now(); if (r) r.ut = SEAF; return r; }   /* fora do laço de quadros (carregamento): monta de uma vez */
     if (urg) {   /* pedaço VISÍVEL sem nenhuma fase pronta (buraco na água: faixa de cor diferente): trabalho urgente, com orçamento maior (~2,5 ms/quadro) até ficar pronto */
       let J = SEAJ && SEAJ.id === idk ? SEAJ : null; if (!J) { if (!SEAU2) SEAU2 = { id: idk, gen: seaGen(cx, cy, ref, k), ft: -1 }; J = SEAU2.id === idk ? SEAU2 : null; }
-      if (J && J.ft !== window.__ft0) { J.ft = window.__ft0; const t1 = performance.now(); let dn = false; try { while (performance.now() - t1 < 2.5) { if (J.gen.next().done) { dn = true; break; } } } catch (er) { dn = true; } if (dn) { if (J === SEAJ) SEAJ = null; else SEAU2 = null; SEAF = performance.now(); } }
+      if (J && J.ft !== window.__ft0) { J.ft = window.__ft0; const t1 = performance.now(); let dn = false; try { while (performance.now() - t1 < 2.5) { if (J.gen.next().done) { dn = true; break; } } } catch (er) { dn = true; } window.__uiAdd('mar: montar (urgente)', performance.now() - t1); if (dn) { if (J === SEAJ) SEAJ = null; else SEAU2 = null; SEAF = performance.now(); } }
       e = SEAC.get(idk); if (e && e.ref === ref) { e.ut = nw; return e; } }
     return null; }   /* pedaço novo sem nenhuma fase pronta: espera o job montar aos poucos (antes montava tudo de uma vez: pico de 30-80 ms) */
   function* seaGen(cx, cy, ref, K8) {   /* (gerador: pausa a cada casa para o mar ser montado aos poucos, sem travar o quadro) mar do pedaço: degradê de cor (estático, 1 canvas) + lista dos tiles de água p/ as ondas */
@@ -1417,7 +1418,8 @@ const World = (() => {
     if (wat) { const tc = SMTMP || (SMTMP = document.createElement('canvas')); if (tc.width !== 64) tc.width = tc.height = 64; const tg = tc.getContext('2d'); tg.putImageData(id, 0, 0); const gco = g.globalCompositeOperation; g.globalCompositeOperation = 'source-atop'; g.drawImage(tc, ox, oy); g.globalCompositeOperation = gco; return; }   /* tile com água: pinta a areia/grama suave só onde já havia chão (sem ler pixels de volta da placa de vídeo: lento) */
     g.putImageData(id, ox, oy);
   }
-  function chunkRows(g, cx, cy, j0, j1) {
+function chunkRows(...__A) { const __T = performance.now(); try { return chunkRows__w.apply(this, __A); } finally { window.__uiAdd('chão: montar pedaço (linhas)', performance.now() - __T); } }
+  function chunkRows__w(g, cx, cy, j0, j1) {
     for (let j = j0; j < j1; j++) for (let i = 0; i < CH; i++) { let tx = cx * CH + i, ty = cy * CH + j;
       if (tx < 0 || ty < 0 || tx >= W || ty >= H) { const d = deepCell(); tx = d[0]; ty = d[1]; }   /* fora do mapa: mar fundo, para a câmera poder seguir o personagem até a beirada */
       const [im, col, row, vr, fp] = pickTile(tx, ty);
@@ -1441,7 +1443,8 @@ const World = (() => {
     }
   }
   function chunkPut(id, c) { cache.set(id, c); c.__keep = 1; if (cache.size > CONFIG.CACHE_CHUNKS) { const k1 = cache.keys().next().value, o1 = cache.get(k1); cache.delete(k1); if (o1 && o1 !== c) { o1.__keep = 0; if (o1.width) { try { o1.width = o1.height = 0; } catch (e) {} } } } }   /* __keep: o chão pronto fica na placa de vídeo (não é devolvido em 5 s e reenviado quando você chega) */   /* libera o pedaço velho na hora */
-  let STC = null, GLX = null; function pendStrip(q, fin) { const ctx = GLX;   /* sobe para a GPU só as linhas já prontas (com 1 linha de folga por causa do suavizado das bordas) */
+  let STC = null, GLX = null; function pendStrip(...__A) { const __T = performance.now(); try { return pendStrip__w.apply(this, __A); } finally { window.__uiAdd('chão: enviar faixa à GPU', performance.now() - __T); } }
+  function pendStrip__w(q, fin) { const ctx = GLX;   /* sobe para a GPU só as linhas já prontas (com 1 linha de folga por causa do suavizado das bordas) */
     if (!ctx.prealloc || !ctx.texs || q.pre === -1) return;
     try { if (!q.pre) { q.c.__glv = 0; q.c.__keep = 1; if (!ctx.prealloc(q.c)) { q.pre = -1; return; } q.pre = 1; q.up = 0; }
       const hi = fin ? CH : Math.max(q.up, q.j - 1); if (hi > q.up) { const hh = (hi - q.up) * T; if (!STC) STC = document.createElement('canvas'); if (STC.width !== CH * T || STC.height !== hh) { STC.width = CH * T; STC.height = hh; } const sg = STC.getContext('2d'); sg.globalCompositeOperation = 'copy'; sg.drawImage(q.c, 0, q.up * T, CH * T, hh, 0, 0, CH * T, hh);
@@ -2563,7 +2566,8 @@ const Entities = (() => {
     else handQ = null;
   }
   let cqT = 0; const chip = document.getElementById('cqchip');
-  function queueTick(dt) {   /* fila da bancada: trabalha sozinha enquanto você estiver perto da bancada certa */
+function queueTick(...__A) { const __T = performance.now(); try { return queueTick__w.apply(this, __A); } finally { window.__uiAdd('fila de ações', performance.now() - __T); } }
+  function queueTick__w(dt) {   /* fila da bancada: trabalha sozinha enquanto você estiver perto da bancada certa */
     const p = Player.p; window.CRAFT_WORK = null; if (!CQ.length) { if (chip.style.display !== 'none') chip.style.display = 'none'; return; }
     const q = CQ[0]; let sb = null, sd = 230; for (const o of World.act) if (o.kind === q.st && !o.dead) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < sd) { sd = d; sb = o; } }
     q.pause = !sb; q.sb = sb;
@@ -2577,7 +2581,8 @@ const Entities = (() => {
   }   // à mão (botão 🛠); o resto só na bancada
   let craftMode = 'bench';
   let craftSel = null;
-  function renderCraft() {
+function renderCraft(...__A) { const __T = performance.now(); try { return renderCraft__w.apply(this, __A); } finally { window.__uiAdd('interface: bancada/craft', performance.now() - __T); } }
+  function renderCraft__w() {
     const keep = craftEl.querySelector('.cgg'); if (keep) craftEl._sc = keep.scrollTop;
     craftEl.classList.add('cg'); craftEl.innerHTML = '';
     const hd = document.createElement('div'); hd.className = 'cgh'; hd.innerHTML = '<b>' + (craftMode === 'hand' ? '🛠 Criar à mão' : craftMode === 'carp' ? '🪚 Bancada de carpinteiro' : '🪑 Bancada') + '</b><span id="cx">✕ Fechar</span>'; craftEl.appendChild(hd);
@@ -2620,7 +2625,8 @@ const Entities = (() => {
   for (const ev of ['touchstart', 'mousedown']) addEventListener(ev, e => { if (!document.body.classList.contains('crafting')) return; if (e.target.closest && e.target.closest('#craft,#gear,#tpanel,#toast')) return; e.stopPropagation(); e.preventDefault(); closeCraft(); }, { capture: true, passive: false });
   const hud = document.getElementById('hud');
   const MAX = { leather: 999, bench: 999, plank: 999, straw: 999, coconut: 999, twig: 999, skewer: 999, water: 3, bandage: 999, torch: 99, wood: 999, fiber: 999, stone: 999, apple: 999, meat: 999, cooked: 999, rope: 999, coal: 999, floor: 999, wall: 999, roof: 999, door: 999, campfire: 999, chest: 999, shelter: 999, carp: 999 }, NAME = { coal: 'Carvão', rope: 'Corda', floor: 'Piso', wall: 'Parede', roof: 'Telhado', door: 'Porta', campfire: 'Fogueira', chest: 'Baú', shelter: 'Abrigo', carp: 'Bancada de carpinteiro', leather: 'Couro', bench: 'Bancada', plank: 'Tábua', straw: 'Palha', coconut: 'Coco', skewer: 'Espeto', twig: 'Galho', water: 'Água fervida', bandage: 'Bandagem', wood: 'Madeira', fiber: 'Fibra', stone: 'Pedra', apple: 'Maçã', meat: 'Carne crua', cooked: 'Carne cozida' };
-  function showHud() {
+function showHud(...__A) { const __T = performance.now(); try { return showHud__w.apply(this, __A); } finally { window.__uiAdd('interface: HUD (itens/barra)', performance.now() - __T); } }
+  function showHud__w() {
     const P = Player.p, pc = v => Math.max(0, Math.min(100, Math.round(v === undefined ? 100 : v))); let ex = ''; if (P.warm < 35) ex += '🥶'; if (P.sick > 0) ex += '🤢'; if (P.bleeding) ex += '🩸'; if (wolfNear()) ex += '🐺';
     const hs = pc(P.hp / (P.maxhp || 100) * 100) + '|' + pc(P.food) + '|' + pc(P.thirst) + '|' + ex; if (false) { const bar = (ic, v, c, tt) => `<div class="vb" title="${tt} ${v}"><i>${ic}</i><s><u style="width:${v}%;background-color:${c}"></u></s></div>`; hud.innerHTML = bar('❤', pc(P.hp / (P.maxhp || 100) * 100), '#e0442e', 'Vida') + bar('🍗', pc(P.food), '#e8962e', 'Fome') + bar('💧', pc(P.thirst), '#3ea8e6', 'Sede') + (ex ? `<div class="st">${ex}</div>` : ''); } fireBtn.style.display = inv.campfire ? 'flex' : 'none'; dropBtn.style.display = P.carry ? 'flex' : 'none'; bandBtn.style.display = P.bleeding ? 'flex' : 'none'; if (!bandBtn._i && Assets.has('ic_bleed')) { bandBtn._i = 1; bandBtn.firstChild.nodeValue = ''; const bc = ic('bleed'); bc.style.cssText = 'width:30px;height:30px;image-rendering:pixelated'; bandBtn.insertBefore(bc, bandBtn.lastChild); } else if (!bandBtn._i) bandBtn.firstChild.nodeValue = '🩸'; bandBtn.lastChild.textContent = inv.bandage || 0; if (typeof Bag !== 'undefined') Bag.refresh(); if (typeof Build !== 'undefined') Build.refresh();
     if (!Assets.meta) return; const ORD = ['wood', 'coal', 'plank', 'fiber', 'straw', 'twig', 'stone', 'coconut', 'apple', 'meat', 'cooked', 'skewer', 'water', 'bandage', 'torch'], TOOLS = ['axe', 'pickaxe', 'spear', 'machete', 'bow', 'carrot', 'shovel'];
@@ -2789,7 +2795,8 @@ const Entities = (() => {
     }, 6000);
   }
   let breedT = 0;
-  function breedTick(dt) {
+function breedTick(...__A) { const __T = performance.now(); try { return breedTick__w.apply(this, __A); } finally { window.__uiAdd('bichos: reprodução', performance.now() - __T); } }
+  function breedTick__w(dt) {
     if (window.NO_OLD_ANIMALS && !animals.some(o => o.kind === 'deer' && !o.dead)) return;
     for (let _i9 = 0, a; _i9 < animals.length && (a = animals[_i9], true); _i9++) if (a.baby) { a.grow = (a.grow || 0) + dt; if (a.grow > BREED[a.kind].kitGrow) { a.baby = false; a.grow = 0; } }
     breedT += dt; if (breedT < 1) return; const d = breedT; breedT = 0;
@@ -3147,7 +3154,8 @@ const Entities = (() => {
     }
   }
   let noiseT = 0, crackT = 0;
-  function noiseTick(dt) {
+function noiseTick(...__A) { const __T = performance.now(); try { return noiseTick__w.apply(this, __A); } finally { window.__uiAdd('barulho', performance.now() - __T); } }
+  function noiseTick__w(dt) {
     const P = Player.p; noiseT -= dt; if (noiseT > 0) return; noiseT = .2; crackT -= .2;
     if (!P.moving || P.swim) return;
     if (P.sneak && !P.run) return;   /* agachado andando: não faz barulho nenhum (nem galho nem arbusto) */
@@ -4389,7 +4397,8 @@ const Entities = (() => {
     for (let i = 0; i < ECO.tgtRb; i++) { const p = ecoSpot(false, 0, 0, 380); if (p) ecoMake('rabbit', p[0], p[1], { sex: i % 2 ? 'f' : 'm' }); }
     for (let i = 0; i < ECO.tgtFx; i++) { const p = ecoSpot(false, 0, 0, 600); if (p) ecoMake('fox', p[0], p[1], { sex: i % 2 ? 'f' : 'm' }); }
   }
-  function ecoUpdate(dt) {
+function ecoUpdate(...__A) { const __T = performance.now(); try { return ecoUpdate__w.apply(this, __A); } finally { window.__uiAdd('bichos: ecossistema (ecoUpdate)', performance.now() - __T); } }
+  function ecoUpdate__w(dt) {
     if (animals.some(a => a.dead && a.sp)) animals = animals.filter(a => !(a.dead && a.sp));   /* morto vira só o corpo (antes ficava um em pé e outro deitado) */
     if (ECO.pend) ecoApplyPend();
     const P = Player.p;
@@ -4750,7 +4759,8 @@ const Entities = (() => {
   let GHOST = null;
   let lodF = 0;
   function nearGuest(a, r) { const G = window.NET_PTS; if (!G) return false; for (let i = 0; i < G.length; i++) if (Math.abs(a.x - G[i].x) < r && Math.abs(a.y - G[i].y) < r) return true; return false; }
-  function updateAnimals(DT) {
+function updateAnimals(...__A) { const __T = performance.now(); try { return updateAnimals__w.apply(this, __A); } finally { window.__uiAdd('bichos: sistema antigo (updateAnimals)', performance.now() - __T); } }
+  function updateAnimals__w(DT) {
     if (window.NO_OLD_ANIMALS && !animals.some(o => o.kind === 'deer' || o.kind === 'fawn')) return;
     const PR = Player.p; lodF++; const lvw = cam.vw > 1 ? cam.vw / 2 + 220 : 860, lvh = cam.vh > 1 ? cam.vh / 2 + 220 : 520; if (PR.sneak) PR.sneakT = World.clock;
     const hid = !PR.swim && !PR.raft && World.inMato(PR.x, PR.y, 22); PR.hidden = hid;   // última vez que você estava agachado
@@ -5307,7 +5317,8 @@ const Entities = (() => {
     if (window.Wear && inv.eq && Wear.K[inv.eq]) { Wear.hit(inv.eq); Wear.hit(inv.eq); }
     p.defT = 10; SK.cd[1] = 10 + SKCD[1];   /* a recarga só conta depois que a defesa termina */ Player.setSneak(false); if (Assets.hasAnim(window.SKIN || 'hm', 'guard')) Player.startAct('guard', null, () => {}, 'player', .6, true);   /* pose de guarda ao ativar */ p.battle = Math.max(p.battle, 4); Save.flash('🛡 Postura de defesa: dano pela metade por 10 s');
   }
-  function skTick(dt) {
+function skTick(...__A) { const __T = performance.now(); try { return skTick__w.apply(this, __A); } finally { window.__uiAdd('esqueletos/flechas', performance.now() - __T); } }
+  function skTick__w(dt) {
     const p = Player.p; for (let i = 0; i < 2; i++) if (SK.cd[i] > 0) SK.cd[i] = Math.max(0, SK.cd[i] - dt);
     const e0 = document.getElementById('sk0'), e1 = document.getElementById('sk1'); if (!e0) return;
     if (SK.bowCd > 0) SK.bowCd = Math.max(0, SK.bowCd - dt); const bw = bowOn(), has = bw || (inv.machete && inv.eq === 'machete'), s0 = bw ? (SK.bowCd > 0 ? 'cd' : 'rdy') : SK.cd[0] > 0 ? 'cd' : (has || SK.thrown) ? 'rdy' : '', s1 = SK.cd[1] > 0 ? (p.defT > 0 ? 'act' : 'cd') : 'rdy';
@@ -5668,7 +5679,8 @@ const Entities = (() => {
   })();
   let RXV = 12;   /* folga de detecção: a área verde aparece um pouco antes; ao apertar, o personagem anda até o ponto de uso */
   let GOTO = null, FORCE = false;
-  function findUse() {
+function findUse(...__A) { const __T = performance.now(); try { return findUse__w.apply(this, __A); } finally { window.__uiAdd('interação (findUse)', performance.now() - __T); } }
+  function findUse__w() {
     const p = Player.p; const RX = AUTO.on || window.NET_GUEST ? 0 : RXV; let best = null, bd = 70 + RX, label = ''; if (window.Dig && Dig.ug()) return Dig.ugUse(); if (p.swim) return null; if (window.Dig) { const dg = Dig.use(); if (dg) return dg; }
     { const tr = World.trail(); if (tr && !p.carry && Math.hypot(tr.x - p.x, tr.y - p.y) < 62 + RX) return { o: { kind: 'trilha', to: tr.to }, label: '🧭 Ir para ' + LOCS[tr.to].name }; }   /* perto da placa da trilha: viajar tem prioridade */
     { const cn = World.near.find(o => o.kind === 'caetano' && Math.hypot(o.x - p.x, o.y - p.y) < 100 + RX); if (cn) return { o: cn, label: '💬 Falar com Caetano' }; }
@@ -6402,7 +6414,8 @@ const Bag = (() => {
   const defOf = () => window.ARMOR_DEF ? window.ARMOR_DEF() : 0;   /* defesa: soma das armaduras equipadas (ainda não há armaduras no jogo) */
   const statTxt = P => `<span title="Velocidade de corrida">🏃<b>${spdOf(P)}</b></span><span title="Ataque (arma equipada)">⚔<b>${Entities.eqInfo().dmg}</b></span><span title="Defesa">🛡<b>${defOf()}</b></span>`;
   const isEq = k => k === inv.eq || k === inv.eq2 || Object.values(inv.arm || {}).includes(k) || (k === 'torch' && (Player.p.torchHold || performance.now() < (Player.p.torchUntil || 0)));
-  function render() {
+  function render() { const __T = performance.now(); try { return render__w(); } finally { window.__uiAdd('interface: mochila (montar)', performance.now() - __T); } }
+  function render__w() {
     sig = JSON.stringify(inv) + sel + (isEq('torch') ? 'T' : '');
     const S = Entities.STACK, CAP = Entities.bagCap(), list = arrange();   /* cada pilha de até 20 ocupa um espaço, na posição que o jogador escolheu; o equipado fica fora */
     const used = list.filter(Boolean).length, LV = ['Sem mochila', 'Mochila', 'Mochila reforçada'][inv.bag | 0], P = Player.p;
@@ -6486,7 +6499,8 @@ const Bag = (() => {
   function stacks() { return arrange().map(e => e ? [e[0][0], e[1], e[0][3]] : null); }   /* mesma ordem da mochila (os 5 primeiros = barra rápida) */
   const typeOf = k => { const it = ITEMS.find(i => i[0] === k); return it ? it[3] : ''; };
   let vsig = '';
-  function vitalsLive() { const P = Player.p, sp = el.querySelector('.pv .vt'), u = el.querySelector('.pvb u'); if (!sp) return; const t = vitTxt(P) + '|' + statTxt(P); if (t === vsig) return; vsig = t; sp.textContent = vitTxt(P); const st = el.querySelector('.st'); if (st) st.innerHTML = statTxt(P); if (u) u.style.width = Math.max(0, Math.min(100, P.hp / (P.maxhp || 100) * 100)) + '%'; }   /* com a mochila aberta, vida/fome/sede continuam mudando na tela */
+function vitalsLive(...__A) { const __T = performance.now(); try { return vitalsLive__w.apply(this, __A); } finally { window.__uiAdd('interface: mochila (vitais)', performance.now() - __T); } }
+  function vitalsLive__w() { const P = Player.p, sp = el.querySelector('.pv .vt'), u = el.querySelector('.pvb u'); if (!sp) return; const t = vitTxt(P) + '|' + statTxt(P); if (t === vsig) return; vsig = t; sp.textContent = vitTxt(P); const st = el.querySelector('.st'); if (st) st.innerHTML = statTxt(P); if (u) u.style.width = Math.max(0, Math.min(100, P.hp / (P.maxhp || 100) * 100)) + '%'; }   /* com a mochila aberta, vida/fome/sede continuam mudando na tela */
   return { refresh: () => { if (open) { const s = JSON.stringify(inv) + sel + (isEq('torch') ? 'T' : ''); if (s !== sig) render(); else vitalsLive(); } }, toggle, stacks, typeOf, info, dropSlot, split, names: () => ITEMS, get open() { return open; } };
 })();
 
@@ -6541,7 +6555,8 @@ const HUD2 = (() => {
   let sig = '', psig = '', faceK = '';
   function face() { const K = window.SKIN || 'hm', cv = document.getElementById('pface'); if (!cv || !Assets.meta) return; const f = Assets.meta.frames[K + '/stand/south/0']; if (!f) return; const pg = Assets.pg[f[6]]; if (!pg || !pg.img) return; if (faceK === K) return; faceK = K;
     const g = cv.getContext('2d'); g.clearRect(0, 0, 64, 64); g.imageSmoothingEnabled = false; const hw = Math.round(f[2] * .62), hh = Math.round(f[3] * .42), sx = f[0] + Math.round((f[2] - hw) / 2), sc = 64 / Math.max(hw, hh) * 1.05; g.drawImage(pg.img, sx, f[1], hw, hh, 32 - hw * sc / 2, 6, hw * sc, hh * sc); }
-  function update() {
+  function update() { const __T = performance.now(); try { return update__w(); } finally { window.__uiAdd('interface: HUD do jogador', performance.now() - __T); } }
+  function update__w() {
     if (!Assets.meta || typeof Player === 'undefined') return; const P = Player.p;
     face(); try { const st = Entities.secState(); if (swapb._st !== st) { swapb._st = st; swapb.classList.toggle('lk', st === 'lk'); } } catch (e) {}
     const nm = (() => { try { return (JSON.parse(localStorage.getItem('iv_char') || '{}').nome || '').trim(); } catch (e) { return ''; } })() || 'Sobrevivente';
@@ -6628,7 +6643,8 @@ const Chest = (() => {
   const cRoom = k => { if (cur.loot) return 0; const n = cur.items[k] | 0, part = n > 0 && n % S() ? S() - n % S() : 0; return part + Math.max(0, SL - cUsed()) * S(); };
   function stacks(src) { const L = []; for (const k in src) { if (!ok(k) && src !== cur.items) continue; let n = src[k] | 0; while (n > 0) { L.push([k, Math.min(S(), n)]); n -= S(); } } return L; }
   function grid(src, cap, side) { const L = stacks(src); let h = '<div class="cg">'; for (let i = 0; i < Math.max(cap, L.length); i++) { const e = L[i]; h += e ? `<div class="ci" data-t="${e[0]}" data-n="${e[1]}" data-w="${side}"><i></i><em>${e[1]}</em></div>` : '<div class="ci emp"></div>'; } return h + '</div>'; }
-  function render() {
+  function render() { const __T = performance.now(); try { return render__w(); } finally { window.__uiAdd('interface: baú/loot', performance.now() - __T); } }
+  function render__w() {
     if (!cur) return; cur.items = cur.items || {}; const LT = !!cur.loot; if (LT) { cur.c.meat = cur.items.meat | 0; cur.c.hide = cur.items.leather | 0; } if (cur.rc) try { localStorage.setItem('iv_rc', JSON.stringify({ has: 1, items: cur.items })); } catch (e) {}
     const bu = Entities.slotsUsed(), bc = Entities.bagCap(), CS = LT ? 4 : SL;
     el.innerHTML = `<div class="bh"><b>${LT ? '🥩 ' + cur.title : cur.rc ? '🛶 Baú da jangada' : '📦 Baú'}</b>${LT || cur.rc ? '' : `<button class="cbt" data-x="mv">✋ Mover</button><button class="cbt${cUsed() ? ' off' : ''}" data-x="up">🎒 Recolher</button>`}<span id="cxx">✕</span></div><div class="c2"><div class="cp" data-w="b"><div class="ct">🎒 Mochila <span>${bu}/${bc}</span>${LT ? '' : '<button data-a="all-b">Guardar tudo ➜</button>'}</div>${grid(inv, bc, 'b')}</div><div class="cp" data-w="c"><div class="ct">${LT ? '🥩 Recursos' : '📦 Baú'} <span>${LT ? '' : cUsed() + '/' + SL}</span><button data-a="all-c">⬅ Pegar tudo</button></div>${grid(cur.items, CS, 'c')}</div></div><small>${LT ? 'Arraste ou toque nos recursos para passar para a mochila.' : 'Toque numa pilha para passar para o outro lado, ou arraste.'}</small>`;
@@ -6733,7 +6749,8 @@ const FireMenu = (() => {
     else return;
     Entities.refresh(); Save.soon(); render();
   }
-  function render() {
+  function render() { const __T = performance.now(); try { return render__w(); } finally { window.__uiAdd('interface: barra de itens/equip.', performance.now() - __T); } }
+  function render__w() {
     sig = state(); const L = lit(), p = Player.p, S = Bag.stacks();
     const nIn = f.fin | 0, nOut = f.fdone | 0, nF = f.fuelN | 0, boil = f.boilT > 0, wr = f.waterReady > 0;
     const can = z => sel && okFor(z, sel) ? ' can' : '';
@@ -6921,7 +6938,8 @@ const Build = (() => {
   const MODES = [['place', '✋', 'Construir'], ['rem', '🗑', 'Remover'], ['up', '🪚', 'Melhorar'], ['turn', '↻', 'Girar peça']];
   const modeNow = () => remove ? 'rem' : upg ? 'up' : turn ? 'turn' : 'place';
   function setMode(m) { remove = m === 'rem'; upg = m === 'up'; turn = m === 'turn'; target = null; check(); render(); }
-  function render() {
+  function render() { const __T = performance.now(); try { return render__w(); } finally { window.__uiAdd('interface: painel', performance.now() - __T); } }
+  function render__w() {
     sig = sigOf();
     const md = MODES.find(m => m[0] === modeNow()), isP = md[0] === 'place';
     let h = '';
@@ -8282,7 +8300,7 @@ const Title = (() => {
     if (!errBox) { errBox = document.createElement('div'); errBox.style.cssText = 'position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;background:#400d;color:#fff;font:11px/1.35 monospace;padding:8px;border-radius:8px;max-height:40vh;overflow:auto;word-break:break-all;user-select:text'; errBox.onclick = () => { errBox.style.display = 'none'; }; document.body.appendChild(errBox); }
     errBox.style.display = 'block'; errBox.textContent = '⚠ Erro (toque para fechar e me mande foto):\n' + window.__errs.slice(-3).join('\n\n'); } catch (_) {} }
   let slD = 0, slW = '', pkW = '', pkD = 0, pkT = 0;   /* qual parte deixou o pior quadro lento (aparece no FPS como 'pico') */
-  const sf = (where, f) => { const t0 = pn(); try { f(); } catch (e) { reportErr(e, where); } const d = pn() - t0; if (d > slD) { slD = d; slW = where; } };
+  const sf = (where, f) => { const t0 = pn(); try { f(); } catch (e) { reportErr(e, where); } const d = pn() - t0; window.__uiAdd('lógica: ' + where, d); if (d > slD) { slD = d; slW = where; } };
   /* ===== por que o FPS caiu: a cada 0,5 s mede o quadro (JS, texturas, lixo da memória, ritmo da tela) e escreve o MOTIVO no log ===== */
   let wI = [], dgHeap = 0, dgHz = [], dgPk = [], dgBat = ''; try { if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { dgBat = Math.round(b.level * 100) + '%' + (b.charging ? ' carregando' : ' na bateria'); }; u(); b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); }).catch(() => {}); } catch (e) {}
   function whyDrop(s) {   /* s: números medidos na janela de 0,5 s; devolve {why, det} (separado para poder testar) */
@@ -8299,13 +8317,15 @@ const Title = (() => {
       else R.unshift('gargalo fora do JS (JS só ' + js.toFixed(1) + ' ms de ' + s.iv.toFixed(1) + ' ms por quadro; quadros mais rápidos ' + s.min.toFixed(1) + ' ms): placa de vídeo ocupada ou o celular baixou o clock por calor' + (s.res < 1 ? ' (resolução já em ' + Math.round(s.res * 100) + '%)' : ''));
     }
     const tot = Math.max(.1, js), rk = names.map((n, i) => [n, P[i]]).sort((a, b) => b[1] - a[1]).filter(x => x[1] > .2).slice(0, 3).map(x => x[0] + ' ' + x[1].toFixed(1) + ' ms (' + Math.round(100 * x[1] / tot) + '%)').join(', '), fl = [s.lowfx ? 'efeitos reduzidos' : '', s.lite ? 'modo leve' : '', s.thin ? 'menos mato' : ''].filter(Boolean).join('/');
-    return { why: R.join(' + '), det: 'PESA: ' + rk + ' · sombras ' + (s.sh | 0) + ' · lotes ' + (s.glc | 0) + (s.gpu ? ' · ' + s.gpu : '') + (fl ? ' · ' + fl : '') + dpTxt() + ' | JS ' + P.map(x => x.toFixed(1)).join('+') + ' ms · quadro médio ' + s.iv.toFixed(1) + ' (mín ' + s.min.toFixed(1) + ' · pior ' + Math.round(s.worst) + ') · envios ' + s.up + (s.upPx ? ' ' + Math.round(s.upPx / 1000) + 'k px' : '') + (dgBat ? ' · bateria ' + dgBat : '') + ' · jogando há ' + Math.round(performance.now() / 60000) + ' min · dedo ' + (s.fing ? 'na tela' : 'solto') + (s.fing ? ', parado há ' + s.still + ' s' : '') };
+    return { why: R.join(' + '), det: 'PESA: ' + rk + ' · sombras ' + (s.sh | 0) + ' · lotes ' + (s.glc | 0) + (s.gpu ? ' · ' + s.gpu : '') + (fl ? ' · ' + fl : '') + dpTxt() + uiTxt() + ' | JS ' + P.map(x => x.toFixed(1)).join('+') + ' ms · quadro médio ' + s.iv.toFixed(1) + ' (mín ' + s.min.toFixed(1) + ' · pior ' + Math.round(s.worst) + ') · envios ' + s.up + (s.upPx ? ' ' + Math.round(s.upPx / 1000) + 'k px' : '') + (dgBat ? ' · bateria ' + dgBat : '') + ' · jogando há ' + Math.round(performance.now() / 60000) + ' min · dedo ' + (s.fing ? 'na tela' : 'solto') + (s.fing ? ', parado há ' + s.still + ' s' : '') };
   }
   function dpTxt() { const S = window.__dpS; if (!S) return ''; const N = ['objetos', 'itens', 'corpos', 'bichos', 'jogador', '', 'sombra de árvore no chão', 'mato', 'árvores', 'luz/efeitos'], r = []; for (let k = 0; k < 10; k++) if (N[k] && S[k] > .15) r.push(N[k] + ' ' + S[k].toFixed(1) + ' ms (' + Math.round(S[11 + k]) + ')'); return ' · DESENHO: ' + r.sort((a, b) => parseFloat(b.split(' ').slice(-3, -2)) - parseFloat(a.split(' ').slice(-3, -2))).join(', ') + ' · sombras projetadas (dentro dos itens) ' + S[10].toFixed(1) + ' ms (' + Math.round(S[21]) + ')' + dpKind(); }
+  function uiTxt() { const S = window.__uiS, N = window.__uiN || 1; if (!S) return ''; const a = Object.keys(S).map(k => [k, S[k][0] / N, S[k][1], S[k][0]]).filter(x => x[1] > .08 || x[3] > 12).sort((x, y) => y[1] - x[1]).slice(0, 9); return (window.__uiThr ? ' · INTERFACE ABERTA (mochila/bancada/baú: o mundo roda a 20 quadros de propósito)' : '') + (a.length ? ' · TUDO: ' + a.map(x => x[0] + (x[0].indexOf('tarefa longa') === 0 ? ' ' + Math.round(x[3]) + ' ms no total' : ' ' + x[1].toFixed(2) + ' ms/quadro') + ' (' + x[2] + 'x)').join(', ') : ''); }
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__uiAdd('tarefa longa do navegador (>50 ms)', e.duration); }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
   function dpKind() { const K = window.__dpKS; if (!K) return ''; const a = Object.keys(K).map(k => [k, K[k][0], K[k][1]]).filter(x => x[1] > .1).sort((x, y) => y[1] - x[1]).slice(0, 5); return a.length ? ' · TIPOS: ' + a.map(x => x[0] + ' ' + x[1].toFixed(1) + ' ms (' + Math.round(x[2]) + ')').join(', ') : ''; }
   window.__whyDrop = whyDrop; try { const tm = e => { window.__tmvT = performance.now(); }, tc = e => { window.__tdown = e.touches ? e.touches.length : 0; }; document.addEventListener('touchmove', tm, { passive: true, capture: true }); for (const n of ['touchstart', 'touchend', 'touchcancel']) document.addEventListener(n, tc, { passive: true, capture: true }); } catch (e) {}   /* dedo na tela / parado: o Android baixa a taxa da tela para 60 Hz quando o dedo fica parado */
   function dgWin(frames, fpsT, tU, tW, tE, tC, worst) {
-    const now = performance.now(), fps = Math.round(frames / fpsT);
+    const now = performance.now(), fps = Math.round(frames / fpsT); window.__uiS = window.__uiA || {}; window.__uiA = {}; window.__uiN = Math.max(1, frames);
     window.__lite90 = false;   /* tela 90/120 Hz: abaixo de 57 FPS liga o modo leve (sombra de 1 camada, mar com menos quadros) e só desliga com mais de 70 por 10 s; 60 FPS parado/limitado pelo Android é normal */
     dgPk.push([now, fps]); while (dgPk.length && now - dgPk[0][0] > 10000) dgPk.shift();
     if (hz) { dgHz.push([now, hz]); while (dgHz.length && now - dgHz[0][0] > 120000) dgHz.shift(); } const hzMax = dgHz.reduce((m, e) => Math.max(m, e[1]), hz || 0), pk = dgPk.reduce((m, e) => Math.max(m, e[1]), 0);
@@ -8350,7 +8370,7 @@ const Title = (() => {
     if (ivs.length >= 30 && now - hzT > 500) { hzT = now; const s = ivs.slice().sort((a, b) => a - b), p = s[Math.floor(s.length * .2)]; hz = Math.round(1000 / p); window.__hzHi = hz >= 90; window.__hzMax = Math.max(hz, window.__hzMax || 0); cap = p < 14 && !window.FREEHZ ? 1 : 0; }   /* tela de 90/120 Hz: o jogo fica em 60 FPS fixos (antes ia 55–90 variando), economiza bateria e não esquenta */
     { const _ui = !window.BENCH && !Title.active && (document.body.classList.contains('crafting') || (_bagEl && _bagEl.style.display === 'flex') || (_chestEl && _chestEl.style.display === 'block')) && /Mali|PowerVR|Adreno[^0-9]*[2-6]\d\d\b/i.test(String(ctx.gpu || '')); window.__uiThr = _ui; const cm = _ui ? 1000 / 20 : window.BENCH ? 0 : (window.FPS30 || window.AUTO30) ? 1000 / 30 : cap ? 1000 / (window.AUTO45 ? 45 : 60) : 0;   /* com bancada/mochila/baú abertos o mundo atrás roda a 20 quadros: sobra processador para o menu rolar suave em celular fraco */ if (cm) { if (now < nextT - 2) { requestAnimationFrame(frame); return; } nextT = Math.max(nextT + cm, now + cm * .5); } }   /* ritmo fixo: em 90 Hz desenha 2 de cada 3 telas = 60 FPS */
     if (window.TRAVEL_LOCK) { last = now; requestAnimationFrame(frame); return; }   /* saiu do local (mapa de viagem / carregando): o mapa atual fica desligado, sem atualizar nem desenhar */
-    const dtRaw = (now - last) / 1000; last = now; window.__ft0 = performance.now(); const dt = Math.min(dtRaw, .05); Assets.tick(now);
+    const dtRaw = (now - last) / 1000; last = now; window.__ft0 = performance.now(); const dt = Math.min(dtRaw, .05); { const _ta = pn(); Assets.tick(now); window.__uiAdd('carregar/descarregar imagens', pn() - _ta); }
     slD = 0; slW = ''; const a0 = pn(); const TT = Title.active; if (TT) Title.update(dt);
     if (!Death.active && !window.TRAVEL_LOCK) { sf('mundo', () => World.tick(dt, Player.p.x, Player.p.y)); if (window.__fishTick) sf('pesca', () => window.__fishTick(dt)); if (!TT && !(window.EDITOR && window.EDITOR.on)) { sf('ataque', () => { if (window.DIG_LOCK) return; if (window.__atkHeld && window.__atkHeld()) Entities.mainPress(); else if (window.__ctxHeld && window.__ctxHeld()) Entities.ctxHold(); }); sf('jogador', () => { Player.update(dt, window.DIG_LOCK ? { x: 0, y: 0, sprint: false } : Entities.auto(dt, Input.axis())); if (window.Dig) Dig.tick(dt); }); } sf('bichos', () => Entities.update(dt)); sf('mar', () => Sea.update(dt)); sf('clima', () => Weather.update(dt, vw, vh)); sf('som', () => Sfx.update(dt)); sf('rede', () => Net.update(dt)); if (!TT) sf('save', () => Save.update(dt)); } const a1 = pn();
     { const sT = window.DIG_K || ((!TT && Player.p.act && Player.p.act.anim === 'siu') ? 1.4 : 1); let f = window.__siuF || 1; if (f !== sT) { f += (sT - f) * Math.min(1, dt * (window.DIG_ZF || (sT > f ? 2.6 : 3))); if (Math.abs(sT - f) < .004) f = sT; window.__siuF = f; const q = Math.round(f * 100) / 100; if (q !== (window.__siuK || 1)) { window.__siuK = q; resize(); } } }   /* comemoração: câmera aproxima suave e depois volta ao normal */
@@ -8363,7 +8383,7 @@ const Title = (() => {
     const b0 = pn(); if (!(window.NOL && window.NOL.ground)) World.draw(ctx, camX, camY, vw, vh); const b1 = pn();
     if (!(window.NOL && window.NOL.ents)) { Sea.draw(ctx, camX, camY, vw, vh); try { Entities.drawHint(ctx, camX, camY); } catch (e) {} Entities.draw(ctx, camX, camY, vw, vh, Player); try { Entities.drawSay(ctx, camX, camY, vw, vh); } catch (e) {} } const b2 = pn();
     if (!(window.NOL && window.NOL.wx)) Weather.draw(ctx, vw, vh, camX, camY); try { if (window.Dig && Dig.on) Dig.over(ctx, vw, vh, camX, camY); } catch (e) {} if (ctx.end) ctx.end(); const b3 = pn();
-    if (ctx.isGL && (++warmF % 20) === 0 && window.__room('wc')) warmChar(); if (ctx.isGL && window.__room('pre')) { idleWarm(); litPre(); }
+    if (ctx.isGL && (++warmF % 20) === 0 && window.__room('wc')) warmChar(); if (ctx.isGL && window.__room('pre')) { const _tp = pn(); idleWarm(); litPre(); window.__uiAdd('pré-aquecer luz/texturas', pn() - _tp); }
     tU += a1 - a0; tW += b1 - b0; tE += b2 - b1; tC += b3 - b2; { const J = window.__jsA || (window.__jsA = { u: 0, w: 0, e: 0, c: 0, n: 0 }); J.u += a1 - a0; J.w += b1 - b0; J.e += b2 - b1; J.c += b3 - b2; J.n++; } if (dtRaw > ((window.FPS30 || window.AUTO30) ? .045 : .026)) spikes++;
     frames++; fpsT += dtRaw; if (wI.length < 200) wI.push(dtRaw * 1000); if (dtRaw * 1000 > worst) { worst = dtRaw * 1000; if (worst > 22) { let w = slW, d = slD; if (b1 - b0 > d) { d = b1 - b0; w = 'chão'; } if (b2 - b1 > d) { d = b2 - b1; w = 'desenho'; } if (b3 - b2 > d) { d = b3 - b2; w = 'envio GPU'; } if (d < 6) { w = 'fora do JS'; d = worst; } if (d > pkD || now - pkT > 3000) { pkW = w; pkD = d; pkT = now; } } }
     if (fpsT >= .5) { window.__fps = Math.round(frames / fpsT); try { dgWin(frames, fpsT, tU, tW, tE, tC, worst); } catch (e) {} const f1 = x => (x / frames).toFixed(1); fpsEl.textContent = `${ctx.isGL ? 'GL · ' : ''}${Math.round(frames / fpsT)} FPS · pior ${Math.round(worst)}\nlag ${spikes}${hz ? ' · ' + hz + 'Hz' + (cap ? '→60' : '') : ''}\nJS ${f1(tU)}+${f1(tW)}+${f1(tE)}+${f1(tC)} ms${pkW && now - pkT < 3000 ? ' · pico: ' + pkW + ' ' + Math.round(pkD) : ''}${ctx.isGL ? '\n' + ctx.gpu + ' · lotes ' + (window.__glc | 0) + ' · envios ' + ctx.up + (ctx.up ? ' (' + Math.round(ctx.upPx / 1000) + 'k px)' : '') : ''}`; if (ctx.isGL) { ctx.up = 0; ctx.upPx = 0; } const fp = frames / fpsT;
@@ -8878,7 +8898,7 @@ body.title #chat,body.title #chatp,body:has(#bag[style*="flex"]) :is(#chat,#chat
   /* erros e quedas de FPS, com a posição, para ajudar a achar o problema */
   let lastFps = 0, lastWarn = 0;
   function inLoad() { try { const d = document.getElementById('tload'); return !!(Title.active || window.__hlW || (d && d.style.display !== 'none' && getComputedStyle(d).display !== 'none')); } catch (e) { return false; } }   /* tela inicial e carregamento não entram no log de desempenho */
-  function fpsCheck() { const f = window.__fps | 0, now = Date.now(), dg = window.__dgW; if (window.__uiThr || inLoad()) { window.__dgW = null; return; }
+  function fpsCheck() { const f = window.__fps | 0, now = Date.now(), dg = window.__dgW; if (inLoad()) { window.__dgW = null; return; }
     if (dg && performance.now() - dg.t > 6000) { window.__dgW = null; return; }   /* aviso velho demais (a queda já passou) */
     if (dg && now - lastWarn > 4000) { window.__dgW = null; lastWarn = now; log('warn', 'FPS caiu ' + dg.pk + ' → ' + dg.fps + (dg.hz ? ' (tela ' + dg.hz + ' Hz)' : '') + ' · MOTIVO: ' + dg.why + ' | ' + dg.det + ' | cena: ' + sceneInfo(), true); }
     else if (!dg && f && f < 45 && now - lastWarn > 6000) { lastWarn = now; const t = ((document.getElementById('fps') || {}).textContent || '').split('\n').join(' | '); log('warn', 'FPS baixo ' + f + ' · ' + t.replace(/^GL · /, '').slice(0, 130) + ' | cena: ' + sceneInfo(), true); } }
