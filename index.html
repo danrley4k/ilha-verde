@@ -447,7 +447,7 @@ try { var h = location.hash, tv = /viagem=|skip/.test(h) || sessionStorage.getIt
 <div id="rot">↻</div><canvas id="game"></canvas><div id="tfade"></div><div id="ttoast"></div>
 <div id="title"><div id="tlogo"><h1 class="tt">ÚLTIMA CAÇADA</h1><p>SOBREVIVÊNCIA</p></div>
 <div id="tmenu"><button id="tcont" style="display:none">▶ Continuar<small>retomar a aventura salva</small></button><button id="tsolo">✦ Nova aventura</button><button id="tmundo">🌍 Mundo Grande<small>mar gigante, rios, montanhas e deserto</small></button><button id="tmulti" class="dim">🌐 Multiplayer<i>EM BREVE</i></button><button id="tset">⚙ Configurações</button></div>
-<div id="tver">v414 · filhotes acordam</div>
+<div id="tver">v415 · raposa deita e acorda</div>
 <div id="tchar"><div class="bx"><canvas class="pv" id="tcpv" width="150" height="150"></canvas><div class="cl"><h3>Seu personagem</h3><input id="tcname" maxlength="14" placeholder="Nome" autocomplete="off"><div class="sx"><button id="tcm" class="on">♂ Masculino</button><button id="tcf">♀ Feminino</button></div><button class="go" id="tcgo">Começar ▶</button></div></div></div>
 <div id="tpanel"><h3>⚙ Configurações</h3><div class="r">Música<button id="tmus">Ligada</button></div><div class="r">Efeitos sonoros<button id="tsnd">Ligado</button></div><div class="r">Gráficos<button id="tq">HD</button></div><div class="r" id="tmpr" style="display:none">Multiplayer (teste)<button id="tmp">Desligado</button></div><div class="r">FPS<button id="tfps">60</button></div><div class="r">Clima (teste)<button id="twx">Chuva agora</button></div><div class="r">Tela horizontal<button id="trot">Girar</button></div><div class="r">Personagem novo (teste)<button id="tpd">Ligado</button></div><div class="r">Tela cheia<button id="tfs">Desligada</button></div><div class="r">Tamanho dos controles<button id="tcs2">Médio</button></div><div class="r">Mar: velocidade<input type="range" id="sea_sp" min="0" max="100" step="1"></div><div class="r">Mar: opacidade<input type="range" id="sea_op" min="0" max="100" step="1"></div><div class="r">Mar: brilho das ondas<input type="range" id="sea_hl" min="0" max="100" step="1"></div><div class="r">Comemoração<button id="tsiu">Siuuu!</button></div><div class="r">Hora do dia<button id="tdn">Automático</button></div><div class="r">Mostrar FPS<button id="tfpsv">Ligado</button></div><pre id="tperf">…</pre><div class="r">Ver visão dos animais<button id="tvis">Desligado</button></div><div id="tvisopts" style="display:none;gap:6px;margin:-2px 0 8px"><button id="tvis1" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Em pé</button><button id="tvis2" style="flex:1;font-size:13px;padding:7px 4px;margin:0">Agachado</button></div><div class="r">Nuvem<button id="tcl">☁ Entrar</button></div><div id="tcmsg"></div>
 <div id="tcbox"><input id="tce" type="email" placeholder="e-mail" autocomplete="username"><input id="tcp" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"><div class="r2"><button id="tcin">Entrar</button><button id="tcup">Criar conta</button></div><div id="tcst"></div>
@@ -4181,7 +4181,8 @@ const Entities = (() => {
     if (a.mode === 'bury') { if (a.mt > 1.2) set('idle', eR(1, 3)); return; }
     if (a.mode === 'dig') { if (a.mt > 3) set('idle', eR(1, 3)); return; }
     if (night > .75 && a.mode !== 'stalk' && a.mode !== 'chase') { a.zz = true; if (a.mode !== 'sleep') set('sleep'); return; }
-    if (a.mode === 'sleep') set('idle', 1);
+    if (a.mode === 'sleep') { set('wake'); return; }
+    if (a.mode === 'wake') { const c = Assets.frames(K.sprite, 'wake', a.dir) || 0; if (a.mt > (c ? c / (Assets.fps(K.sprite, 'wake') || 8) : .2)) set('idle', 1); return; }
     if (a.mode === 'getfood') { if (ecoFoodTick(a, P, dt, go, set, K)) return; set('idle', 1); }
     if (a.mode === 'visit') { ecoVisit(a, P, dt, K, go, set, 70); return; }
     if (a.mode === 'stalk' || a.mode === 'chase') {
@@ -4201,17 +4202,18 @@ const Entities = (() => {
     const S = KINDS[w.kind].sprite, d = w.dir, m = w.mode, e = w.mt || 0, n = an => FR(S, an, d) || 0, fp = an => Assets.fps(S, an) || 10;
     const loop = an => { const c = n(an); if (c) return [S, an, Math.floor(w.t * fp(an)) % c]; const ci = n('idle'); return ci ? [S, 'idle', Math.floor(w.t * fp('idle')) % ci] : [S, 'idle', 0]; };
     const once = an => { const c = n(an); return c ? [S, an, Math.min(c - 1, Math.floor(e * fp(an)))] : [S, 'idle', 0]; };
+    const sleepPose = () => { const c = n('sleep_in'), dur = c ? c / fp('sleep_in') : 0; if (c && e < dur) return once('sleep_in'); return loop('sleep'); };
     if (w.kid) {
       if (m === 'climb') { w.dir = 'north'; return once('climb'); }
       if (m === 'hurt') return once('hurt');
-      if (m === 'sleep') { const c = n('sleep_in'), dur = c ? c / fp('sleep_in') : 0; if (c && e < dur) return once('sleep_in'); return loop('sleep'); }
+      if (m === 'sleep') return sleepPose();
       if (m === 'wake') return once('wake');
       if (m === 'eat') return loop('eat');
       if (m === 'groom') return loop(w.sp === 'lince' ? 'lick' : 'groom');
       const an = w.moving ? (w.running ? 'run' : 'walk') : 'idle', c = n(an); return c ? [S, an, Math.floor(w.t * fp(an)) % c] : [S, 'idle', 0]; }
     if (m === 'climb') { w.dir = 'north'; return once('climb'); }
     if (m === 'hurt' || m === 'fall' || m === 'squeak' || m === 'bury') return once(m === 'bury' ? 'bury' : m === 'squeak' ? 'squeak' : m);
-    if (m === 'sleepin') return once('sleep_in'); if (m === 'sleep') return loop('sleep'); if (m === 'wake') return once('wake');
+    if (m === 'sleepin') return once('sleep_in'); if (m === 'sleep') return sleepPose(); if (m === 'wake') return once('wake');
     if (w.sp === 'rabbit') { if (m === 'sleep') return loop('sleep'); if (m === 'eat') return loop('eat'); if (m === 'alert') return loop('alert'); if (m === 'groom') return loop('groom'); if (w.moving) return World.inWater(w.x, w.y) ? loop('walk') : w.running ? loop('run') : loop('walk'); return loop('idle'); }
     if (w.sp === 'fox') { if (m === 'eat') return loop('eat'); if (m === 'leap') return once('pounce'); if (m === 'dig') return loop('dig'); if (m === 'bury') return once('bury'); if (m === 'sleep') return loop('sleep'); if (m === 'stalk') return w.moving ? loop('sneak') : [S, 'crouch', Math.max(0, n('crouch') - 1)]; if (w.moving) return w.running ? loop('run') : loop('walk'); return loop('idle'); }
     if (w.sp === 'esquilo') { if (m === 'eat') return loop('eat'); if (m === 'groom') return loop('groom'); if (m === 'alert') return loop('alert'); if (w.moving) return World.inWater(w.x, w.y) ? loop('swim') : w.running ? loop('run') : loop('walk'); return loop('idle'); }
