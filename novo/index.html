@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n167 · zoom como o antigo</div>
+<div id="fps">…</div><div id="tver">n168 · animação como o antigo</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n167';
+const T = 64, W = 300, H = 300, VER = 'n168';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -665,7 +665,7 @@ const Ch = (() => {
   C.M = M; C.page = page; C.rdy = rdy;
   C.busy = () => !!P.act;
   C.tick = dt => {
-    C.at += dt; CT = Math.floor(C.at * 8); BK = 0; const a = P.act; if (!a) return; a.t += dt;
+    C.at += dt; C.wt = (C.wt || 0) + dt * .8 * Math.max(.6, Math.min(1, window.__mlen == null ? 1 : window.__mlen)); CT = Math.floor(C.at * 8); BK = 0; const a = P.act; if (!a) return; a.t += dt;
     if (a.hit && !a.done && a.t >= a.at * a.n / a.f) { a.done = true; try { a.hit(); } catch (e) { Chat.log('err', 'golpe: ' + e); } }
     if (a.t >= a.dur) { P.act = null; if (a.then) a.then(); }
   };
@@ -674,7 +674,7 @@ const Ch = (() => {
     if (a) { set = a.set; an = a.an; i = a.loop ? Math.floor(a.t * a.f) % a.n : Math.min(a.n - 1, Math.floor(a.t * a.f)); if (an === 'swim' && a.loop) { const ix = Math.floor(a.t * a.f); i = ix < a.n ? ix : 3 + (ix - a.n) % Math.max(1, a.n - 3); } }
     else {
       an = P.inW ? (P.mv ? 'swim' : 'float') : P.mv ? (P.run ? 'run' : 'walk') : 'idle'; set = P.inW ? 'hm' : W.set;
-      { if (!has(set, an) || !rdy(page((frame(set, an, 'south', 0) || [0, 0, 0, 0, 0, 0, 0])[6]))) { need(set, an, () => {}); set = 'hm'; } const n = cnt(set, an, dn) || 1; i = an === 'swim' && n > 4 ? 3 + Math.floor(C.at * fps(set, an)) % (n - 3) : Math.floor(C.at * fps(set, an) * (an === 'walk' ? 1.45 : an === 'run' ? 1.15 : 1)) % n; }   /* andar/correr 1,45×/1,15× mais rápido, como no jogo antigo */   /* nadando: só o ciclo de braçadas (sem repetir a entrada na água em pé) */
+      { if (!has(set, an) || !rdy(page((frame(set, an, 'south', 0) || [0, 0, 0, 0, 0, 0, 0])[6]))) { need(set, an, () => {}); set = 'hm'; } const n = cnt(set, an, dn) || 1; i = an === 'swim' && n > 4 ? 3 + Math.floor(C.at * fps(set, an)) % (n - 3) : Math.floor((an === 'walk' || an === 'run' ? C.wt : C.at) * fps(set, an) * (an === 'walk' ? 1.45 : an === 'run' ? 1.15 : 1)) % n; }   /* andar/correr 1,45×/1,15× mais rápido, como no jogo antigo */   /* nadando: só o ciclo de braçadas (sem repetir a entrada na água em pé) */
     }
     ell(x, y, 10);   /* sombra de contato */
     if (SHM === 2) { const ff = frame(set, an, dn, i); if (ff) C.pshadow(ff, set, x, y); }
@@ -774,18 +774,19 @@ const An = (() => {
   R.shadow = (i, x, y) => {
     const o = A[i]; if (!o) return; const S = SC.get(o.nm); if (!S) return;
     if (o.run && o.fast === 'fly') { if (SHA === 1 || SUN.a > 0) ell(x, y, 8); return; }
-    const bi = o.bt > 0 && S.bite, L = (bi ? S.bite : (S[o.run ? o.fast : 'walk'] || S.walk))[o.dn]; if (!L || !L.length) return; const q = L[bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CT0() + (o.ph | 0)) % L.length], s = q.sil, f = q.f;
+    const bi = o.bt > 0 && S.bite, L = (bi ? S.bite : (S[o.run ? o.fast : 'walk'] || S.walk))[o.dn]; if (!L || !L.length) return; const q = L[bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CTR(o) + (o.ph | 0)) % L.length], s = q.sil, f = q.f;
     if (SHA === 1 || !s) { ell(x, y, Math.min(40, Math.max(7, (f[2] * .22) | 0))); return; }
     if (SUN.a <= 0) return;
-    const K = dpr * Z, ga = ctx.globalAlpha; ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(K, 0, SUN.kx * K, SUN.ky * K, x * K, y * K); ctx.drawImage(s.bm, s.x, s.y, f[2], f[3], f[4] - o.a[0], f[5] - o.a[1], f[2], f[3]); ctx.setTransform(K, 0, 0, K, 0, 0); ctx.globalAlpha = ga;
+    const K = dpr * Z, ga = ctx.globalAlpha; ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(K, 0, SUN.kx * K, SUN.ky * K, x * K, y * K); const kk = SCL[o.nm] || 1; ctx.drawImage(s.bm, s.x, s.y, f[2], f[3], (f[4] - o.a[0]) * kk, (f[5] - o.a[1]) * kk, f[2] * kk, f[3] * kk); ctx.setTransform(K, 0, 0, K, 0, 0); ctx.globalAlpha = ga;
   };
+  const SCL = { deer: 1.25, rabbit: .8, gull: .85, woodpecker: 1.1, lion: 1.1, dragon: .8 };   /* tamanho de cada bicho, como no jogo antigo */
   R.draw = (i, x, y) => {
     const o = A[i]; if (!o) return; const S = SC.get(o.nm) || build(o.nm), bi = o.bt > 0 && S.bite, an = o.run ? o.fast : 'walk', L = (bi ? S.bite : (S[an] || S.walk))[o.dn]; if (!L || !L.length) return;
-    const q = L[bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CT0() + (o.ph | 0)) % L.length], f = q.f; if (!q.col && !q.im) { const im = C.page(f[6]); if (!C.rdy(im)) return; q.im = im; }
-    const fly = o.run && o.fast === 'fly' ? 22 : 0;
-    const c = q.col; if (c) ctx.drawImage(c.bm, c.x, c.y, f[2], f[3], Math.round(x + f[4] - o.a[0]), Math.round(y + f[5] - o.a[1] - fly), f[2], f[3]); else ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + f[4] - o.a[0]), Math.round(y + f[5] - o.a[1] - fly), f[2], f[3]);
+    const q = L[bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CTR(o) + (o.ph | 0)) % L.length], f = q.f; if (!q.col && !q.im) { const im = C.page(f[6]); if (!C.rdy(im)) return; q.im = im; }
+    const fly = o.run && o.fast === 'fly' ? 22 : 0, k = SCL[o.nm] || 1, dw = Math.round(f[2] * k), dh = Math.round(f[3] * k);
+    const c = q.col; if (c) ctx.drawImage(c.bm, c.x, c.y, f[2], f[3], Math.round(x + (f[4] - o.a[0]) * k), Math.round(y + (f[5] - o.a[1]) * k - fly), dw, dh); else ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + (f[4] - o.a[0]) * k), Math.round(y + (f[5] - o.a[1]) * k - fly), dw, dh);
   };
-  let ct = 0; const CT0 = () => ct; R.clock = dt => { ct = Math.floor(Ch.at * 9); };
+  let ct = 0, cr = 0; const CT0 = () => ct, CTR = o => o.run ? cr : ct; R.clock = dt => { ct = Math.floor(Ch.at * 9); cr = Math.floor(Ch.at * 13); };
   R.ready = () => ok; R.warm = () => { for (const [nm] of SP) if (M.sprites[nm] && !SC.has(nm)) build(nm); };
   R.setMult = m => { if (m === R.mult && A.length) return; R.mult = m; if (ok) spawn(); };
   /* carrega só as páginas dos animais, depois dos arredores */
@@ -835,7 +836,7 @@ function update(dt) {
   let x = kx, y = ky; { const kl = Math.hypot(x, y); if (kl > 1) { x /= kl; y /= kl; } }
   if (CTL.eng) { x = jx; y = jy; const l = Math.hypot(x, y); if (l < .7) { x *= .7 / l; y *= .7 / l; } }
   const sprint = !!keys.shift || sl > .85, k = 1 - Math.exp(-dt / .035); CTL.sx += (x - CTL.sx) * k; CTL.sy += (y - CTL.sy) * k; if (!x && !y && Math.hypot(CTL.sx, CTL.sy) < .08) CTL.sx = CTL.sy = 0;
-  const len = Math.hypot(CTL.sx, CTL.sy); Ch.tick(dt); An.tick(dt); An.clock(dt);
+  const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); An.tick(dt); An.clock(dt);
   if (P.act) { P.mv = false; P.run = false; return; }
   P.mv = len > (P.mv ? .04 : .1); P.run = P.mv && sprint && !P.inW;
   if (P.mv) { P.fx = CTL.sx / len; P.fy = CTL.sy / len; P.dn = (Math.round(Math.atan2(CTL.sy, CTL.sx) / .7854) + 8) % 8; }
