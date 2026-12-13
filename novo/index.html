@@ -430,14 +430,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n112 · andar na água</div>
+<div id="fps">…</div><div id="tver">n114 · ondas irregulares</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n112';
+const T = 64, W = 300, H = 300, VER = 'n114';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -563,7 +563,7 @@ const Wat = (() => {
     const lab = new Int32Array(VW * VW).fill(-1), cmax = []; for (let i0 = 0; i0 < VW * VW; i0++) { if (Ter.lv[i0] !== 0 || lab[i0] >= 0) continue; const id0 = cmax.length, st = [i0]; lab[i0] = id0; let mx = 0; while (st.length) { const i = st.pop(); if (Ter.dv[i] > mx) mx = Ter.dv[i]; const x = i % VW; for (const j of [x > 0 ? i - 1 : -1, x < VW - 1 ? i + 1 : -1, i >= VW ? i - VW : -1, i < VW * (VW - 1) ? i + VW : -1]) if (j >= 0 && Ter.lv[j] === 0 && lab[j] < 0) { lab[j] = id0; st.push(j); } } cmax.push(mx); }
     const sea = new Uint8Array(VW * VW); for (let i = 0; i < VW * VW; i++) if (Ter.lv[i] === 0) sea[i] = cmax[lab[i]] >= 30 ? 1 : 0;
     for (let k = 0; k < 48; k++) { const c = document.createElement('canvas'); c.width = c.height = VW; const g = c.getContext('2d'), id = g.createImageData(VW, VW), d = id.data, f = k / 48;
-      for (let i = 0; i < VW * VW; i++) { let dv = Ter.dv[i]; let env = 1; if (Ter.lv[i] === 0) { if (!sea[i]) continue; } else { const xx0 = i % VW, yy0 = (i / VW) | 0; let dl = 9; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = xx0 + dx, yy = yy0 + dy; if (xx >= 0 && yy >= 0 && xx < VW && yy < VW && Ter.lv[yy * VW + xx] === 0 && sea[yy * VW + xx]) dl = Math.min(dl, Math.max(Math.abs(dx), Math.abs(dy))); } if (dl > 2) continue; dv = 1 - dl; env = 1 - cl0(-dv / 1.5); /* a onda sobe na areia e some */ } const gr = 1 - Math.max(0, Math.min(1, dv / 40)), t = ((dv + 1.5 - PD * f) % PD + PD) % PD, cl = (v) => Math.max(0, Math.min(1, v)), amp = .3 + .7 * gr,
+      for (let i = 0; i < VW * VW; i++) { let dv = Ter.dv[i]; let env = 1; if (Ter.lv[i] === 0) { if (!sea[i]) continue; } else { const xx0 = i % VW, yy0 = (i / VW) | 0; let dl = 9; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = xx0 + dx, yy = yy0 + dy; if (xx >= 0 && yy >= 0 && xx < VW && yy < VW && Ter.lv[yy * VW + xx] === 0 && sea[yy * VW + xx]) dl = Math.min(dl, Math.max(Math.abs(dx), Math.abs(dy))); } if (dl > 2) continue; dv = 1 - dl; env = 1 - cl0(-dv / 1.5); /* a onda sobe na areia e some */ } const gr = 1 - Math.max(0, Math.min(1, dv / 40)), wx = i % VW, wy = (i / VW) | 0, wp = (vnp(wx, wy, 8, 64, 91) - .5) * 3.4 + (vnp(wx, wy, 3, 128, 92) - .5) * 1.1, t = ((dv + wp + 1.5 - PD * f) % PD + PD) % PD, cl = (v) => Math.max(0, Math.min(1, v)), amp = (.3 + .7 * gr) * (.5 + .95 * vnp(wx + 90, wy, 5, 64, 93)),   /* cristas onduladas e mais fortes em alguns trechos */
         cr = Math.exp(-((t - .25) * (t - .25)) / (.1 + .5 * gr * gr)) * .85 * amp,      /* frente branca da onda */
         tr = Math.exp(-Math.max(0, t - .25) / (.8 + 1.4 * gr)) * .38 * amp * (1 - cr),   /* faixa clara atrás da frente */
         vl = sm3(cl((t - 1.6) / 1)) * (1 - sm3(cl((t - 3.3) / .7))) * .24 * amp,         /* vale escuro antes da próxima */
@@ -883,7 +883,7 @@ function draw(smp) {
     Wat.v += ((Wat.dir || 1) * 8 - Wat.v) * Math.min(1, dtw * 1.5); Wat.x += Wat.v * dtw; const ex = Math.round(Wat.x), ey = Math.round(Math.cos(tw * .4) * 3);
     ctx.save(); ctx.translate(-cx + ex, -cy + ey); ctx.globalAlpha = .8 * COL.op.risc / 100; ctx.fillStyle = Wat.pat; if (!PX && COL.op.risc > 0) ctx.fillRect(a * T - ex, c * T - ey, (b - a) * T, (e - c) * T); ctx.restore(); PXE.x = ex; PXE.y = ey; } }   /* cor da água: 1 px por canto, a GPU mistura = degradê sem quadrados */
   const LQ = [];   /* vitórias-régias: desenhadas depois da onda, para a luz não passar por cima delas */
-  const drawOla = () => { if (!WAT || !(COL.op.ola > 0)) return; const vel = Math.max(1, COL.onda.vel) * 1.4, arr = .7, f = (arr - ((m0 / 1000) / vel % 1) + 1) % 1, im = Wat.olaF(Math.min(47, Math.floor(f * 48))), a = Math.max(0, tx0 - 2), b = Math.min(W, tx1 + 3), c = Math.max(0, ty0 - 1), e = Math.min(H, ty1 + 5); if (b > a && e > c) { const sm0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.globalAlpha = COL.op.ola / 100; ctx.drawImage(im, a + .5, c + .5, b - a, e - c, a * T - cx, c * T - cy, (b - a) * T, (e - c) * T); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm0; } };
+  const drawOla = () => { if (!WAT || !(COL.op.ola > 0)) return; const vel = Math.max(1, COL.onda.vel) * 1.4, arr = .7, f = (arr - ((m0 / 1000) / vel % 1) + 1) % 1, im = Wat.olaF(Math.min(47, Math.floor(f * 48))), a = Math.max(0, tx0 - 2), b = Math.min(W, tx1 + 3), c = Math.max(0, ty0 - 1), e = Math.min(H, ty1 + 5); if (b > a && e > c) { const sm0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.globalAlpha = COL.op.ola / 100 * (.88 + .12 * Math.sin(m0 / 1300)); ctx.drawImage(im, a + .5, c + .5, b - a, e - c, a * T - cx, c * T - cy, (b - a) * T, (e - c) * T); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm0; } };
   for (let ty = ty0 - 1; ty <= ty1 + 4; ty++) for (let tx = tx0 - 2; tx <= tx1 + 2; tx++) {
     if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++;
       if (tx >= 0 && ty >= 0 && tx < W && ty < H) { if (tOk) { const g = Ter.gd[ty * W + tx], wv = WAT && Wat.at ? Ter.wl[ty * W + tx] : 0, dx = tx * T - cx, dy = ty * T - cy;
@@ -901,6 +901,8 @@ function draw(smp) {
   drawOla(); for (const q of LQ) Wat.lily(q[0], q[1], q[2]);
   if (COL.op.vr > 0) { if (!Wat.vr) Wat.mkVr(); const a = Math.max(0, tx0 - 2), b = Math.min(W, tx1 + 3), c = Math.max(0, ty0 - 1), e = Math.min(H, ty1 + 5); if (b > a && e > c) { const sm0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(Wat.vr, a + .5, c + .5, b - a, e - c, a * T - cx, c * T - cy, (b - a) * T, (e - c) * T); ctx.imageSmoothingEnabled = sm0; } }
   if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
+  const ptx = Math.floor(P.x / T), pty = Math.floor(P.y / T), PW = ptx > 0 && pty > 0 && ptx < W && pty < H && Ter.gd[pty * W + ptx] === 6;   /* personagem na água: marolas em volta e balanço */
+  if (PW) { ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; for (let r = 0; r < 3; r++) { const ph = ((m0 / 1800) + r / 3) % 1; ctx.globalAlpha = (1 - ph) * .55; ctx.beginPath(); ctx.ellipse(P.x - cx, P.y - cy + 2, 10 + ph * 40, 4 + ph * 16, 0, 0, 6.283); ctx.stroke(); } ctx.restore(); }
   An.collect(cx, cy); dpush(3, P.x, P.y); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dn; for (let i = 0; i < n; i++) ord[i] = i;
@@ -918,7 +920,7 @@ function draw(smp) {
     else if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
-    else if (Ch.ok) Ch.draw(x, y);
+    else if (Ch.ok) Ch.draw(x, PW ? y + 4 + Math.round(Math.sin(m0 / 380) * 2) : y);
     else { ctx.fillStyle = '#e8c27a'; ctx.fillRect(x - 8, y - 34, 16, 34); ctx.fillStyle = '#7a4a22'; ctx.fillRect(x - 8, y - 34, 16, 10); }
     if (smp) { const kq = t >= 10 ? 4 : t; PM.k[kq] += performance.now() - q0; PM.kn[kq]++; }
   }
