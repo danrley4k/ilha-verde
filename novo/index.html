@@ -418,14 +418,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 @media (orientation:landscape){#npanel .box{max-height:92vh}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n003 · botões e vários toques</div>
+<div id="fps">…</div><div id="tver">n004 · log completo</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n003';
+const T = 64, W = 300, H = 300, VER = 'n004';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1;
@@ -450,23 +450,26 @@ function update(dt) {
   P.x = Math.max(T, Math.min(W * T - T, P.x + dx * 220 * dt)); P.y = Math.max(T, Math.min(H * T - T, P.y + dy * 220 * dt));
 }
 const dl = [];
-function draw() {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+const PM = { fl: 0, ls: 0, ob: 0, k: [0, 0, 0, 0], kn: [0, 0, 0, 0], tiles: 0, items: 0, samp: 0 };
+function draw(smp) {
+  const m0 = performance.now(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cx = Math.round(P.x - vw / 2), cy = Math.round(P.y - vh / 2), tx0 = Math.floor(cx / T), ty0 = Math.floor(cy / T), tx1 = Math.floor((cx + vw) / T), ty1 = Math.floor((cy + vh) / T);
-  dl.length = 0;
+  dl.length = 0; let tl = 0;
   for (let ty = ty0 - 2; ty <= ty1 + 2; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-    if (ty >= ty0 && ty <= ty1) { ctx.fillStyle = window.__floors && window.__floors.has(tx * 100000 + ty) ? '#a9783f' : GR[(hash(tx, ty) * 4) | 0]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); }
+    if (ty >= ty0 && ty <= ty1) { tl++; ctx.fillStyle = window.__floors && window.__floors.has(tx * 100000 + ty) ? '#a9783f' : GR[(hash(tx, ty) * 4) | 0]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); }
     const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dl.push(o, tx * T + 32 + (hash(tx, ty + 9) - .5) * 30, ty * T + 40 + (hash(tx + 4, ty) - .5) * 20);
   }
-  dl.push(3, P.x, P.y);
+  dl.push(3, P.x, P.y); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
-  const n = dl.length / 3, ord = []; for (let i = 0; i < n; i++) ord.push(i); ord.sort((a, b) => dl[a * 3 + 2] - dl[b * 3 + 2]);
+  const n = dl.length / 3, ord = []; for (let i = 0; i < n; i++) ord.push(i); ord.sort((a, b) => dl[a * 3 + 2] - dl[b * 3 + 2]); const m2 = performance.now();
   for (const i of ord) {
-    const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy;
+    const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy, q0 = smp ? performance.now() : 0;
     if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
     else { ctx.fillStyle = '#e8c27a'; ctx.fillRect(x - 8, y - 34, 16, 34); ctx.fillStyle = '#7a4a22'; ctx.fillRect(x - 8, y - 34, 16, 10); }
+    if (smp) { PM.k[t] += performance.now() - q0; PM.kn[t]++; }
   }
+  const m3 = performance.now(); PM.fl += m1 - m0; PM.ls += m2 - m1; PM.ob += m3 - m2; PM.tiles = tl; PM.items = n; if (smp) PM.samp++;
 }
 
 /* ===== chat / log ===== */
@@ -500,22 +503,35 @@ const Chat = (() => {
   paint(); return { log };
 })();
 
-/* ===== medidor de FPS (mesmo formato do jogo antigo) ===== */
-const fpsEl = document.getElementById('fps'); let fT = 0, fN = 0, worst = 0, spikes = 0, tJS = 0, last = performance.now(), hz = 0, hzN = 0, hzT = 0, lastLog = 0, pnl = '';
+/* ===== medidor de FPS e painel de tempos (mesmo formato do jogo antigo) ===== */
+const fpsEl = document.getElementById('fps'); const A = { n: 0, q: 0, qmax: 0, u: 0, d: 0, spikes: 0, worst: 0 }; let last = performance.now(), hzN = 0, hzT = 0, lastLog = 0, pnl = '', fr = 0, fT = 0, memL = 0, gcN = 0, gcMB = 0, gcLast = 0;
+const DEV = (() => { let g = '?'; try { const c = document.createElement('canvas'), x = c.getContext('webgl') || c.getContext('experimental-webgl'), e = x && x.getExtension('WEBGL_debug_renderer_info'); g = e ? x.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'oculta'; } catch (e) {} return { gpu: g, ram: navigator.deviceMemory || '?', cpu: navigator.hardwareConcurrency || '?' }; })();
+const mb = () => { try { return performance.memory ? performance.memory.usedJSHeapSize / 1048576 : 0; } catch (e) { return 0; } };
+const f2 = (x, n) => (x / Math.max(1, n)).toFixed(2);
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(.05, (now - last) / 1000), raw = now - last; last = now; if (raw > 0 && raw < 100) { hzT += raw; hzN++; }
-  const a = performance.now(); update(dt); draw(); const js = performance.now() - a;
-  fT += raw; fN++; tJS += js; if (raw > worst) worst = raw; if (raw > 33) spikes++;
+  const raw = now - last; last = now; const dt = Math.min(.05, raw / 1000); if (raw > 0 && raw < 100) { hzT += raw; hzN++; }
+  const smp = (++fr & 7) === 0, a = performance.now(); update(dt); const b = performance.now(); draw(smp); const c = performance.now();
+  A.n++; A.q += raw; A.u += b - a; A.d += c - b; if (raw > A.qmax) A.qmax = raw; if (raw > 33) A.spikes++; if (raw > A.worst) A.worst = raw; fT += raw;
+  const hm = mb(); if (memL && hm < memL - 1) { gcN++; gcMB += memL - hm; gcLast = memL - hm; } memL = hm;
   if (fT >= 1000) {
-    const fps = Math.round(fN * 1000 / fT), h = hzN ? Math.round(1000 / (hzT / hzN)) : 0; window.__fps = fps;
-    pnl = fps + ' FPS · pior ' + Math.round(1000 / Math.max(1, worst)) + ' | quadro ' + (fT / fN).toFixed(1) + ' / pico ' + worst.toFixed(0) + ' ms | JS ' + (tJS / fN).toFixed(2) + ' ms | lag ' + spikes + ' | ' + h + ' Hz | objetos x' + NOBJ + ' · ' + innerWidth + 'x' + innerHeight + ' @' + dpr;
-    fpsEl.textContent = fps + ' FPS · pior ' + Math.round(1000 / Math.max(1, worst)) + '\nlag ' + spikes + ' · ' + h + 'Hz\nJS ' + (tJS / fN).toFixed(1) + ' ms';
-    if (fps < 50 && now - lastLog > 3000) { lastLog = now; Chat.log('warn', 'FPS baixo ' + fps + ' ⟶ ' + pnl); }
-    fT = fN = worst = spikes = tJS = 0; hzT = hzN = 0;
+    const n = A.n, fps = Math.round(n * 1000 / fT), hz = hzN ? Math.round(1000 / (hzT / hzN)) : 0, js = (A.u + A.d) / n, fq = A.q / n, S = Math.max(1, PM.samp);
+    window.__fps = fps; const cap = hz > 70 && fps < 70 ? '→60' : '', kk = ['', 'árvore', 'moita', 'jogador'];
+    const kinds = [1, 2, 3].map(i => kk[i] + ' ' + f2(PM.k[i], S) + ' (' + Math.round(PM.kn[i] / S) + ' un)').join(' · ');
+    const folga = fq - js, lab = fq < 17.5 ? 'folga ' + folga.toFixed(1) + ' (espera da tela, tudo certo)' : 'FORA do JS ' + folga.toFixed(1) + '  (GPU/sistema: é o gargalo)';
+    pnl = ['TEMPOS  ms média / pico', 'quadro ' + fq.toFixed(2) + ' / ' + A.qmax.toFixed(1) + '  (60 Hz = 16.7)', 'JS soma ' + js.toFixed(2) + ' · ' + lab,
+      '— lógica — mover ' + f2(A.u, n), '— desenho ' + f2(A.d, n) + ' —', 'chão ' + f2(PM.fl, n) + ' (' + PM.tiles + ' casas)', 'lista+ordenar ' + f2(PM.ls, n) + ' · desenhar ' + f2(PM.ob, n), 'objetos: ' + kinds,
+      '— cena — itens ' + PM.items + ' · objetos x' + NOBJ + ' · cortados ' + gone.size + ' · pisos ' + (window.__floors ? window.__floors.size : 0),
+      'tela ' + innerWidth + 'x' + innerHeight + ' @' + dpr.toFixed(2) + ' · ' + hz + ' Hz' + cap + ' · lag ' + A.spikes,
+      'memória JS ' + hm.toFixed(0) + ' MB · GC ' + gcN + ' (último ' + gcLast.toFixed(0) + ' MB, total ' + gcMB.toFixed(0) + ')',
+      'pior quadro ' + A.worst.toFixed(0) + ' ms'].join(' | ');
+    fpsEl.textContent = fps + ' FPS · pior ' + Math.round(1000 / Math.max(1, A.worst)) + '\nlag ' + A.spikes + (hz ? ' · ' + hz + 'Hz' + cap : '') + '\nJS ' + js.toFixed(1) + ' ms\n' + DEV.gpu.replace(/ANGLE \(|\)/g, '').slice(0, 24);
+    window.__pnl = pnl;
+    if (fps < 50 && now - lastLog > 3000) { lastLog = now; Chat.log('warn', 'FPS baixo ' + fps + ' ⟶ CAUSA: ' + (js > 8 ? 'JS pesado (' + js.toFixed(1) + ' ms)' : fq > 20 ? 'FORA do JS: GPU/sistema' : 'oscilação') + ' · DESENHO por dentro (ms/quadro): chão ' + f2(PM.fl, n) + ' · ordenar ' + f2(PM.ls, n) + ' · desenhar ' + f2(PM.ob, n) + ' (' + PM.items + ' itens) · mais pesados: ' + kinds + ' | ' + fps + ' FPS · pior ' + A.worst.toFixed(0) + ' ms | lag ' + A.spikes + ' | ' + DEV.gpu + ' | RAM do aparelho ' + DEV.ram + ' GB · JS em uso ' + hm.toFixed(0) + ' MB'); Chat.log('warn', 'PAINEL: ' + pnl); }
+    A.n = A.q = A.qmax = A.u = A.d = A.spikes = A.worst = 0; fT = 0; hzT = hzN = 0; PM.fl = PM.ls = PM.ob = 0; PM.k = [0, 0, 0, 0]; PM.kn = [0, 0, 0, 0]; PM.samp = 0;
   }
 }
-setInterval(() => { if (pnl) Chat.log('warn', 'PAINEL (' + (window.__fps || 0) + ' FPS): ' + pnl); }, 10000);
+setInterval(() => { if (window.__pnl) Chat.log('warn', 'PAINEL (' + (window.__fps || 0) + ' FPS): ' + window.__pnl); }, 10000);
 
 /* ===== HUD (mesmo visual do jogo antigo) ===== */
 const HUD = (() => {
@@ -537,11 +553,11 @@ const HUD = (() => {
   function dial() { const c = $('dial'), g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.fillStyle = '#1b2a44'; g.beginPath(); g.arc(32, 32, 28, 0, 6.283); g.fill(); const a = (S.t / 1440) * 6.283 - 1.5708; g.fillStyle = S.t > 360 && S.t < 1080 ? '#ffd24a' : '#dfe8ff'; g.beginPath(); g.arc(32 + Math.cos(a) * 18, 32 + Math.sin(a) * 18, 6, 0, 6.283); g.fill(); g.strokeStyle = '#5a3f26'; g.lineWidth = 4; g.beginPath(); g.arc(32, 32, 28, 0, 6.283); g.stroke(); }
   function paint() { $('php').textContent = Math.round(S.hp); $('pbar').style.width = S.hp + '%'; $('pxp').style.width = S.xp + '%'; $('pfood').textContent = Math.round(S.food); $('pwat').textContent = Math.round(S.wat); const t = Math.floor(S.t) % 1440; $('dialt').textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); dial(); }
   async function init() {
-    try { meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'HUD: não achei assets/atlas.json'); return; }
+    const th0 = performance.now(); try { meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'HUD: não achei assets/atlas.json'); return; }
     face(); $('ifood').appendChild(icon('hunger')); $('iwat').appendChild(icon('thirst'));
     const T = ['axe', 'pickaxe', 'spear', 'apple', 'bandage', 'rope', 'leather', 'coal', 'canteen', 'bone', 'feather', 'coin'], tl = $('tools'); tl.innerHTML = '';
     T.forEach((n, i) => { const d = document.createElement('div'); d.className = 'sl' + (i < 3 ? ' tl' : '') + (i === 0 ? ' eq' : ''); d.appendChild(icon(n)); if (i >= 3) { const b = document.createElement('b'); b.textContent = String(3 + i * 4); d.appendChild(b); } d.onclick = () => { if (i < 3) { tl.querySelectorAll('.eq').forEach(x => x.classList.remove('eq')); d.classList.add('eq'); } }; tl.appendChild(d); });
-    $('sk0').textContent = '🗡'; $('swapb').appendChild(icon('axe')); $('ctxb').appendChild(icon('apple')); paint();
+    $('sk0').textContent = '🗡'; $('swapb').appendChild(icon('axe')); $('ctxb').appendChild(icon('apple')); paint(); window.__hudT = (performance.now() - th0) / 1000;
   }
   setInterval(() => { S.t = (S.t + 2) % 1440; S.food = Math.max(40, S.food - .05); S.wat = Math.max(40, S.wat - .08); if (meta) paint(); }, 1000);
   init(); return { S, icon };
@@ -594,5 +610,7 @@ const UI = (() => {
   apply(); return { toast };
 })();
 
+Chat.log('warn', 'Aparelho: ' + DEV.gpu + ' · ' + DEV.cpu + ' núcleos · RAM ' + DEV.ram + ' GB · tela ' + innerWidth + 'x' + innerHeight + ' @' + (window.devicePixelRatio || 1) + ' · ' + (navigator.userAgent.match(/(Android [\d.]+|iPhone OS [\d_]+|Windows|Mac OS X|Linux)/) || ['?'])[0]);
+window.addEventListener('load', () => setTimeout(() => Chat.log('warn', 'Abertura: página ' + (performance.now() / 1000).toFixed(1) + 's · atlas e HUD ' + (window.__hudT ? window.__hudT.toFixed(1) + 's' : '?') + ' · TOTAL ' + (performance.now() / 1000).toFixed(1) + 's (do toque no link) @' + Math.round(P.x) + ',' + Math.round(P.y)), 1500));
 Chat.log('info', '▶ Entrou no jogo (' + VER + ')'); requestAnimationFrame(loop);
 </script></body></html>
