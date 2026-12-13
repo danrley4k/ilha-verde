@@ -418,14 +418,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 @media (orientation:landscape){#npanel .box{max-height:92vh}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n018 · menos lixo e troca de app</div>
+<div id="fps">…</div><div id="tver">n019 · sombras melhores</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n018';
+const T = 64, W = 300, H = 300, VER = 'n019';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -486,9 +486,17 @@ const Ch = (() => {
   C.shadow = (name, x, y, ph, mode, S) => {
     const q = C.fr(name, ph); if (!q) return; const f = q.f;
     if (mode === 1) { ctx.fillStyle = 'rgba(0,0,0,.22)'; const rw = Math.min(46, f[2] * .22); ctx.beginPath(); ctx.ellipse(x, y, rw, rw * .38, 0, 0, 6.283); ctx.fill(); return; }
-    if (!q.sil) { q.sil = 1; const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(q.im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, f[2], f[3]); createImageBitmap(c).then(bm => { q.sil = bm; }); }   /* ImageBitmap: desenhar sem criar cópias a cada quadro (menos lixo) */
+    if (!q.sil) {   /* sombra já deformada e esmaecida, montada uma vez por quadro: depois é só um drawImage (sem setTransform nem alpha a cada árvore) */
+      q.sil = 1; const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(q.im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, f[2], f[3]);
+      const KX = -.55, KY = -.32, xs = [q.ox, q.ox + f[2]], ys = [q.oy, q.oy + f[3]]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const u of xs) for (const v of ys) { const X = u + KX * v, Y = KY * v; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+      x0 = Math.floor(x0); y0 = Math.floor(y0); const W2 = Math.ceil(x1 - x0) + 1, H2 = Math.ceil(y1 - y0) + 1, c2 = document.createElement('canvas'); c2.width = W2; c2.height = H2; const g2 = c2.getContext('2d'); g2.imageSmoothingEnabled = false;
+      g2.globalAlpha = .34; g2.setTransform(1, 0, KX, KY, -x0, -y0); g2.drawImage(c, q.ox, q.oy); g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalAlpha = 1;
+      g2.globalCompositeOperation = 'destination-in'; const gr = g2.createLinearGradient(0, -y0 - 4, 0, H2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); g2.fillStyle = gr; g2.fillRect(0, 0, W2, H2);   /* mais clara na ponta, longe do tronco */
+      createImageBitmap(c2).then(bm => { q.sil = bm; q.sx = x0; q.sy = y0; });
+    }
     if (q.sil === 1) return;
-    ctx.globalAlpha = .3; ctx.setTransform(S, 0, -.55 * S, -.32 * S, x * S, y * S); ctx.drawImage(q.sil, q.ox, q.oy); ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalAlpha = 1;
+    ctx.drawImage(q.sil, x + q.sx, y + q.sy);
   };
   C.busy = () => !!P.act;
   C.tick = dt => {
