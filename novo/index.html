@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n168 · animação como o antigo</div>
+<div id="fps">…</div><div id="tver">n169 · configurações</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n168';
+const T = 64, W = 300, H = 300, VER = 'n169';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -959,6 +959,7 @@ let wasHid = false, igU = 0; const igo = () => { igU = performance.now() + 2500;
 document.addEventListener('visibilitychange', () => { if (document.hidden) wasHid = true; else { wasHid = false; igo(); } }); addEventListener('blur', igo); addEventListener('focus', igo); addEventListener('pagehide', () => { wasHid = true; });
 function loop(now) {
   requestAnimationFrame(loop);
+  if (window.__fcap && now - (window.__lf || 0) < 1000 / window.__fcap - 3) return; window.__lf = now;
   const raw = now - last; last = now;
   if (raw > 1000 || document.hidden || wasHid || performance.now() < igU) {   /* app minimizado / aba em segundo plano: não conta como travada */
     if (raw > 200 && !document.hidden) Chat.log('info', '⏸ Pausa de ' + (raw / 1000).toFixed(1) + ' s (app minimizado), ignorada nas medidas');
@@ -1049,6 +1050,11 @@ const UI = (() => {
     w.appendChild(row('Água', WN[cfg.wa == null ? 3 : cfg.wa], b => { cfg.wa = ((cfg.wa == null ? 3 : cfg.wa) + 1) % 4; b.textContent = WN[cfg.wa]; apply(); save(); Chat.log('info', '🌊 Água: ' + b.textContent); }));
     w.appendChild(row('Animais', cfg.an === 0 ? 'Desligados' : 'Ligados', b => { cfg.an = cfg.an === 0 ? 1 : 0; b.textContent = cfg.an === 0 ? 'Desligados' : 'Ligados'; apply(); save(); Chat.log('info', '🐾 Animais: ' + b.textContent); }));
     w.appendChild(row('Zoom', cfg.zm ? '×' + cfg.zm : 'Auto (como o antigo)', b => { const ZV = [0, .5, .7, 1, 1.4]; cfg.zm = ZV[(ZV.indexOf(cfg.zm || 0) + 1) % ZV.length]; b.textContent = cfg.zm ? '×' + cfg.zm : 'Auto (como o antigo)'; apply(); save(); }));
+    const CS = [1, .8, 1.2, 1.4]; w.appendChild(row('Tamanho dos controles', '×' + (cfg.cc || 1), b => { cfg.cc = CS[(CS.indexOf(cfg.cc || 1) + 1) % CS.length]; b.textContent = '×' + cfg.cc; apply(); save(); }));
+    const FV = [0, 60, 45, 30]; w.appendChild(row('Limite de FPS', cfg.fc ? cfg.fc + ' FPS' : 'Livre', b => { cfg.fc = FV[(FV.indexOf(cfg.fc || 0) + 1) % FV.length]; b.textContent = cfg.fc ? cfg.fc + ' FPS' : 'Livre'; apply(); save(); }));
+    const HV = [['Manhã (8h)', 480], ['Meio-dia (12h)', 720], ['Tarde (17h)', 1020], ['Noite (21h)', 1260], ['Madrugada (3h)', 180]]; let hi2 = -1;
+    w.appendChild(row('Hora do dia', 'Mudar', b => { hi2 = (hi2 + 1) % HV.length; HUD.S.t = HV[hi2][1]; b.textContent = HV[hi2][0]; toast('Hora: ' + HV[hi2][0]); }));
+    w.appendChild(row('Apagar progresso', 'Apagar', b => { if (!b.__c) { b.__c = 1; b.textContent = 'Toque de novo'; setTimeout(() => { b.__c = 0; b.textContent = 'Apagar'; }, 4000); return; } window.__noSave = 1; try { localStorage.removeItem('n_save'); } catch (e) {} toast('Progresso apagado'); setTimeout(() => location.replace(location.pathname + '?u=' + Date.now()), 600); }));
     w.appendChild(row('Equipamento e animações', 'Abrir', () => equipPanel()));
     w.appendChild(row('Atualizar o jogo (pega a versão nova)', 'Atualizar', () => { toast('Atualizando...'); location.replace(location.pathname + '?u=' + Date.now()); }));
     w.appendChild(row('Log e erros', 'Abrir', () => { close(); document.getElementById('chat').click(); }));
@@ -1066,7 +1072,8 @@ const UI = (() => {
     w.appendChild(row('Voltar ao início do mapa', 'Voltar', () => { P.x = W * T / 2; P.y = H * T / 2; close(); toast('Você voltou ao centro'); }));
     open('⚙ Configurações', w);
   }
-  function apply() { WAT = cfg.wa == null ? 3 : cfg.wa; if (WAT) Wat.build(); An.setMult(cfg.an === 0 ? 0 : 1); SHM = cfg.sh == null ? 1 : cfg.sh; SHA = cfg.sa == null ? 1 : cfg.sa; if (SHA === 2) Warm.animalShadows(); if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.zm) { window.__zm = 1; if (cfg.zm !== Z) { Z = cfg.zm; resize(); } } else if (window.__zm) { window.__zm = 0; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
+  function apply() { WAT = cfg.wa == null ? 3 : cfg.wa; if (WAT) Wat.build(); An.setMult(cfg.an === 0 ? 0 : 1); SHM = cfg.sh == null ? 1 : cfg.sh; SHA = cfg.sa == null ? 1 : cfg.sa; if (SHA === 2) Warm.animalShadows(); if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; { const k = cfg.cc || 1; for (const id of ['atk', 'use', 'band', 'fire', 'dropbtn', 'bagbtn', 'buildbtn', 'tools', 'sneak']) { const el = document.getElementById(id); if (el) el.style.zoom = k === 1 ? '' : k; } } window.__fcap = cfg.fc || 0;
+    if (cfg.zm) { window.__zm = 1; if (cfg.zm !== Z) { Z = cfg.zm; resize(); } } else if (window.__zm) { window.__zm = 0; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
   function bag() {
     const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', inv.apple], ['meat1', inv.meat], ['bandage', 2], ['rope', 1], ['leather', inv.leather], ['coal', 4], ['canteen', 1], ['bone', 2]];
     for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || ['wood', 'fiber', 'apple', 'meat1', 'leather'].includes(n) ? c : ''; d.appendChild(b); w.appendChild(d); }
@@ -1121,7 +1128,7 @@ const UI = (() => {
   /* save automático: posição, status, hora do dia, arma, mochila, árvores cortadas e pisos; grava a cada 4 s e ao sair da página */
   const SK = 'n_save';
   try { const d = JSON.parse(localStorage.getItem(SK) || 'null'); if (d) { if (isFinite(d.x) && isFinite(d.y)) { P.x = d.x; P.y = d.y; P.dir = d.dir == null ? P.dir : d.dir; } if (d.S) for (const k of ['hp', 'food', 'wat', 'xp', 't']) if (isFinite(d.S[k])) HUD.S[k] = d.S[k]; if (d.inv) { inv.wood = d.inv.wood | 0; inv.fiber = d.inv.fiber | 0; } for (const g of d.gone || []) gone.add(g); for (const f of d.floors || []) floors.add(f); if (d.weap != null && Ch.WEAP && Ch.WEAP[d.weap]) { Ch.weap = d.weap; try { equip(d.weap); } catch (e) {} } Chat.log('info', '💾 Save carregado'); } } catch (e) {}
-  const saveGame = () => { try { localStorage.setItem(SK, JSON.stringify({ x: Math.round(P.x), y: Math.round(P.y), dir: P.dir, S: { hp: HUD.S.hp, food: HUD.S.food, wat: HUD.S.wat, xp: HUD.S.xp, t: HUD.S.t }, inv, gone: [...gone], floors: [...floors], weap: Ch.weap })); } catch (e) {} };
+  const saveGame = () => { if (window.__noSave) return; try { localStorage.setItem(SK, JSON.stringify({ x: Math.round(P.x), y: Math.round(P.y), dir: P.dir, S: { hp: HUD.S.hp, food: HUD.S.food, wat: HUD.S.wat, xp: HUD.S.xp, t: HUD.S.t }, inv, gone: [...gone], floors: [...floors], weap: Ch.weap })); } catch (e) {} };
   setInterval(saveGame, 4000); addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   window.__save = saveGame;
   /* auto atualizar: checa versão nova ao abrir e a cada 90 s; avisa, salva e recarrega em 10 s */
