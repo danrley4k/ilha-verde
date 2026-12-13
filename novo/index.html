@@ -416,16 +416,24 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 #npanel .it{position:relative;background:#3b2815;border:2px solid #24160a;border-radius:8px;height:64px;display:flex;align-items:center;justify-content:center}
 #npanel .it canvas{width:70%;height:70%;image-rendering:pixelated}#npanel .it b{position:absolute;right:4px;bottom:1px;text-shadow:1px 1px 0 #000;font-size:13px}
 @media (orientation:landscape){#npanel .box{max-height:92vh}}
+#load{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 40%,#1d3a2a,#0b1712 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:#e8f1e4;font-family:system-ui,sans-serif;transition:opacity .45s;touch-action:none;user-select:none}
+#load.off{opacity:0;pointer-events:none}
+#load .lt{font-size:clamp(26px,7vmin,44px);font-weight:800;letter-spacing:.04em;text-shadow:0 3px 0 #0007;text-align:center}
+#load .ls{font-size:clamp(12px,2.8vmin,16px);opacity:.75;text-align:center}
+#load .lb{width:min(78vw,380px);height:14px;border-radius:9px;background:#ffffff1f;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff26}
+#load .lb i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#6fc97a,#c7e86a);transition:width .25s}
+#load .lp{font-size:clamp(13px,3vmin,17px);font-variant-numeric:tabular-nums}
 </style></head><body>
+<div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n026 · sem travão</div>
+<div id="fps">…</div><div id="tver">n027 · tela de carregamento</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n026';
+const T = 64, W = 300, H = 300, VER = 'n027';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -621,7 +629,7 @@ const Warm = (() => {
   }
   function step() { const t = performance.now(); while (Q.length && performance.now() - t < 4) { const r = Q.shift()(); done++; if (r && r.then) { r.then(() => setTimeout(step, 60)); return; } } if (Q.length) setTimeout(step, 10); else { fin = true; Chat.log('info', 'Pré-carregamento pronto (' + tot + ' itens, ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s)'); } }
   const iv = setInterval(() => { if (!started && Ch.ok && An.ready()) { clearInterval(iv); start(); } }, 100);
-  return { state: () => fin ? 'pronto' : started ? Math.round(done / Math.max(1, tot) * 100) + '%' : 'aguardando' };
+  return { pct: () => fin ? 100 : started ? Math.round(done / Math.max(1, tot) * 100) : 0, state: () => fin ? 'pronto' : started ? Math.round(done / Math.max(1, tot) * 100) + '%' : 'aguardando' };
 })();
 
 function update(dt) {
@@ -633,6 +641,12 @@ function update(dt) {
   P.mv = l > .2; P.run = P.mv && (l > .92 || keys.shift); if (P.mv) P.dn = (Math.round(Math.atan2(dy, dx) / .7854) + 8) % 8;
   const sp = P.run ? 320 : 220; P.x = Math.max(T, Math.min(W * T - T, P.x + dx * sp * dt)); P.y = Math.max(T, Math.min(H * T - T, P.y + dy * sp * dt));
 }
+/* tela de carregamento: some quando personagem, animais e pré-carga terminarem (ou após 60 s, por segurança) */
+(() => { const L = document.getElementById('load'), B = document.getElementById('lbar'), X = document.getElementById('ltxt'), t0 = performance.now(); let off = false;
+  const iv = setInterval(() => { const el = (performance.now() - t0) / 1000; let p, s;
+    if (!Ch.ok) { p = 5; s = 'Carregando personagem…'; } else if (!An.ready()) { p = 15; s = 'Carregando animais…'; } else { const w = Warm.pct(); p = 20 + w * .8; s = 'Preparando imagens… ' + w + '%'; }
+    B.style.width = p + '%'; X.textContent = s;
+    if ((Warm.state() === 'pronto' || el > 60) && !off) { off = true; B.style.width = '100%'; X.textContent = 'Pronto!'; clearInterval(iv); setTimeout(() => { L.classList.add('off'); setTimeout(() => L.remove(), 600); }, 250); } }, 100); })();
 let SHM = 2;   /* sombras: 0 desligado, 1 simples, 2 projetada */
 const ord = new Int32Array(8192), dl = new Float64Array(8192 * 3); let dn = 0; const dpush = (a, b, c) => { if (dn < 8192) { const k = dn++ * 3; dl[k] = a; dl[k + 1] = b; dl[k + 2] = c; } };
 const TREES = ['ft_pinho_alto', 'ft_carvalho_alto', 'ft_betula', 'ft_faia', 'ft_cedro', 'ft_bordo', 'ft_outono', 'ft_salgueiro'], BUSH = ['ft_arbusto1', 'ft_arbusto2'];
