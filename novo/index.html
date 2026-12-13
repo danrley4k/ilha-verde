@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n072 · borda suave nos dois lados</div>
+<div id="fps">…</div><div id="tver">n073 · volta ao n070</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n072';
+const T = 64, W = 300, H = 300, VER = 'n073';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -496,9 +496,9 @@ const Ter = (() => {
       for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v < d0 || v >= d0 + 2.6 || v === 255) continue; const x = i & 255, y = i >> 8, q = nz(x / 4, y / 4), a = Math.max(0, (q - .25) / .3); if (a <= 0) continue; const o = ((oy + y) * fcv.width + ox + x) * 4; fd2[o] = fd2[o + 1] = fd2[o + 2] = 255; fd2[o + 3] = Math.min(255, 330 * a); } }
     fg2.putImageData(fi2, 0, 0); fl = fcv;
     /* borda suave: os pixels de areia colados na água ficam meio transparentes (mistura com o degradê) */
-    for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v >= 1 && v <= 7 && d[i * 4 + 3] === 255) d[i * 4 + 3] = 255 * [0, .22, .4, .56, .7, .82, .92, .97][v]; } g.putImageData(id, 0, 0);
+    for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v >= 1 && v <= 3 && d[i * 4 + 3] === 255) d[i * 4 + 3] = [0, 115, 180, 225][v]; } g.putImageData(id, 0, 0);
     /* areia molhada permanente: escura junto da água e clareando devagar até secar (sem degrau) */
-    { const cc = document.createElement('canvas'); cc.width = cc.height = 256; const gg = cc.getContext('2d'), ii = gg.createImageData(256, 256), dd = ii.data; for (let i = 0; i < 65536; i++) { const v = dist[i], w = dw[i]; if (v === 0 && w >= 1 && w <= 6) { dd[i * 4] = 165; dd[i * 4 + 1] = 175; dd[i * 4 + 2] = 140; dd[i * 4 + 3] = 255 * .42 * (1 - (w - 1) / 6); } else if (v >= 1 && v <= 36) { const k = 1 - (v - 1) / 36; dd[i * 4] = 96; dd[i * 4 + 1] = 66; dd[i * 4 + 2] = 30; dd[i * 4 + 3] = 255 * .85 * Math.pow(k, 1.3); } } gg.putImageData(ii, 0, 0); fw = cc; }
+    { const cc = document.createElement('canvas'); cc.width = cc.height = 256; const gg = cc.getContext('2d'), ii = gg.createImageData(256, 256), dd = ii.data; for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v >= 1 && v <= 36) { const k = 1 - (v - 1) / 36; dd[i * 4] = 96; dd[i * 4 + 1] = 66; dd[i * 4 + 2] = 30; dd[i * 4 + 3] = 255 * .85 * Math.pow(k, 1.3); } } gg.putImageData(ii, 0, 0); fw = cc; }
     fa = mk(1, 5, 1); fb = mk(6, 18, 1); fc = mk(19, 34, .9); } catch (e) {} });
   return { lv, gd, gm, wl, dv, blocked, im, get imT() { return imT; }, get fa() { return fa; }, get fb() { return fb; }, get fc() { return fc; }, get wln() { return wln; }, get fl() { return fl; }, get fw() { return fw; }, water: Math.round(water / lv.length * 100) };
 })();
