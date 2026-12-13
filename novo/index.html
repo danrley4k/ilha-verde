@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n032 · círculos no pré-carga</div>
+<div id="fps">…</div><div id="tver">n033 · chão e água</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n032';
+const T = 64, W = 300, H = 300, VER = 'n033';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -444,8 +444,36 @@ addEventListener('resize', resize); resize();
 const hash = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /* hash inteiro (0..1023): números inteiros pequenos não criam lixo a cada chamada, ao contrário de decimais */
 const hi = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 22; };
+/* ===== terreno: mar à esquerda, lagos, areia na borda e grama no resto (tiles do jogo antigo: areia→água e areia→grama) ===== */
+const Ter = (() => {
+  const VW = W + 1, lv = new Uint8Array(VW * VW).fill(2), gd = new Uint8Array(W * H), gm = new Uint8Array(W * H);   /* lv: 0 água, 1 areia, 2 grama (nos cantos dos blocos) */
+  const sm = t => t * t * (3 - 2 * t), hv = (a, b, s) => hi(a + s * 977, b + s * 353) / 1023;
+  const vn = (x, y, g, s) => { const fx = x / g, fy = y / g, ix = Math.floor(fx), iy = Math.floor(fy), u = sm(fx - ix), v = sm(fy - iy); return (hv(ix, iy, s) * (1 - u) + hv(ix + 1, iy, s) * u) * (1 - v) + (hv(ix, iy + 1, s) * (1 - u) + hv(ix + 1, iy + 1, s) * u) * v; };
+  const WS = { '1101': 0, '1010': 1, '0100': 2, '1100': 3, '0110': 4, '1000': 5, '0000': 6, '0001': 7, '1011': 8, '0011': 9, '0010': 10, '0101': 11, '1111': 12, '1110': 13, '1001': 14, '0111': 15 };   /* sandg_water: posição (col + linha*4) de cada combinação de cantos */
+  const GS = { '0010': 0, '0101': 1, '1011': 2, '0011': 3, '1001': 4, '0111': 5, '1111': 6, '1110': 7, '0100': 8, '1100': 9, '1101': 10, '1010': 11, '0000': 12, '0001': 13, '0110': 14, '1000': 15 };   /* sandg_grass */
+  const cxm = W / 2, cym = H / 2;
+  for (let y = 0; y < VW; y++) for (let x = 0; x < VW; x++) {
+    const sea = x < 10 + 26 * vn(0, y, 36, 1), d = Math.hypot(x - cxm, y - cym), nl = .65 * vn(x, y, 34, 2) + .35 * vn(x, y, 12, 3);
+    if (sea || (nl > .69 && d > 24)) lv[y * VW + x] = 0;
+  }
+  const lv0 = lv.slice();
+  for (let y = 0; y < VW; y++) for (let x = 0; x < VW; x++) { if (lv0[y * VW + x] === 0) continue; let near = false; for (let j = -1; j <= 1 && !near; j++) for (let k = -1; k <= 1; k++) { const X = x + k, Y = y + j; if (X >= 0 && Y >= 0 && X < VW && Y < VW && lv0[Y * VW + X] === 0) { near = true; break; } } if (near) lv[y * VW + x] = 1; }
+  const lv1 = lv.slice();
+  for (let y = 0; y < VW; y++) for (let x = 0; x < VW; x++) { if (lv1[y * VW + x] !== 2 || vn(x, y, 7, 4) < .42) continue; let near = false; for (let j = -1; j <= 1 && !near; j++) for (let k = -1; k <= 1; k++) { const X = x + k, Y = y + j; if (X >= 0 && Y >= 0 && X < VW && Y < VW && lv1[Y * VW + X] === 1) { near = true; break; } } if (near) lv[y * VW + x] = 1; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * VW + x, a = lv[i], b = lv[i + 1], c = lv[i + VW], d = lv[i + VW + 1], mn = Math.min(a, b, c, d), mx = Math.max(a, b, c, d);
+    if (mx <= 1) { const k = '' + (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0) + (d ? 1 : 0); gd[y * W + x] = WS[k]; }
+    else { const k = '' + (a === 2 ? 1 : 0) + (b === 2 ? 1 : 0) + (c === 2 ? 1 : 0) + (d === 2 ? 1 : 0); gd[y * W + x] = 16 + GS[k]; }
+    gm[y * W + x] = mn === 2 ? 1 : 0;
+  }
+  /* parado na água? (mistura dos 4 cantos: mais da metade água = bloqueia) */
+  const blocked = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); if (tx < 0 || ty < 0 || tx >= W || ty >= H) return true; const i = ty * VW + tx, wa = lv[i] === 0 ? 1 : 0, wb = lv[i + 1] === 0 ? 1 : 0, wc = lv[i + VW] === 0 ? 1 : 0, wd = lv[i + VW + 1] === 0 ? 1 : 0; if (wa + wb + wc + wd === 0) return false; const u = x / T - tx, v = y / T - ty; return (1 - u) * (1 - v) * wa + u * (1 - v) * wb + (1 - u) * v * wc + u * v * wd > .5; };
+  let water = 0; for (let i = 0; i < lv.length; i++) if (lv[i] === 0) water++;
+  const im = [new Image(), new Image()]; im[0].src = '../assets/tile_sandg_water.png'; im[1].src = '../assets/tile_sandg_grass.png';
+  return { lv, gd, gm, blocked, im, water: Math.round(water / lv.length * 100) };
+})();
 const GR = ['#3f7a2e', '#44822f', '#3b742b', '#478634'];
-const obj = (tx, ty) => { const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 102 * NOBJ ? 1 : h < 153 * NOBJ ? 2 : 0; };   /* 1 árvore, 2 moita */
+const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || Ter.gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 102 * NOBJ ? 1 : h < 153 * NOBJ ? 2 : 0; };   /* 1 árvore, 2 moita */
 const P = { x: W * T / 2, y: H * T / 2, dir: 1 };
 let keys = {}, jx = 0, jy = 0;
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
@@ -601,7 +629,7 @@ const An = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   function spawn() {
     A.length = 0; if (!R.mult) return;
-    for (const [nm, c, w, r, fast] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (let k = 0; k < c * R.mult; k++) { const ang = rnd(0, 6.283), d = rnd(250, 1500); A.push({ nm, w, r, fast: fast || 'run', x: W * T / 2 + Math.cos(ang) * d, y: H * T / 2 + Math.sin(ang) * d, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }); } }
+    for (const [nm, c, w, r, fast] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (let k = 0; k < c * R.mult; k++) { let ax = 0, ay = 0; for (let t = 0; t < 30; t++) { const ang = rnd(0, 6.283), d = rnd(250, 1500); ax = W * T / 2 + Math.cos(ang) * d; ay = H * T / 2 + Math.sin(ang) * d; if (!Ter.blocked(ax, ay)) break; } A.push({ nm, w, r, fast: fast || 'run', x: ax, y: ay, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }); } }
     R.n = A.length;
   }
   function has(nm, an) { const s = M.sprites[nm]; return !!(s && s.anims[an]); }
@@ -612,7 +640,7 @@ const An = (() => {
       const o = A[i]; o.tm -= dt;
       if (o.tm <= 0) { o.tm = rnd(1.5, 5); o.dn = (Math.random() * 8) | 0; o.run = Math.random() < .3; }
       const v = o.run ? o.r : o.w, ang = o.dn * .7854, nx = o.x + Math.cos(ang) * v * dt, ny = o.y + Math.sin(ang) * v * dt;
-      if (nx < T * 2 || nx > (W - 2) * T || ny < T * 2 || ny > (H - 2) * T) { o.dn = (o.dn + 4) & 7; o.tm = rnd(1.5, 4); } else { o.x = nx; o.y = ny; }
+      if (nx < T * 2 || nx > (W - 2) * T || ny < T * 2 || ny > (H - 2) * T || (o.fast !== 'fly' && o.nm !== 'gator' && o.nm !== 'caranguejo' && Ter.blocked(nx, ny))) { o.dn = (o.dn + 4) & 7; o.tm = rnd(1.5, 4); } else { o.x = nx; o.y = ny; }
     }
   };
   R.collect = (cx, cy) => {   /* só os que aparecem na tela entram na lista de desenho */
@@ -647,6 +675,7 @@ const Warm = (() => {
     started = true; t0 = performance.now();
     const cv0 = document.createElement('canvas'); cv0.width = cv0.height = 1; const g0 = cv0.getContext('2d');
     Q.push(() => new Promise(res => { let tries = 0; const w = () => { if (ELB) { try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ELB, 0, 0, 1, 1, 0, 0, 1, 1); ctx.restore(); } catch (e) {} res(); } else if (++tries > 40) res(); else setTimeout(w, 50); }; w(); }));   /* sombras em círculo: sobe para a GPU */
+    for (const im of Ter.im) Q.push(() => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); ctx.restore(); } catch (e) {} }));   /* chão: tiles de areia/água/grama */
     /* páginas: decodifica fora da thread principal (decode) e depois sobe para a GPU com um ponto de 1 px no canvas do jogo, uma página por vez e com folga entre elas */
     for (const im of Ch.pages()) Q.push(() => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); ctx.restore(); } catch (e) {} return 'pg'; }));
     if (SHM === 2) addSh();   /* sombras projetadas em atlas (só se estiverem ligadas; senão montam quando ligar) */
@@ -668,7 +697,7 @@ function update(dt) {
   An.tick(dt); An.clock(dt);
   if (P.act) { P.mv = false; P.run = false; return; }
   P.mv = l > .2; P.run = P.mv && (l > .92 || keys.shift); if (P.mv) P.dn = (Math.round(Math.atan2(dy, dx) / .7854) + 8) % 8;
-  const sp = P.run ? 320 : 220; P.x = Math.max(T, Math.min(W * T - T, P.x + dx * sp * dt)); P.y = Math.max(T, Math.min(H * T - T, P.y + dy * sp * dt));
+  const sp = P.run ? 320 : 220, nx = Math.max(T, Math.min(W * T - T, P.x + dx * sp * dt)), ny = Math.max(T, Math.min(H * T - T, P.y + dy * sp * dt)); if (!Ter.blocked(nx, P.y)) P.x = nx; if (!Ter.blocked(P.x, ny)) P.y = ny;   /* água bloqueia, cada eixo separado: desliza na margem */
 }
 /* tela de carregamento: some quando personagem, animais e pré-carga terminarem (ou após 60 s, por segurança) */
 (() => { const L = document.getElementById('load'), B = document.getElementById('lbar'), X = document.getElementById('ltxt'), t0 = performance.now(); let off = false;
@@ -683,9 +712,11 @@ const PM = { fl: 0, ls: 0, ob: 0, sh: 0, k: [0, 0, 0, 0, 0], kn: [0, 0, 0, 0, 0]
 function draw(smp) {
   const m0 = performance.now(); ctx.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0);
   const cx = Math.round(P.x - vw / 2), cy = Math.round(P.y - vh / 2), tx0 = Math.floor(cx / T), ty0 = Math.floor(cy / T), tx1 = Math.floor((cx + vw) / T), ty1 = Math.floor((cy + vh) / T);
-  dn = 0; let tl = 0;
+  dn = 0; let tl = 0; const tOk = Ter.im[0].complete && Ter.im[1].complete && Ter.im[0].naturalWidth > 0 && Ter.im[1].naturalWidth > 0, TS = Number.isInteger(dpr * Z) ? T : T + 1;
   for (let ty = ty0 - 1; ty <= ty1 + 4; ty++) for (let tx = tx0 - 2; tx <= tx1 + 2; tx++) {
-    if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++; ctx.fillStyle = window.__floors && window.__floors.has(tx * 100000 + ty) ? '#a9783f' : GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); }
+    if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++;
+      if (tx >= 0 && ty >= 0 && tx < W && ty < H) { if (tOk) { const g = Ter.gd[ty * W + tx]; ctx.drawImage(Ter.im[g >> 4], (g & 3) << 6, ((g >> 2) & 3) << 6, 64, 64, tx * T - cx, ty * T - cy, TS, TS); } else { ctx.fillStyle = GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
+      else { ctx.fillStyle = tx < 0 ? '#0f3d57' : '#1d3a1a'; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
     const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dpush(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
   An.collect(cx, cy); dpush(3, P.x, P.y); const m1 = performance.now();
