@@ -418,7 +418,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 @media (orientation:landscape){#npanel .box{max-height:92vh}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n018 · pausa de app ignorada</div>
+<div id="fps">…</div><div id="tver">n018 · menos lixo e troca de app</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
@@ -434,8 +434,10 @@ addEventListener('resize', resize); resize();
 
 /* ===== mundo ===== */
 const hash = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/* hash inteiro (0..1023): números inteiros pequenos não criam lixo a cada chamada, ao contrário de decimais */
+const hi = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 22; };
 const GR = ['#3f7a2e', '#44822f', '#3b742b', '#478634'];
-const obj = (tx, ty) => { const h = hash(tx * 7 + 1, ty * 13 + 5); return h < .10 * NOBJ ? 1 : h < .15 * NOBJ ? 2 : 0; };   /* 1 árvore, 2 moita */
+const obj = (tx, ty) => { const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 102 * NOBJ ? 1 : h < 153 * NOBJ ? 2 : 0; };   /* 1 árvore, 2 moita */
 const P = { x: W * T / 2, y: H * T / 2, dir: 1 };
 let keys = {}, jx = 0, jy = 0;
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
@@ -471,12 +473,13 @@ const Ch = (() => {
     need(set, an, () => { if (P.act) return; const d = DN[P.dn == null ? 2 : P.dn], n = cnt(set, an, d) || 1, f = fps(set, an); P.act = { set, an, t: 0, n, f, dur: o.loop || (n / f + (o.hold || 0)), loop: !!o.loop, hit: o.hit, at: o.at == null ? .5 : o.at, done: false, then: o.then }; });
     return true;
   };
+  let CT = 0;   /* quadro do balanço (inteiro: sem criar números novos a cada chamada) */
   const PC = new Map();   /* cache dos props: quadros do balanço montados uma vez (sem criar textos a cada quadro) */
   C.sway = true;
   C.fr = (name, ph) => {
     let c = PC.get(name);
     if (!c) { const fs = [], a = M.meta.sprites[name].anchor; for (let i = 0; i < 8; i++) { const f = M.meta.frames[name + '/sway/_/' + i]; if (!f) break; const im = page(f[6]); if (!rdy(im)) return null; fs.push({ f, im, ox: f[4] - a[0], oy: f[5] - a[1], sil: null }); } const r = M.meta.frames[name + '/rot/_/0']; if (!r) return null; const im = page(r[6]); if (!rdy(im)) return null; c = { rot: { f: r, im, ox: r[4] - a[0], oy: r[5] - a[1], sil: null }, sw: fs }; PC.set(name, c); }
-    return C.sway && c.sw.length ? c.sw[(Math.floor(C.at * 5 + ph * 8)) % c.sw.length] : c.rot;
+    return C.sway && c.sw.length ? c.sw[(CT + ph) % c.sw.length] : c.rot;
   };
   C.prop = (name, x, y, ph) => { const q = C.fr(name, ph); if (!q) return false; const f = q.f; ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + q.ox), Math.round(y + q.oy), f[2], f[3]); return true; };
   /* sombra: modo 1 = elipse simples; modo 2 = silhueta projetada no chão (sol à esquerda), desenhada uma vez por quadro em cache */
@@ -489,7 +492,7 @@ const Ch = (() => {
   };
   C.busy = () => !!P.act;
   C.tick = dt => {
-    C.at += dt; const a = P.act; if (!a) return; a.t += dt;
+    C.at += dt; CT = Math.floor(C.at * 5); const a = P.act; if (!a) return; a.t += dt;
     if (a.hit && !a.done && a.t >= a.at * a.n / a.f) { a.done = true; try { a.hit(); } catch (e) { Chat.log('err', 'golpe: ' + e); } }
     if (a.t >= a.dur) { P.act = null; if (a.then) a.then(); }
   };
@@ -535,17 +538,17 @@ function draw(smp) {
   const cx = Math.round(P.x - vw / 2), cy = Math.round(P.y - vh / 2), tx0 = Math.floor(cx / T), ty0 = Math.floor(cy / T), tx1 = Math.floor((cx + vw) / T), ty1 = Math.floor((cy + vh) / T);
   dl.length = 0; let tl = 0;
   for (let ty = ty0 - 1; ty <= ty1 + 4; ty++) for (let tx = tx0 - 2; tx <= tx1 + 2; tx++) {
-    if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++; ctx.fillStyle = window.__floors && window.__floors.has(tx * 100000 + ty) ? '#a9783f' : GR[(hash(tx, ty) * 4) | 0]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); }
-    const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dl.push(o, tx * T + 32 + (hash(tx, ty + 9) - .5) * 30, ty * T + 40 + (hash(tx + 4, ty) - .5) * 20);
+    if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++; ctx.fillStyle = window.__floors && window.__floors.has(tx * 100000 + ty) ? '#a9783f' : GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); }
+    const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dl.push(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
   dl.push(3, P.x, P.y); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dl.length / 3; ord.length = n; for (let i = 0; i < n; i++) ord[i] = i; ord.sort(byY); const m2 = performance.now();
-  if (SHM && Ch.ok) { const S = dpr * Z; for (const i of ord) { const t = dl[i * 3]; if (t < 3) { const x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy; Ch.shadow(t === 1 ? TREES[(hash(x + cx | 0, y + cy | 0) * TREES.length) | 0] : BUSH[(hash(x + cx | 0, y + cy | 0) * BUSH.length) | 0], x, y, hash(y + cy | 0, x + cx | 0), SHM, S); } } }
+  if (SHM && Ch.ok) { const S = dpr * Z; for (let k = 0; k < ord.length; k++) { const i = ord[k], t = dl[i * 3]; if (t < 3) { const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, SHM, S); } } }
   const m2b = performance.now();
   for (const i of ord) {
     const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy, q0 = smp ? performance.now() : 0;
-    if (t < 3 && Ch.ok) Ch.prop(t === 1 ? TREES[(hash(x + cx | 0, y + cy | 0) * TREES.length) | 0] : BUSH[(hash(x + cx | 0, y + cy | 0) * BUSH.length) | 0], x, y, hash(y + cy | 0, x + cx | 0));
+    if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
     else if (Ch.ok) Ch.draw(x, y);
@@ -591,13 +594,13 @@ const fpsEl = document.getElementById('fps'); const A = { n: 0, q: 0, qmax: 0, u
 const DEV = (() => { let g = '?'; try { const c = document.createElement('canvas'), x = c.getContext('webgl') || c.getContext('experimental-webgl'), e = x && x.getExtension('WEBGL_debug_renderer_info'); g = e ? x.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'oculta'; } catch (e) {} return { gpu: g, ram: navigator.deviceMemory || '?', cpu: navigator.hardwareConcurrency || '?' }; })();
 const mb = () => { try { return performance.memory ? performance.memory.usedJSHeapSize / 1048576 : 0; } catch (e) { return 0; } };
 const f2 = (x, n) => (x / Math.max(1, n)).toFixed(2);
-let wasHid = false; document.addEventListener('visibilitychange', () => { if (document.hidden) wasHid = true; }); addEventListener('blur', () => { wasHid = true; }); addEventListener('pagehide', () => { wasHid = true; });   /* trocar de app / minimizar: o quadro seguinte não conta como travada */
+let wasHid = false, igU = 0; const igo = () => { igU = performance.now() + 2500; };   /* trocar de app / puxar a barra / minimizar: ignora as medidas por 2,5 s */
+document.addEventListener('visibilitychange', () => { if (document.hidden) wasHid = true; else { wasHid = false; igo(); } }); addEventListener('blur', igo); addEventListener('focus', igo); addEventListener('pagehide', () => { wasHid = true; });
 function loop(now) {
   requestAnimationFrame(loop);
   const raw = now - last; last = now;
-  if (raw > 1000 || document.hidden || wasHid) {   /* app minimizado / aba em segundo plano: não conta como travada */
-    const was = wasHid; wasHid = false;
-    if ((raw > 1000 || was) && !document.hidden && raw > 200) Chat.log('info', '⏸ Pausa de ' + (raw / 1000).toFixed(1) + ' s (app minimizado), ignorada nas medidas');
+  if (raw > 1000 || document.hidden || wasHid || performance.now() < igU) {   /* app minimizado / aba em segundo plano: não conta como travada */
+    if (raw > 200 && !document.hidden) Chat.log('info', '⏸ Pausa de ' + (raw / 1000).toFixed(1) + ' s (app minimizado), ignorada nas medidas');
     A.n = A.q = A.qmax = A.u = A.d = A.spikes = A.worst = 0; fT = 0; hzT = hzN = 0; PM.fl = PM.ls = PM.ob = PM.sh = 0; PM.k = [0, 0, 0, 0]; PM.kn = [0, 0, 0, 0]; PM.samp = 0; return;
   }
   const dt = Math.min(.05, raw / 1000); if (raw > 0 && raw < 100) { hzT += raw; hzN++; }
@@ -701,7 +704,7 @@ const UI = (() => {
   function build() { const w = document.createElement('div'); w.appendChild(row('Piso de madeira (2 madeira)', 'Colocar', () => { if (inv.wood < 2) return toast('Falta madeira (2)'); inv.wood -= 2; floors.add(Math.floor(P.x / T) * 100000 + Math.floor(P.y / T)); close(); toast('Piso colocado'); Chat.log('info', '🔨 Construiu: piso'); })); open('🔨 Construção', w); }
   function nearest(kind) {   /* objeto mais perto na frente do jogador: kind 1 árvore, 2 moita */
     const fx = P.fx || 0, fy = P.fy || 1; let best = null, bd = 90;
-    for (let ty = Math.floor(P.y / T) - 2; ty <= Math.floor(P.y / T) + 2; ty++) for (let tx = Math.floor(P.x / T) - 2; tx <= Math.floor(P.x / T) + 2; tx++) { const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (!o || o !== kind) continue; const ox = tx * T + 32 + (hash(tx, ty + 9) - .5) * 30, oy = ty * T + 40 + (hash(tx + 4, ty) - .5) * 20, d = Math.hypot(ox - P.x, oy - P.y); if (d < bd && ((ox - P.x) * fx + (oy - P.y) * fy) > -10) { bd = d; best = [tx, ty, o]; } }
+    for (let ty = Math.floor(P.y / T) - 2; ty <= Math.floor(P.y / T) + 2; ty++) for (let tx = Math.floor(P.x / T) - 2; tx <= Math.floor(P.x / T) + 2; tx++) { const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (!o || o !== kind) continue; const ox = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), oy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10), d = Math.hypot(ox - P.x, oy - P.y); if (d < bd && ((ox - P.x) * fx + (oy - P.y) * fy) > -10) { bd = d; best = [tx, ty, o]; } }
     return best;
   }
   function strike() {
