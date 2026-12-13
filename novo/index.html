@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n057 · água espuma</div>
+<div id="fps">…</div><div id="tver">n058 · água completa</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n057';
+const T = 64, W = 300, H = 300, VER = 'n058';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -506,9 +506,25 @@ const Wat = (() => {
     /* brilho em cruz: 4 tamanhos (1..4) */
     const s = document.createElement('canvas'); s.width = 11 * 4; s.height = 11; const q = s.getContext('2d'); q.fillStyle = '#fff';
     for (let k = 1; k <= 4; k++) { const cx = (k - 1) * 11 + 5; q.globalAlpha = .55 + .1 * k; q.fillRect(cx - k, 5, k * 2 + 1, 1); q.fillRect(cx, 5 - k, 1, k * 2 + 1); q.globalAlpha = 1; q.fillRect(cx, 5, 1, 1); }
-    sp = s;
+    sp = s; try { Ch.page(14); Ch.page(109); } catch (e) {}
   }
-  return { build, get at() { return at; }, get cm() { return cm; }, get fo() { return fo; }, get sp() { return sp; } };
+  const LIM = new Image(); LIM.src = '../assets/atlas_lily.png';   /* a página 14 do atlas vinha sem endereço */
+  const SPC = {}; function spr(key, an) { let q = SPC[key]; if (q) return q.im && Ch.rdy(q.im) ? q : null; const f = Ch.M.meta && Ch.M.meta.frames[key]; if (!f) return null; q = SPC[key] = { f, im: f[6] === 14 ? LIM : Ch.page(f[6]), ox: f[4] - an[0], oy: f[5] - an[1] }; return Ch.rdy(q.im) ? q : null; }
+  const LA = { lily1: [16, 16], lily2: [24, 24] };
+  function lily(name, x, y) { const q = spr(name + '/rot/_/0', LA[name]); if (q) ctx.drawImage(q.im, q.f[0], q.f[1], q.f[2], q.f[3], Math.round(x + q.ox), Math.round(y + q.oy), q.f[2], q.f[3]); }
+  const FS = [], D8 = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']; let ft = 0, sp0 = 0;
+  const okW = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx > 0 && ty > 0 && tx < W - 1 && ty < H - 1 && Ter.gd[ty * W + tx] === 6 && Ter.wl[ty * W + tx] >= 5; };
+  const okF = (x, y) => okW(x, y) && okW(x + 22, y) && okW(x - 22, y) && okW(x, y + 22) && okW(x, y - 22);
+  function fish(cx, cy, now) {   /* até 10 peixes nadando por perto, semitransparentes */
+    const dt = Math.min(.1, (now - ft) / 1000); ft = now; if (dt <= 0) return;
+    for (let i = FS.length - 1; i >= 0; i--) { const q = FS[i]; if (Math.hypot(q.x - P.x, q.y - P.y) > 900) { FS.splice(i, 1); continue; }
+      q.tt -= dt; if (q.tt <= 0) { q.tt = 1.5 + Math.random() * 3; q.a += (Math.random() - .5) * 2; }
+      if (q.pz > 0) { q.pz -= dt; } else { if (Math.random() < dt * .08) q.pz = 1.5 + Math.random() * 3; const nx = q.x + Math.cos(q.a) * q.sp * dt, ny = q.y + Math.sin(q.a) * q.sp * dt; if (okF(nx, ny)) { q.x = nx; q.y = ny; } else { q.a += 2.2 + Math.random(); q.tt = .6; } } }
+    if (FS.length < 10 && now - sp0 > 800) { sp0 = now; for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, d = 160 + Math.random() * 380, x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d; if (okF(x, y)) { FS.push({ x, y, a: Math.random() * 6.283, sp: 22 + Math.random() * 14, tt: 1 + Math.random() * 3, sz: .8 + Math.random() * .5, ph: Math.random() * 6, pz: 0 }); break; } } }
+    if (!FS.length) return; ctx.globalAlpha = .5; const tm = now / 1000;
+    for (const q of FS) { const X = q.x - cx, Y = q.y - cy; if (X < -40 || Y < -40 || X > vw + 40 || Y > vh + 40) continue; const dn = D8[(Math.round(q.a / .7854) % 8 + 8) % 8], w = spr('fv/nad/' + dn + '/' + (Math.floor(tm * 10 + q.ph * 2) % 17), [48, 48]); if (!w) continue; const sc = .5 * q.sz, f = w.f; ctx.drawImage(w.im, f[0], f[1], f[2], f[3], Math.round(X + w.ox * sc), Math.round(Y + 2 + w.oy * sc), Math.round(f[2] * sc), Math.round(f[3] * sc)); }
+    ctx.globalAlpha = 1; }
+  return { build, lily, fish, get at() { return at; }, get cm() { return cm; }, get fo() { return fo; }, get sp() { return sp; } };
 })();
 const GR = ['#3f7a2e', '#44822f', '#3b742b', '#478634'];
 const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || Ter.gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 102 * NOBJ ? 1 : h < 153 * NOBJ ? 2 : 0; };   /* 1 árvore, 2 moita */
@@ -778,7 +794,7 @@ function update(dt) {
     B.style.width = p + '%'; X.textContent = s;
     if ((Warm.state() === 'pronto' || el > 60) && !off) { off = true; B.style.width = '100%'; X.textContent = 'Pronto!'; clearInterval(iv); setTimeout(() => { L.classList.add('off'); setTimeout(() => L.remove(), 600); }, 250); } }, 100); })();
 let SHA = 1;   /* sombra dos animais: 0 desligada, 1 círculo, 2 projetada (separada da das árvores) */
-let WAT = 2;   /* água: 0 original, 1 degradê, 2 degradê + brilhos */
+let WAT = 3;   /* água: 0 original, 1 degradê, 2 + brilhos, 3 + vitória-régia e peixes */
 let SHM = 1;   /* sombras: 0 desligado, 1 simples, 2 projetada */
 const ord = new Int32Array(8192), dl = new Float64Array(8192 * 3); let dn = 0; const dpush = (a, b, c) => { if (dn < 8192) { const k = dn++ * 3; dl[k] = a; dl[k + 1] = b; dl[k + 2] = c; } };
 const TREES = ['ft_pinho_alto', 'ft_carvalho_alto', 'ft_betula', 'ft_faia', 'ft_cedro', 'ft_bordo', 'ft_outono', 'ft_salgueiro'], BUSH = ['ft_arbusto1', 'ft_arbusto2'];
@@ -792,11 +808,13 @@ function draw(smp) {
     if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++;
       if (tx >= 0 && ty >= 0 && tx < W && ty < H) { if (tOk) { const g = Ter.gd[ty * W + tx], wv = WAT && Wat.at ? Ter.wl[ty * W + tx] : 0, dx = tx * T - cx, dy = ty * T - cy;
           if (wv) { ctx.globalAlpha = 1 - .6 * Math.min(1, (wv - 1) / 23); ctx.drawImage(Wat.at, (tx & 3) << 6, (ty & 3) << 6, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; if (WAT >= 1 && wv <= 5 && g !== 6) { ctx.globalAlpha = (6 - wv) / 5 * .85; ctx.drawImage(Wat.fo, (tx & 3) << 6, (ty & 3) << 6, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; } if (g !== 6) ctx.drawImage(Ter.imT || Ter.im[0], (g & 3) << 6, ((g >> 2) & 3) << 6, 64, 64, dx, dy, TS, TS);
-            if (WAT === 2 && g === 6) { const h = hi(tx * 3 + 1, ty * 5 + 2); if ((h & 7) === 0) { const f = (((m0 / 140) | 0) + (h >> 3)) % 10, k = f < 4 ? f + 1 : f < 7 ? 7 - f : 0; if (k > 0) ctx.drawImage(Wat.sp, (k - 1) * 11, 0, 11, 11, dx + 8 + (h >> 4 & 31) - 5, dy + 8 + (h >> 9 & 31) - 5, 11, 11); } } }
+            if (WAT === 3 && g === 6 && wv >= 2 && wv <= 14) { const h = hi(tx * 7 + 3, ty * 11 + 1); if (h % 100 < 28) Wat.lily(h % 3 ? "lily1" : "lily2", dx + 32 + ((h >> 8) % 44) - 22, dy + 32 + ((h >> 13) % 44) - 22 + Math.round(Math.sin(m0 / 600 + h % 7))); }
+            if (WAT >= 2 && g === 6) { const h = hi(tx * 3 + 1, ty * 5 + 2); if ((h & 7) === 0) { const f = (((m0 / 140) | 0) + (h >> 3)) % 10, k = f < 4 ? f + 1 : f < 7 ? 7 - f : 0; if (k > 0) ctx.drawImage(Wat.sp, (k - 1) * 11, 0, 11, 11, dx + 8 + (h >> 4 & 31) - 5, dy + 8 + (h >> 9 & 31) - 5, 11, 11); } } }
           else ctx.drawImage(Ter.im[g >> 4], (g & 3) << 6, ((g >> 2) & 3) << 6, 64, 64, dx, dy, TS, TS); } else { ctx.fillStyle = GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
       else { ctx.fillStyle = tx < 0 ? '#0f3d57' : '#1d3a1a'; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
     const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dpush(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
+  if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
   An.collect(cx, cy); dpush(3, P.x, P.y); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dn; for (let i = 0; i < n; i++) ord[i] = i;
@@ -956,7 +974,8 @@ const UI = (() => {
     const SN = ['Mínima', 'Média', 'Alta'];   /* mesmos nomes da Qualidade: Mínima = sem sombra, Média = círculo, Alta = projetada */
     w.appendChild(row('Sombra das árvores', SN[cfg.sh == null ? 1 : cfg.sh], b => { cfg.sh = ((cfg.sh == null ? 1 : cfg.sh) + 1) % 3; b.textContent = SN[cfg.sh]; apply(); save(); Chat.log('info', '🌑 Sombra das árvores: ' + b.textContent); }));
     w.appendChild(row('Sombra dos animais', SN[cfg.sa == null ? 1 : cfg.sa], b => { cfg.sa = ((cfg.sa == null ? 1 : cfg.sa) + 1) % 3; b.textContent = SN[cfg.sa]; apply(); save(); Chat.log('info', '🐾 Sombra dos animais: ' + b.textContent); }));
-    w.appendChild(row('Água', ['Original', 'Degradê', 'Degradê + brilhos'][cfg.wa == null ? 2 : cfg.wa], b => { cfg.wa = ((cfg.wa == null ? 2 : cfg.wa) + 1) % 3; b.textContent = ['Original', 'Degradê', 'Degradê + brilhos'][cfg.wa]; apply(); save(); Chat.log('info', '🌊 Água: ' + b.textContent); }));
+    const WN = ['Original', 'Degradê', 'Degradê + brilhos', 'Completa (+ vitória-régia e peixes)'];
+    w.appendChild(row('Água', WN[cfg.wa == null ? 3 : cfg.wa], b => { cfg.wa = ((cfg.wa == null ? 3 : cfg.wa) + 1) % 4; b.textContent = WN[cfg.wa]; apply(); save(); Chat.log('info', '🌊 Água: ' + b.textContent); }));
     w.appendChild(row('Animais', cfg.an === 0 ? 'Desligados' : '×' + (cfg.an || 3), b => { const AV = [3, 4, 5, 0]; cfg.an = AV[(AV.indexOf(cfg.an == null ? 3 : cfg.an) + 1) % 4]; b.textContent = cfg.an === 0 ? 'Desligados' : '×' + cfg.an; apply(); save(); Chat.log('info', '🐾 Animais: ' + b.textContent); }));
     w.appendChild(row('Zoom', '×' + (cfg.z || Z), b => { const ZV = [.5, .4, .3, .7, 1]; cfg.z = ZV[(ZV.indexOf(cfg.z || Z) + 1) % ZV.length]; b.textContent = '×' + cfg.z; apply(); save(); }));
     w.appendChild(row('Quantidade de objetos', '×' + (cfg.obj || NOBJ), b => { cfg.obj = OBJ[(OBJ.indexOf(cfg.obj || NOBJ) + 1) % 3]; b.textContent = '×' + cfg.obj; apply(); save(); }));
@@ -977,7 +996,7 @@ const UI = (() => {
     w.appendChild(row('Voltar ao início do mapa', 'Voltar', () => { P.x = W * T / 2; P.y = H * T / 2; close(); toast('Você voltou ao centro'); }));
     open('⚙ Configurações', w);
   }
-  function apply() { WAT = cfg.wa == null ? 2 : cfg.wa; if (WAT) Wat.build(); An.setMult(cfg.an == null ? 3 : cfg.an); SHM = cfg.sh == null ? 1 : cfg.sh; SHA = cfg.sa == null ? 1 : cfg.sa; if (SHA === 2) Warm.animalShadows(); if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
+  function apply() { WAT = cfg.wa == null ? 3 : cfg.wa; if (WAT) Wat.build(); An.setMult(cfg.an == null ? 3 : cfg.an); SHM = cfg.sh == null ? 1 : cfg.sh; SHA = cfg.sa == null ? 1 : cfg.sa; if (SHA === 2) Warm.animalShadows(); if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
   function bag() {
     const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', 3], ['bandage', 2], ['rope', 1], ['leather', 2], ['coal', 4], ['canteen', 1], ['bone', 2]];
     for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || n === 'wood' || n === 'fiber' ? c : ''; d.appendChild(b); w.appendChild(d); }
