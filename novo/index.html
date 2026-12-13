@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n027 · tela de carregamento</div>
+<div id="fps">…</div><div id="tver">n028 · sombras em atlas</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n027';
+const T = 64, W = 300, H = 300, VER = 'n028';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -516,12 +516,33 @@ const Ch = (() => {
   C.shadow = (name, x, y, ph, mode) => {
     const q = C.fr(name, ph); if (!q) return; const f = q.f;
     if (mode === 1) { ell(x, y, Math.min(46, (f[2] * .22) | 0)); return; }
-    const k = SUN.st + 3; let s = q.sh[k];
-    if (s === undefined) { if (BK >= 3) s = q.last; else { BK++; bakeSh(q, k); s = q.last; } } else if (s === 1) s = q.last;
-    if (s) ctx.drawImage(s.bm, x + s.sx, y + s.sy);
+    const s = q.sh[SUN.st + 3];
+    if (s !== undefined && s !== 1) ctx.drawImage(s.bm, s.ax, s.ay, s.w, s.h, x + s.sx, y + s.sy, s.w, s.h);
   };
   C.allq = name => { C.fr(name, 0); const c = PC.get(name); return c ? [c.rot].concat(c.sw) : []; };
   C.bakeSh = bakeSh;
+  /* sombras em ATLAS: todas as sombras de um passo do sol ficam em poucas imagens grandes, para a GPU desenhar todas de uma vez (muitas imagens pequenas separadas pesam no Mali) */
+  C.atlasJobs = (k, names) => {
+    const st = k - 3, KX = -.85 * (st / 3), KY = -(.14 + .06 * Math.abs(st)), AW = 2048, AH = 2048, its = [], pgs = []; let cx = 0, cy = 0, rh = 0, cur = null;
+    for (const nm of names) for (const q of C.allq(nm)) {
+      const f = q.f; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const u of [q.ox, q.ox + f[2]]) for (const v of [q.oy, q.oy + f[3]]) { const X = u + KX * v, Y = KY * v; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+      x0 = Math.floor(x0); y0 = Math.floor(y0); const W2 = Math.ceil(x1 - x0) + 1, H2 = Math.ceil(y1 - y0) + 1, w = W2 + 2, h = H2 + 2;
+      if (cur && cx + w > AW) { cx = 0; cy += rh; rh = 0; }
+      if (!cur || cy + h > AH) { cur = { c: null, h: 0, its: [] }; pgs.push(cur); cx = 0; cy = 0; rh = 0; }
+      const it = { q, x0, y0, W2, H2, ax: cx + 1, ay: cy + 1, pg: cur }; cur.its.push(it); its.push(it); cur.h = Math.max(cur.h, cy + h); cx += w; rh = Math.max(rh, h);
+    }
+    const jobs = [];
+    for (const it of its) jobs.push(() => {
+      const q = it.q, f = q.f, pg = it.pg; if (!pg.c) { pg.c = document.createElement('canvas'); pg.c.width = AW; pg.c.height = pg.h; pg.g = pg.c.getContext('2d'); }
+      if (!q.blk) { const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(q.im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, f[2], f[3]); q.blk = c; }
+      const g = pg.g; g.save(); g.beginPath(); g.rect(it.ax, it.ay, it.W2, it.H2); g.clip(); g.imageSmoothingEnabled = false;
+      g.globalAlpha = .34; g.setTransform(1, 0, KX, KY, it.ax - it.x0, it.ay - it.y0); g.drawImage(q.blk, q.ox, q.oy); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'destination-in'; const gr = g.createLinearGradient(0, it.ay - it.y0 - 4, 0, it.ay + it.H2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = gr; g.fillRect(it.ax, it.ay, it.W2, it.H2); g.restore();
+    });
+    for (const pg of pgs) jobs.push(() => createImageBitmap(pg.c).then(bm => { for (const it of pg.its) it.q.sh[k] = { bm, sx: it.x0, sy: it.y0, ax: it.ax, ay: it.ay, w: it.W2, h: it.H2 }; pg.c = null; pg.g = null; }));
+    return jobs;
+  };
   /* sombra do personagem: silhueta de cada quadro (uma vez) esticada pelo sol atual */
   const PSC = new Map();
   function psil(f) { const e = { b: 1 }; PSC.set(f, e); const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(page(f[6]), f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, f[2], f[3]); createImageBitmap(c).then(bm => { e.b = bm; }); return e; }
@@ -623,7 +644,7 @@ const Warm = (() => {
     const cv0 = document.createElement('canvas'); cv0.width = cv0.height = 1; const g0 = cv0.getContext('2d');
     /* páginas: decodifica fora da thread principal (decode) e depois sobe para a GPU com um ponto de 1 px no canvas do jogo, uma página por vez e com folga entre elas */
     for (const im of Ch.pages()) Q.push(() => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); ctx.restore(); } catch (e) {} return 'pg'; }));
-    for (const nm of TREES) for (const q of Ch.allq(nm)) for (let k = 0; k < 7; k++) Q.push(() => { if (q.sh[k] === undefined) Ch.bakeSh(q, k); });
+    for (let k = 0; k < 7; k++) for (const j of Ch.atlasJobs(k, TREES)) Q.push(j);   /* sombras projetadas em atlas, uma etapa por passo do sol */
     for (const set of ['hm', 'hm_axe', 'hm_pick', 'hm_mach', 'hm_bow', 'hm_torch', 'hm_torchoff', 'hm_pa']) { const sp = Ch.M.meta.sprites[set]; if (!sp) continue; for (const an of ['idle', 'walk', 'run', 'punch', 'rattack', 'chop', 'mine', 'slash', 'shoot', 'place', 'light', 'dig']) { if (!sp.anims[an]) continue; for (let d = 0; d < 8; d++) for (let i = 0; i < (sp.anims[an].dirs[DN[d]] || 8); i++) { const f = Ch.frameOf(set, an, DN[d], i); if (f) Q.push(() => { Ch.psil(f); }); } } }
     Q.push(() => An.warm()); tot = Q.length; step();
   }
@@ -665,7 +686,7 @@ function draw(smp) {
   for (let a = 1; a < n; a++) { const v = ord[a], key = dl[v * 3 + 2]; let b = a - 1; while (b >= 0 && dl[ord[b] * 3 + 2] > key) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = v; }   /* ordenação por inserção: quase pronta (lista já vem por linhas), sem criar vetores */ const m2 = performance.now();
   if (SHM && Ch.ok) {
     sunUpdate(); ctx.fillStyle = 'rgba(0,0,0,.22)'; const proj = SHM === 2; if (proj) ctx.globalAlpha = SUN.a;
-    for (let k = 0; k < n; k++) { const i = ord[k], t = dl[i * 3]; if (t < 3) { if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } }
+    for (let ps = 0; ps < 2; ps++) for (let k = 0; k < n; k++) { const i = ord[k], t = dl[i * 3]; if (t < 3) { if ((t === 1) !== (ps === 0)) continue; if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } }
     ctx.globalAlpha = 1;
   }
   const m2b = performance.now();
