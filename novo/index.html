@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n162 · auto atualizar</div>
+<div id="fps">…</div><div id="tver">n163 · colisão com árvores</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n162';
+const T = 64, W = 300, H = 300, VER = 'n163';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -548,6 +548,7 @@ const Wat = (() => {
 })();
 const GR = ['#3f7a2e', '#44822f', '#3b742b', '#478634'];
 const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || Ter.gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 306 ? 1 : h < 459 ? 2 : 0; };   /* 1 árvore, 2 moita */
+const treeHit = (x, y, r) => { const cx = Math.floor(x / T), cy = Math.floor(y / T); for (let ty = cy - 1; ty <= cy + 1; ty++) for (let tx = cx - 1; tx <= cx + 1; tx++) { if (obj(tx, ty) !== 1 || gone.has(tx * 100000 + ty)) continue; const qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return false; };   /* tronco da árvore (círculo); copa livre */
 const P = { x: W * T / 2, y: H * T / 2, dir: 1 };
 let keys = {}, jx = 0, jy = 0; const CTL = { eng: false, sx: 0, sy: 0 };
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
@@ -727,7 +728,7 @@ const An = (() => {
       else if (o.tm <= 0) { o.tm = rnd(1.5, 5); o.dn = (Math.random() * 8) | 0; o.run = Math.random() < .3; }
       if (o.tm <= 0) { o.tm = rnd(1.5, 5); }
       const v = o.run ? o.r : o.w, ang = o.dn * .7854, nx = o.x + Math.cos(ang) * v * dt, ny = o.y + Math.sin(ang) * v * dt;
-      if (nx < T * 2 || nx > (W - 2) * T || ny < T * 2 || ny > (H - 2) * T || (o.fast !== 'fly' && o.nm !== 'gator' && o.nm !== 'caranguejo' && Ter.blocked(nx, ny))) { o.dn = (o.dn + 4) & 7; o.tm = rnd(1.5, 4); } else { o.x = nx; o.y = ny; }
+      if (nx < T * 2 || nx > (W - 2) * T || ny < T * 2 || ny > (H - 2) * T || (o.fast !== 'fly' && o.nm !== 'gator' && o.nm !== 'caranguejo' && Ter.blocked(nx, ny)) || (o.fast !== 'fly' && treeHit(nx, ny, 22) && !treeHit(o.x, o.y, 22))) { o.dn = (o.dn + 4) & 7; o.tm = rnd(1.5, 4); } else { o.x = nx; o.y = ny; }
     }
   };
   R.hit = (px, py, fx, fy, dmg) => {   /* golpe do jogador: acerta o bicho mais perto na frente (até 70 px); devolve { nome, morreu, carne } ou null */
@@ -829,7 +830,7 @@ function update(dt) {
   P.mv = len > (P.mv ? .04 : .1); P.run = P.mv && sprint && !P.inW;
   if (P.mv) { P.fx = CTL.sx / len; P.fy = CTL.sy / len; P.dn = (Math.round(Math.atan2(CTL.sy, CTL.sx) / .7854) + 8) % 8; }
   P.inW = Ter.blocked(P.x, P.y);
-  if (P.mv) { const sp = 80 * (P.run ? 1.6 : 1) * Math.min(1, len) * (P.inW ? .65 : 1); P.x = Math.max(T, Math.min(W * T - T, P.x + CTL.sx / len * sp * dt)); P.y = Math.max(T, Math.min(H * T - T, P.y + CTL.sy / len * sp * dt)); P.inW = Ter.blocked(P.x, P.y); }
+  if (P.mv) { const sp = 80 * (P.run ? 1.6 : 1) * Math.min(1, len) * (P.inW ? .65 : 1); { const nx = Math.max(T, Math.min(W * T - T, P.x + CTL.sx / len * sp * dt)), ny = Math.max(T, Math.min(H * T - T, P.y + CTL.sy / len * sp * dt)), was = treeHit(P.x, P.y, 20); if (was || !treeHit(nx, ny, 20)) { P.x = nx; P.y = ny; } else if (!treeHit(nx, P.y, 20)) P.x = nx; else if (!treeHit(P.x, ny, 20)) P.y = ny; } P.inW = Ter.blocked(P.x, P.y); }
 }
 /* tela de carregamento: some quando personagem, animais e pré-carga terminarem (ou após 60 s, por segurança) */
 (() => { const L = document.getElementById('load'), B = document.getElementById('lbar'), X = document.getElementById('ltxt'), t0 = performance.now(); let off = false;
