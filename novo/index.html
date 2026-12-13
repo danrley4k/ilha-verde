@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n030 · qualidade</div>
+<div id="fps">…</div><div id="tver">n032 · círculos no pré-carga</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n030';
+const T = 64, W = 300, H = 300, VER = 'n032';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -464,9 +464,13 @@ function sunUpdate() {
   if (t <= 360 || t >= 1080) { SUN.a = 0; return; }
   const s = (t - 720) / 360; SUN.a = Math.min(1, (1 - Math.abs(s)) * 4); const st0 = SUN.st; SUN.st = Math.round(s * 3); if (st0 !== SUN.st && typeof Chat !== 'undefined') Chat.log('info', '☀ Sol mudou de posição (' + (SUN.st + 3) + '/6) às ' + ((t / 60) | 0) + ':' + String(t % 60).padStart(2, '0')); SUN.kx = -.85 * s; SUN.ky = -(.14 + .18 * Math.abs(s));
 }
-/* elipse de sombra pronta por raio inteiro: desenhar com inteiros não cria lixo (decimais e caminhos criam) */
-const ELL = [];
-function ell(x, y, rw) { let e = ELL[rw]; if (e === undefined) { e = ELL[rw] = { b: null }; const h = Math.max(3, Math.round(rw * .76)) + 2, c = document.createElement('canvas'); c.width = rw * 2 + 2; c.height = h; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(rw + 1, h / 2, rw, h / 2 - 1, 0, 0, 6.283); g.fill(); e.h = h; createImageBitmap(c).then(bm => { e.b = bm; }); } if (e.b) ctx.drawImage(e.b, (x | 0) - rw - 1, (y | 0) - (e.h >> 1)); }
+/* sombras em círculo (elipse): todos os tamanhos prontos numa imagem só (atlas), montada ao abrir; desenhar com inteiros não cria lixo e a GPU junta os desenhos */
+const ELL = []; let ELB = null;
+(() => { const AW = 512; let x = 0, y = 0, rh = 0; for (let rw = 3; rw <= 46; rw++) { const w = rw * 2 + 2, h = Math.max(3, Math.round(rw * .76)) + 2; if (x + w > AW) { x = 0; y += rh; rh = 0; } ELL[rw] = { x, y, w, h }; x += w; rh = Math.max(rh, h); }
+  const c = document.createElement('canvas'); c.width = AW; c.height = y + rh; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.22)';
+  for (let rw = 3; rw <= 46; rw++) { const e = ELL[rw]; g.beginPath(); g.ellipse(e.x + rw + 1, e.y + e.h / 2, rw, e.h / 2 - 1, 0, 0, 6.283); g.fill(); }
+  createImageBitmap(c).then(bm => { ELB = bm; }); })();
+function ell(x, y, rw) { if (!ELB) return; if (rw < 3) rw = 3; else if (rw > 46) rw = 46; const e = ELL[rw]; ctx.drawImage(ELB, e.x, e.y, e.w, e.h, (x | 0) - rw - 1, (y | 0) - (e.h >> 1), e.w, e.h); }
 const Ch = (() => {
   const M = { meta: null, ok: false }, pg = {}, AS = '../assets/';
   const WEAP = [   /* set = conjunto do atlas com a arma na mão; an = animação do ataque */
@@ -642,15 +646,19 @@ const Warm = (() => {
   function start() {
     started = true; t0 = performance.now();
     const cv0 = document.createElement('canvas'); cv0.width = cv0.height = 1; const g0 = cv0.getContext('2d');
+    Q.push(() => new Promise(res => { let tries = 0; const w = () => { if (ELB) { try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ELB, 0, 0, 1, 1, 0, 0, 1, 1); ctx.restore(); } catch (e) {} res(); } else if (++tries > 40) res(); else setTimeout(w, 50); }; w(); }));   /* sombras em círculo: sobe para a GPU */
     /* páginas: decodifica fora da thread principal (decode) e depois sobe para a GPU com um ponto de 1 px no canvas do jogo, uma página por vez e com folga entre elas */
     for (const im of Ch.pages()) Q.push(() => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); ctx.restore(); } catch (e) {} return 'pg'; }));
-    for (let k = 0; k < 7; k++) for (const j of Ch.atlasJobs(k, TREES)) Q.push(j);   /* sombras projetadas em atlas, uma etapa por passo do sol */
+    if (SHM === 2) addSh();   /* sombras projetadas em atlas (só se estiverem ligadas; senão montam quando ligar) */
     for (const set of ['hm', 'hm_axe', 'hm_pick', 'hm_mach', 'hm_bow', 'hm_torch', 'hm_torchoff', 'hm_pa']) { const sp = Ch.M.meta.sprites[set]; if (!sp) continue; for (const an of ['idle', 'walk', 'run', 'punch', 'rattack', 'chop', 'mine', 'slash', 'shoot', 'place', 'light', 'dig']) { if (!sp.anims[an]) continue; for (let d = 0; d < 8; d++) for (let i = 0; i < (sp.anims[an].dirs[DN[d]] || 8); i++) { const f = Ch.frameOf(set, an, DN[d], i); if (f) Q.push(() => { Ch.psil(f); }); } } }
     Q.push(() => An.warm()); tot = Q.length; step();
   }
+  let shDone = false;
+  function addSh() { if (shDone) return; shDone = true; for (let k = 0; k < 7; k++) for (const j of Ch.atlasJobs(k, TREES)) { Q.push(j); tot++; } }
+  function shadows() { if (shDone || !started) return; const was = Q.length; addSh(); if (!was && fin) { fin = false; Chat.log('info', 'Montando sombras projetadas…'); step(); } }
   function step() { const t = performance.now(); while (Q.length && performance.now() - t < 4) { const r = Q.shift()(); done++; if (r && r.then) { r.then(() => setTimeout(step, 60)); return; } } if (Q.length) setTimeout(step, 10); else { fin = true; Chat.log('info', 'Pré-carregamento pronto (' + tot + ' itens, ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s)'); } }
   const iv = setInterval(() => { if (!started && Ch.ok && An.ready()) { clearInterval(iv); start(); } }, 100);
-  return { pct: () => fin ? 100 : started ? Math.round(done / Math.max(1, tot) * 100) : 0, state: () => fin ? 'pronto' : started ? Math.round(done / Math.max(1, tot) * 100) + '%' : 'aguardando' };
+  return { shadows, pct: () => fin ? 100 : started ? Math.round(done / Math.max(1, tot) * 100) : 0, state: () => fin ? 'pronto' : started ? Math.round(done / Math.max(1, tot) * 100) + '%' : 'aguardando' };
 })();
 
 function update(dt) {
@@ -668,7 +676,7 @@ function update(dt) {
     if (!Ch.ok) { p = 5; s = 'Carregando personagem…'; } else if (!An.ready()) { p = 15; s = 'Carregando animais…'; } else { const w = Warm.pct(); p = 20 + w * .8; s = 'Preparando imagens… ' + w + '%'; }
     B.style.width = p + '%'; X.textContent = s;
     if ((Warm.state() === 'pronto' || el > 60) && !off) { off = true; B.style.width = '100%'; X.textContent = 'Pronto!'; clearInterval(iv); setTimeout(() => { L.classList.add('off'); setTimeout(() => L.remove(), 600); }, 250); } }, 100); })();
-let SHM = 2;   /* sombras: 0 desligado, 1 simples, 2 projetada */
+let SHM = 1;   /* sombras: 0 desligado, 1 simples, 2 projetada */
 const ord = new Int32Array(8192), dl = new Float64Array(8192 * 3); let dn = 0; const dpush = (a, b, c) => { if (dn < 8192) { const k = dn++ * 3; dl[k] = a; dl[k + 1] = b; dl[k + 2] = c; } };
 const TREES = ['ft_pinho_alto', 'ft_carvalho_alto', 'ft_betula', 'ft_faia', 'ft_cedro', 'ft_bordo', 'ft_outono', 'ft_salgueiro'], BUSH = ['ft_arbusto1', 'ft_arbusto2'];
 const PM = { fl: 0, ls: 0, ob: 0, sh: 0, k: [0, 0, 0, 0, 0], kn: [0, 0, 0, 0, 0], tiles: 0, items: 0, samp: 0 };
@@ -813,15 +821,15 @@ const UI = (() => {
   function open(title, body) { box.innerHTML = '<h3><span>' + title + '</span><button>✕</button></h3>'; box.appendChild(body); box.querySelector('button').onclick = close; pnl.style.display = 'flex'; }
   pnl.addEventListener('pointerdown', e => { if (e.target === pnl) close(); });
   function row(txt, btn, fn) { const r = document.createElement('div'); r.className = 'row'; const s = document.createElement('span'); s.textContent = txt; const b = document.createElement('button'); b.textContent = btn; b.onclick = () => { fn(b); }; r.appendChild(s); r.appendChild(b); return r; }
-  const QN = ['Mínima', 'Média', 'Alta'], QP = [{ sw: 0, sh: 0, an: 0, obj: 1 }, { sw: 1, sh: 2, an: 1, obj: 1 }, { sw: 1, sh: 2, an: 2, obj: 2 }];
-  function qLabel() { const c = { sw: cfg.sw === 0 ? 0 : 1, sh: cfg.sh == null ? 2 : cfg.sh, an: cfg.an == null ? 1 : cfg.an, obj: cfg.obj || NOBJ }; for (let i = 0; i < 3; i++) if (QP[i].sw === c.sw && QP[i].sh === c.sh && QP[i].an === c.an && QP[i].obj === c.obj) return QN[i]; return 'Personalizada'; }
+  const QN = ['Mínima', 'Média', 'Alta'], QP = [{ sw: 0, sh: 0, an: 0, obj: 1 }, { sw: 1, sh: 1, an: 1, obj: 1 }, { sw: 1, sh: 2, an: 2, obj: 2 }];
+  function qLabel() { const c = { sw: cfg.sw === 0 ? 0 : 1, sh: cfg.sh == null ? 1 : cfg.sh, an: cfg.an == null ? 1 : cfg.an, obj: cfg.obj || NOBJ }; for (let i = 0; i < 3; i++) if (QP[i].sw === c.sw && QP[i].sh === c.sh && QP[i].an === c.an && QP[i].obj === c.obj) return QN[i]; return 'Personalizada'; }
   function settings() {
     const w = document.createElement('div'), RSV = [1, .75, .5], OBJ = [1, 2, 3];
     w.appendChild(row('Qualidade (sombras, animais, objetos, balanço)', qLabel(), b => { const i = QN.indexOf(qLabel()); Object.assign(cfg, QP[(i + 1) % 3 === -1 ? 1 : (i + 1) % 3]); apply(); save(); Chat.log('info', '⭐ Qualidade: ' + qLabel()); settings(); }));
     w.appendChild(row('FPS na tela', cfg.fps === 0 ? 'Desligado' : 'Ligado', b => { cfg.fps = cfg.fps === 0 ? 1 : 0; b.textContent = cfg.fps === 0 ? 'Desligado' : 'Ligado'; apply(); save(); }));
     w.appendChild(row('Resolução', Math.round((cfg.rs || 1) * 100) + '%', b => { cfg.rs = RSV[(RSV.indexOf(cfg.rs || 1) + 1) % 3]; b.textContent = Math.round(cfg.rs * 100) + '%'; apply(); save(); }));
     w.appendChild(row('Árvores balançando', cfg.sw === 0 ? 'Desligado' : 'Ligado', b => { cfg.sw = cfg.sw === 0 ? 1 : 0; b.textContent = cfg.sw === 0 ? 'Desligado' : 'Ligado'; apply(); save(); }));
-    w.appendChild(row('Sombras', ['Desligadas', 'Simples', 'Projetadas'][cfg.sh == null ? 2 : cfg.sh], b => { cfg.sh = ((cfg.sh == null ? 2 : cfg.sh) + 1) % 3; b.textContent = ['Desligadas', 'Simples', 'Projetadas'][cfg.sh]; apply(); save(); Chat.log('info', '🌑 Sombras: ' + b.textContent); }));
+    w.appendChild(row('Sombras', ['Desligadas', 'Simples', 'Projetadas'][cfg.sh == null ? 1 : cfg.sh], b => { cfg.sh = ((cfg.sh == null ? 1 : cfg.sh) + 1) % 3; b.textContent = ['Desligadas', 'Simples', 'Projetadas'][cfg.sh]; apply(); save(); Chat.log('info', '🌑 Sombras: ' + b.textContent); }));
     w.appendChild(row('Animais', cfg.an === 0 ? 'Desligados' : '×' + (cfg.an || 1), b => { const AV = [1, 2, 3, 0]; cfg.an = AV[(AV.indexOf(cfg.an == null ? 1 : cfg.an) + 1) % 4]; b.textContent = cfg.an === 0 ? 'Desligados' : '×' + cfg.an; apply(); save(); Chat.log('info', '🐾 Animais: ' + b.textContent); }));
     w.appendChild(row('Zoom', '×' + (cfg.z || Z), b => { const ZV = [.5, .4, .3, .7, 1]; cfg.z = ZV[(ZV.indexOf(cfg.z || Z) + 1) % ZV.length]; b.textContent = '×' + cfg.z; apply(); save(); }));
     w.appendChild(row('Quantidade de objetos', '×' + (cfg.obj || NOBJ), b => { cfg.obj = OBJ[(OBJ.indexOf(cfg.obj || NOBJ) + 1) % 3]; b.textContent = '×' + cfg.obj; apply(); save(); }));
@@ -831,7 +839,7 @@ const UI = (() => {
     w.appendChild(row('Voltar ao início do mapa', 'Voltar', () => { P.x = W * T / 2; P.y = H * T / 2; close(); toast('Você voltou ao centro'); }));
     open('⚙ Configurações', w);
   }
-  function apply() { An.setMult(cfg.an == null ? 1 : cfg.an); SHM = cfg.sh == null ? 2 : cfg.sh; Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
+  function apply() { An.setMult(cfg.an == null ? 1 : cfg.an); SHM = cfg.sh == null ? 1 : cfg.sh; if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
   function bag() {
     const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', 3], ['bandage', 2], ['rope', 1], ['leather', 2], ['coal', 4], ['canteen', 1], ['bone', 2]];
     for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || n === 'wood' || n === 'fiber' ? c : ''; d.appendChild(b); w.appendChild(d); }
