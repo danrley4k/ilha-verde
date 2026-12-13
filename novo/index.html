@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n042 · log 3 min</div>
+<div id="fps">…</div><div id="tver">n044 · sombras em grupos</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n042';
+const T = 64, W = 300, H = 300, VER = 'n044';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -662,17 +662,17 @@ const An = (() => {
     return jobs;
   };
   R.shadow = (i, x, y) => {
-    const o = A[i]; if (!o || SUN.a <= 0) return; const S = SC.get(o.nm); if (!S) return;
-    if (o.run && o.fast === 'fly') { ell(x, y, 8); return; }
+    const o = A[i]; if (!o) return; const S = SC.get(o.nm); if (!S) return;
+    if (o.run && o.fast === 'fly') { if (SHA === 1 || SUN.a > 0) ell(x, y, 8); return; }
     const L = (S[o.run ? o.fast : 'walk'] || S.walk)[o.dn]; if (!L || !L.length) return; const q = L[(CT0() + (o.ph | 0)) % L.length], s = q.sil, f = q.f;
-    if (!s) { ell(x, y, Math.min(40, Math.max(7, (f[2] * .22) | 0))); return; }
+    if (SHA === 1 || !s) { ell(x, y, Math.min(40, Math.max(7, (f[2] * .22) | 0))); return; }
+    if (SUN.a <= 0) return;
     const K = dpr * Z, ga = ctx.globalAlpha; ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(K, 0, SUN.kx * K, SUN.ky * K, x * K, y * K); ctx.drawImage(s.bm, s.x, s.y, f[2], f[3], f[4] - o.a[0], f[5] - o.a[1], f[2], f[3]); ctx.setTransform(K, 0, 0, K, 0, 0); ctx.globalAlpha = ga;
   };
   R.draw = (i, x, y) => {
     const o = A[i]; if (!o) return; const S = SC.get(o.nm) || build(o.nm), an = o.run ? o.fast : 'walk', L = (S[an] || S.walk)[o.dn]; if (!L || !L.length) return;
     const q = L[(CT0() + (o.ph | 0)) % L.length], f = q.f; if (!q.im) { const im = C.page(f[6]); if (!C.rdy(im)) return; q.im = im; }
     const fly = o.run && o.fast === 'fly' ? 22 : 0;
-    if (SHA === 1) ell(x | 0, y | 0, Math.min(40, Math.max(7, (f[2] * .22) | 0)));
     ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + f[4] - o.a[0]), Math.round(y + f[5] - o.a[1] - fly), f[2], f[3]);
   };
   let ct = 0; const CT0 = () => ct; R.clock = dt => { ct = Math.floor(Ch.at * 9); };
@@ -751,7 +751,7 @@ function draw(smp) {
   for (let a = 1; a < n; a++) { const v = ord[a], key = dl[v * 3 + 2]; let b = a - 1; while (b >= 0 && dl[ord[b] * 3 + 2] > key) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = v; }   /* ordenação por inserção: quase pronta (lista já vem por linhas), sem criar vetores */ const m2 = performance.now();
   if ((SHM || SHA) && Ch.ok) {
     sunUpdate(); ctx.fillStyle = 'rgba(0,0,0,.22)'; const proj = SHM === 2; if (proj) ctx.globalAlpha = SUN.a;
-    for (let ps = 0; ps < 2; ps++) { for (let k = 0; k < n; k++) { const i = ord[k], t = dl[i * 3]; if (t >= 10) { if (ps === 1 && SHA === 2) An.shadow(t - 10, (dl[i * 3 + 1] - cx) | 0, (dl[i * 3 + 2] - cy) | 0); continue; } if (t < 3 && SHM) { if ((t === 1) !== (ps === 0)) continue; if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } } }
+    for (let ps = 0; ps < 3; ps++) { for (let k = 0; k < n; k++) { const i = ord[k], t = dl[i * 3]; if (t >= 10) { if (ps === 2 ? SHA === 2 : (ps === 0 && SHA === 1)) An.shadow(t - 10, (dl[i * 3 + 1] - cx) | 0, (dl[i * 3 + 2] - cy) | 0); continue; } if (t < 3 && SHM && ps < 2) { if ((t === 1) !== (ps === 0)) continue; if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } } }
     ctx.globalAlpha = 1;
   }
   const m2b = performance.now();
