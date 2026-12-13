@@ -418,14 +418,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 @media (orientation:landscape){#npanel .box{max-height:92vh}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n023 · tudo pré-carregado</div>
+<div id="fps">…</div><div id="tver">n024 · menos lixo</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n023';
+const T = 64, W = 300, H = 300, VER = 'n024';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -456,6 +456,9 @@ function sunUpdate() {
   if (t <= 360 || t >= 1080) { SUN.a = 0; return; }
   const s = (t - 720) / 360; SUN.a = Math.min(1, (1 - Math.abs(s)) * 4); SUN.st = Math.round(s * 3); SUN.kx = -.85 * s; SUN.ky = -(.14 + .18 * Math.abs(s));
 }
+/* elipse de sombra pronta por raio inteiro: desenhar com inteiros não cria lixo (decimais e caminhos criam) */
+const ELL = [];
+function ell(x, y, rw) { let e = ELL[rw]; if (e === undefined) { e = ELL[rw] = { b: null }; const h = Math.max(3, Math.round(rw * .76)) + 2, c = document.createElement('canvas'); c.width = rw * 2 + 2; c.height = h; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(rw + 1, h / 2, rw, h / 2 - 1, 0, 0, 6.283); g.fill(); e.h = h; createImageBitmap(c).then(bm => { e.b = bm; }); } if (e.b) ctx.drawImage(e.b, (x | 0) - rw - 1, (y | 0) - (e.h >> 1)); }
 const Ch = (() => {
   const M = { meta: null, ok: false }, pg = {}, AS = '../assets/';
   const WEAP = [   /* set = conjunto do atlas com a arma na mão; an = animação do ataque */
@@ -470,7 +473,9 @@ const Ch = (() => {
   const has = (set, an) => !!(M.meta.sprites[set] && M.meta.sprites[set].anims[an]);
   const cnt = (set, an, d) => { const s = M.meta.sprites[set], a = s && s.anims[an]; if (!a) return 0; const dd = a.dirs; return dd[d] || dd['south'] || dd[Object.keys(dd)[0]] || 0; };
   const fps = (set, an) => M.meta.sprites[set].anims[an].fps || 8;
-  function frame(set, an, d, i) { if (M.fix) { const o = M.fix[set + '/' + an + '/' + d + '/' + i]; if (o) return [o[0], o[1], o[2], o[3], o[4], o[5], 'bf']; } return M.meta.frames[set + '/' + an + '/' + d + '/' + i] || M.meta.frames[set + '/' + an + '/south/' + i] || M.meta.frames[set + '/' + an + '/' + Object.keys(M.meta.sprites[set].anims[an].dirs)[0] + '/' + i]; }
+  let m0 = '', m1 = '', m2 = '', m3 = -1, mf = null;
+  function frame(set, an, d, i) { if (set === m0 && an === m1 && d === m2 && i === m3 && mf) return mf; mf = frame0(set, an, d, i); m0 = set; m1 = an; m2 = d; m3 = i; return mf; }
+  function frame0(set, an, d, i) { if (M.fix) { const o = M.fix[set + '/' + an + '/' + d + '/' + i]; if (o) return [o[0], o[1], o[2], o[3], o[4], o[5], 'bf']; } return M.meta.frames[set + '/' + an + '/' + d + '/' + i] || M.meta.frames[set + '/' + an + '/south/' + i] || M.meta.frames[set + '/' + an + '/' + Object.keys(M.meta.sprites[set].anims[an].dirs)[0] + '/' + i]; }
   function need(set, an, cb) { const f = frame(set, an, 'south', 0); if (!f) return; const im = page(f[6]); if (rdy(im)) cb(); else im.addEventListener('load', cb, { once: true }); }
   function blit(set, an, d, i, x, y, k) { const f = frame(set, an, d, i); if (!f) return false; const im = page(f[6]); if (!rdy(im)) return false; const a = M.meta.sprites[set].anchor; k = k || 1; ctx.drawImage(im, f[0], f[1], f[2], f[3], Math.round(x + (f[4] - a[0]) * k), Math.round(y + (f[5] - a[1]) * k), f[2] * k, f[3] * k); return true; }
   /* começa uma ação (animação que roda uma vez): opts = { hit: função no golpe, at: ponto do golpe (0-1), hold: segundos parado no fim, loop: segundos repetindo, then: próxima, sound }*/
@@ -502,7 +507,7 @@ const Ch = (() => {
   }
   C.shadow = (name, x, y, ph, mode) => {
     const q = C.fr(name, ph); if (!q) return; const f = q.f;
-    if (mode === 1) { const rw = Math.min(46, f[2] * .22); ctx.beginPath(); ctx.ellipse(x, y, rw, rw * .38, 0, 0, 6.283); ctx.fill(); return; }
+    if (mode === 1) { ell(x, y, Math.min(46, (f[2] * .22) | 0)); return; }
     const k = SUN.st + 3; let s = q.sh[k];
     if (s === undefined) { if (BK >= 3) s = q.last; else { BK++; bakeSh(q, k); s = q.last; } } else if (s === 1) s = q.last;
     if (s) ctx.drawImage(s.bm, x + s.sx, y + s.sy);
@@ -534,7 +539,7 @@ const Ch = (() => {
       an = P.mv ? (P.run ? 'run' : 'walk') : 'idle'; set = W.set;
       { if (!has(set, an) || !rdy(page((frame(set, an, 'south', 0) || [0, 0, 0, 0, 0, 0, 0])[6]))) { need(set, an, () => {}); set = 'hm'; } const n = cnt(set, an, dn) || 1; i = Math.floor(C.at * fps(set, an)) % n; }
     }
-    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x, y, 10, 4, 0, 0, 6.283); ctx.fill();   /* sombra de contato */
+    ell(x, y, 10);   /* sombra de contato */
     if (SHM === 2) { const ff = frame(set, an, dn, i); if (ff) C.pshadow(ff, set, x, y); }
     if (!a && (an === 'idle' || an === 'walk' || an === 'run') && (arm.head || arm.chest || arm.legs || arm.feet) && has('armor_set', an)) {
       const E = [arm.head, arm.chest, arm.legs, arm.feet], K = 1.19, ft = ARMFIT[an + '|' + dn + '|' + i], n2 = cnt('armor_set', an, dn) || 1, fi = ft ? ft[0] : (an === 'idle' ? 0 : i % n2), HB = [[35, 110], [21, 35], [9, 21], [-30, 9]];
@@ -578,7 +583,7 @@ const An = (() => {
     }
   };
   R.collect = (cx, cy) => {   /* só os que aparecem na tela entram na lista de desenho */
-    let v = 0; for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.x > cx - 160 && o.x < cx + vw + 160 && o.y > cy - 80 && o.y < cy + vh + 200) { dl.push(10 + i, o.x, o.y); v++; } } R.vis = v;
+    let v = 0; for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.x > cx - 160 && o.x < cx + vw + 160 && o.y > cy - 80 && o.y < cy + vh + 200) { dpush(10 + i, o.x, o.y); v++; } } R.vis = v;
   };
   const SC = new Map();   /* por bicho: quadros prontos por animação e direção (montados uma vez, sem criar textos a cada desenho) */
   function build(nm) { const sp = M.sprites[nm], S = {}; for (const an of ['walk', 'run', 'fly']) { const am = sp.anims[an]; if (!am) continue; S[an] = []; for (let d = 0; d < 8; d++) { const k = am.dirs[DN[d]] || 8, L = []; for (let i = 0; i < k; i++) { const f = M.frames[nm + '/' + an + '/' + DN[d] + '/' + i]; if (f) L.push({ f, im: null }); } S[an].push(L); } } SC.set(nm, S); return S; }
@@ -586,7 +591,7 @@ const An = (() => {
     const o = A[i]; if (!o) return; const S = SC.get(o.nm) || build(o.nm), an = o.run ? o.fast : 'walk', L = (S[an] || S.walk)[o.dn]; if (!L || !L.length) return;
     const q = L[(CT0() + (o.ph | 0)) % L.length], f = q.f; if (!q.im) { const im = C.page(f[6]); if (!C.rdy(im)) return; q.im = im; }
     const fly = o.run && o.fast === 'fly' ? 22 : 0;
-    if (SHM) { ctx.fillStyle = 'rgba(0,0,0,.2)'; const rw = Math.min(40, Math.max(7, f[2] * .22)); ctx.beginPath(); ctx.ellipse(x, y, rw, rw * .38, 0, 0, 6.283); ctx.fill(); }
+    if (SHM) ell(x | 0, y | 0, Math.min(40, Math.max(7, (f[2] * .22) | 0)));
     ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + f[4] - o.a[0]), Math.round(y + f[5] - o.a[1] - fly), f[2], f[3]);
   };
   let ct = 0; const CT0 = () => ct; R.clock = dt => { ct = Math.floor(Ch.at * 9); };
@@ -628,26 +633,29 @@ function update(dt) {
   const sp = P.run ? 320 : 220; P.x = Math.max(T, Math.min(W * T - T, P.x + dx * sp * dt)); P.y = Math.max(T, Math.min(H * T - T, P.y + dy * sp * dt));
 }
 let SHM = 2;   /* sombras: 0 desligado, 1 simples, 2 projetada */
-const ord = [], byY = (a, b) => dl[a * 3 + 2] - dl[b * 3 + 2], dl = [], TREES = ['ft_pinho_alto', 'ft_carvalho_alto', 'ft_betula', 'ft_faia', 'ft_cedro', 'ft_bordo', 'ft_outono', 'ft_salgueiro'], BUSH = ['ft_arbusto1', 'ft_arbusto2'];
+const ord = new Int32Array(8192), dl = new Float64Array(8192 * 3); let dn = 0; const dpush = (a, b, c) => { if (dn < 8192) { const k = dn++ * 3; dl[k] = a; dl[k + 1] = b; dl[k + 2] = c; } };
+const TREES = ['ft_pinho_alto', 'ft_carvalho_alto', 'ft_betula', 'ft_faia', 'ft_cedro', 'ft_bordo', 'ft_outono', 'ft_salgueiro'], BUSH = ['ft_arbusto1', 'ft_arbusto2'];
 const PM = { fl: 0, ls: 0, ob: 0, sh: 0, k: [0, 0, 0, 0, 0], kn: [0, 0, 0, 0, 0], tiles: 0, items: 0, samp: 0 };
 function draw(smp) {
   const m0 = performance.now(); ctx.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0);
   const cx = Math.round(P.x - vw / 2), cy = Math.round(P.y - vh / 2), tx0 = Math.floor(cx / T), ty0 = Math.floor(cy / T), tx1 = Math.floor((cx + vw) / T), ty1 = Math.floor((cy + vh) / T);
-  dl.length = 0; let tl = 0;
+  dn = 0; let tl = 0;
   for (let ty = ty0 - 1; ty <= ty1 + 4; ty++) for (let tx = tx0 - 2; tx <= tx1 + 2; tx++) {
     if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++; ctx.fillStyle = window.__floors && window.__floors.has(tx * 100000 + ty) ? '#a9783f' : GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); }
-    const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dl.push(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
+    const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dpush(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
-  An.collect(cx, cy); dl.push(3, P.x, P.y); const m1 = performance.now();
+  An.collect(cx, cy); dpush(3, P.x, P.y); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
-  const n = dl.length / 3; ord.length = n; for (let i = 0; i < n; i++) ord[i] = i; ord.sort(byY); const m2 = performance.now();
+  const n = (dn / 3) | 0; for (let i = 0; i < n; i++) ord[i] = i;
+  for (let a = 1; a < n; a++) { const v = ord[a], key = dl[v * 3 + 2]; let b = a - 1; while (b >= 0 && dl[ord[b] * 3 + 2] > key) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = v; }   /* ordenação por inserção: quase pronta (lista já vem por linhas), sem criar vetores */ const m2 = performance.now();
   if (SHM && Ch.ok) {
     sunUpdate(); ctx.fillStyle = 'rgba(0,0,0,.22)'; const proj = SHM === 2; if (proj) ctx.globalAlpha = SUN.a;
-    for (let k = 0; k < ord.length; k++) { const i = ord[k], t = dl[i * 3]; if (t < 3) { if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } }
+    for (let k = 0; k < n; k++) { const i = ord[k], t = dl[i * 3]; if (t < 3) { if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } }
     ctx.globalAlpha = 1;
   }
   const m2b = performance.now();
-  for (const i of ord) {
+  for (let k = 0; k < n; k++) {
+    const i = ord[k];
     const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy, q0 = smp ? performance.now() : 0;
     if (t >= 10) An.draw(t - 10, x, y);
     else if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
