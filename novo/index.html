@@ -418,14 +418,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 @media (orientation:landscape){#npanel .box{max-height:92vh}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n020 · sol que gira</div>
+<div id="fps">…</div><div id="tver">n021 · animais</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n020';
+const T = 64, W = 300, H = 300, VER = 'n021';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -516,6 +516,7 @@ const Ch = (() => {
     if (e.b === 1 || SUN.a <= 0) return; const a = M.meta.sprites[set].anchor, S = dpr * Z;
     ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(S, 0, SUN.kx * S, SUN.ky * S, x * S, y * S); ctx.drawImage(e.b, f[4] - a[0], f[5] - a[1]); ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalAlpha = 1;
   };
+  C.M = M; C.page = page; C.rdy = rdy;
   C.busy = () => !!P.act;
   C.tick = dt => {
     C.at += dt; CT = Math.floor(C.at * 5); BK = 0; const a = P.act; if (!a) return; a.t += dt;
@@ -549,17 +550,65 @@ const Ch = (() => {
   })();
   return C;
 })();
+/* ===== animais da floresta: só andar e correr (sem comportamento), quadros do atlas ===== */
+const An = (() => {
+  const SP = [   /* nome no atlas, quantidade, velocidades andar/correr (px/s), modo rápido (run ou fly), escala */
+    ['wolf', 2, 55, 150], ['urso', 1, 40, 115], ['boar', 3, 50, 140], ['deer', 3, 55, 160], ['fawn', 2, 50, 150], ['rabbit', 4, 55, 170], ['fox', 2, 55, 150], ['esquilo', 3, 55, 170], ['lince', 2, 55, 155],
+    ['gator', 1, 30, 90], ['woodpecker', 2, 35, 130, 'fly'], ['urubu', 2, 35, 120, 'fly'], ['gull', 2, 35, 125, 'fly'], ['caranguejo', 3, 35, 35], ['fox_cria', 1, 45, 110], ['rabbit_cria', 2, 50, 130], ['lince_cria', 1, 45, 120], ['esquilo_cria', 1, 50, 130]];
+  const A = [], R = { n: 0, vis: 0, mult: 1 }; let M = null, ok = false;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function spawn() {
+    A.length = 0; if (!R.mult) return;
+    for (const [nm, c, w, r, fast] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (let k = 0; k < c * R.mult; k++) { const ang = rnd(0, 6.283), d = rnd(250, 1500); A.push({ nm, w, r, fast: fast || 'run', x: W * T / 2 + Math.cos(ang) * d, y: H * T / 2 + Math.sin(ang) * d, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }); } }
+    R.n = A.length;
+  }
+  function has(nm, an) { const s = M.sprites[nm]; return !!(s && s.anims[an]); }
+  const C = Ch;
+  R.A = A;
+  R.tick = dt => {
+    for (let i = 0; i < A.length; i++) {
+      const o = A[i]; o.tm -= dt;
+      if (o.tm <= 0) { o.tm = rnd(1.5, 5); o.dn = (Math.random() * 8) | 0; o.run = Math.random() < .3; }
+      const v = o.run ? o.r : o.w, ang = o.dn * .7854, nx = o.x + Math.cos(ang) * v * dt, ny = o.y + Math.sin(ang) * v * dt;
+      if (nx < T * 2 || nx > (W - 2) * T || ny < T * 2 || ny > (H - 2) * T) { o.dn = (o.dn + 4) & 7; o.tm = rnd(1.5, 4); } else { o.x = nx; o.y = ny; }
+    }
+  };
+  R.collect = (cx, cy) => {   /* só os que aparecem na tela entram na lista de desenho */
+    let v = 0; for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.x > cx - 160 && o.x < cx + vw + 160 && o.y > cy - 80 && o.y < cy + vh + 200) { dl.push(10 + i, o.x, o.y); v++; } } R.vis = v;
+  };
+  const FC = new Map();   /* quadros prontos (sem montar texto a cada desenho) */
+  function fr(nm, an, dn, i) { const k = nm + '|' + an + '|' + dn + '|' + i; let f = FC.get(k); if (!f) { const a = M.frames[nm + '/' + an + '/' + DN[dn] + '/' + i]; if (!a) return null; f = { f: a, im: null }; FC.set(k, f); } return f; }
+  R.draw = (i, x, y) => {
+    const o = A[i]; if (!o) return; const an = o.run ? o.fast : 'walk', sp = M.sprites[o.nm], an2 = sp.anims[an] ? an : 'walk', n = sp.anims[an2].dirs[DN[o.dn]] || 8;
+    const fi = (CT0() + (o.ph | 0)) % n, q = fr(o.nm, an2, o.dn, fi); if (!q) return; const f = q.f; if (!q.im) { const im = C.page(f[6]); if (!C.rdy(im)) return; q.im = im; }
+    const fly = o.run && o.fast === 'fly' ? 22 : 0;
+    if (SHM) { ctx.fillStyle = 'rgba(0,0,0,.2)'; const rw = Math.min(40, Math.max(7, f[2] * .22)); ctx.beginPath(); ctx.ellipse(x, y, rw, rw * .38, 0, 0, 6.283); ctx.fill(); }
+    ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + f[4] - o.a[0]), Math.round(y + f[5] - o.a[1] - fly), f[2], f[3]);
+  };
+  let ct = 0; const CT0 = () => ct; R.clock = dt => { ct = Math.floor(Ch.at * 9); };
+  R.setMult = m => { if (m === R.mult && A.length) return; R.mult = m; if (ok) spawn(); };
+  /* carrega só as páginas dos animais, depois dos arredores */
+  (async () => {
+    for (let k = 0; k < 200 && !Ch.M.meta; k++) await new Promise(r => setTimeout(r, 50)); M = Ch.M.meta; if (!M) return;
+    const t0 = performance.now(), pgs = new Set(); for (const [nm] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (const an of ['walk', 'run', 'fly']) { const f = M.frames[nm + '/' + an + '/south/0']; if (f) pgs.add(f[6]); } }
+    await Promise.all([...pgs].map(i => new Promise(r => { const im = Ch.page(i); if (Ch.rdy(im)) r(); else im.onload = im.onerror = r; })));
+    ok = true; spawn(); Chat.log('info', 'Animais carregados (' + R.n + ' bichos, ' + pgs.size + ' páginas, ' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
+  })();
+  return R;
+})();
+
 function update(dt) {
   let dx = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), dy = jy + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
   const l0 = Math.hypot(dx, dy), l = Math.min(1, l0); if (l0 > 1) { dx /= l0; dy /= l0; } Ch.tick(dt);
   if (l > .2) { P.fx = dx / (l0 > 1 ? 1 : l0); P.fy = dy / (l0 > 1 ? 1 : l0); }
+  An.tick(dt); An.clock(dt);
   if (P.act) { P.mv = false; P.run = false; return; }
   P.mv = l > .2; P.run = P.mv && (l > .92 || keys.shift); if (P.mv) P.dn = (Math.round(Math.atan2(dy, dx) / .7854) + 8) % 8;
   const sp = P.run ? 320 : 220; P.x = Math.max(T, Math.min(W * T - T, P.x + dx * sp * dt)); P.y = Math.max(T, Math.min(H * T - T, P.y + dy * sp * dt));
 }
 let SHM = 2;   /* sombras: 0 desligado, 1 simples, 2 projetada */
 const ord = [], byY = (a, b) => dl[a * 3 + 2] - dl[b * 3 + 2], dl = [], TREES = ['ft_pinho_alto', 'ft_carvalho_alto', 'ft_betula', 'ft_faia', 'ft_cedro', 'ft_bordo', 'ft_outono', 'ft_salgueiro'], BUSH = ['ft_arbusto1', 'ft_arbusto2'];
-const PM = { fl: 0, ls: 0, ob: 0, sh: 0, k: [0, 0, 0, 0], kn: [0, 0, 0, 0], tiles: 0, items: 0, samp: 0 };
+const PM = { fl: 0, ls: 0, ob: 0, sh: 0, k: [0, 0, 0, 0, 0], kn: [0, 0, 0, 0, 0], tiles: 0, items: 0, samp: 0 };
 function draw(smp) {
   const m0 = performance.now(); ctx.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0);
   const cx = Math.round(P.x - vw / 2), cy = Math.round(P.y - vh / 2), tx0 = Math.floor(cx / T), ty0 = Math.floor(cy / T), tx1 = Math.floor((cx + vw) / T), ty1 = Math.floor((cy + vh) / T);
@@ -568,7 +617,7 @@ function draw(smp) {
     if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++; ctx.fillStyle = window.__floors && window.__floors.has(tx * 100000 + ty) ? '#a9783f' : GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); }
     const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dl.push(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
-  dl.push(3, P.x, P.y); const m1 = performance.now();
+  An.collect(cx, cy); dl.push(3, P.x, P.y); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dl.length / 3; ord.length = n; for (let i = 0; i < n; i++) ord[i] = i; ord.sort(byY); const m2 = performance.now();
   if (SHM && Ch.ok) {
@@ -579,12 +628,13 @@ function draw(smp) {
   const m2b = performance.now();
   for (const i of ord) {
     const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy, q0 = smp ? performance.now() : 0;
-    if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
+    if (t >= 10) An.draw(t - 10, x, y);
+    else if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
     else if (Ch.ok) Ch.draw(x, y);
     else { ctx.fillStyle = '#e8c27a'; ctx.fillRect(x - 8, y - 34, 16, 34); ctx.fillStyle = '#7a4a22'; ctx.fillRect(x - 8, y - 34, 16, 10); }
-    if (smp) { PM.k[t] += performance.now() - q0; PM.kn[t]++; }
+    if (smp) { const kq = t >= 10 ? 4 : t; PM.k[kq] += performance.now() - q0; PM.kn[kq]++; }
   }
   const m3 = performance.now(); PM.fl += m1 - m0; PM.ls += m2 - m1; PM.sh += m2b - m2; PM.ob += m3 - m2b; PM.tiles = tl; PM.items = n; if (smp) PM.samp++;
 }
@@ -632,7 +682,7 @@ function loop(now) {
   const raw = now - last; last = now;
   if (raw > 1000 || document.hidden || wasHid || performance.now() < igU) {   /* app minimizado / aba em segundo plano: não conta como travada */
     if (raw > 200 && !document.hidden) Chat.log('info', '⏸ Pausa de ' + (raw / 1000).toFixed(1) + ' s (app minimizado), ignorada nas medidas');
-    A.n = A.q = A.qmax = A.u = A.d = A.spikes = A.worst = 0; fT = 0; hzT = hzN = 0; PM.fl = PM.ls = PM.ob = PM.sh = 0; PM.k = [0, 0, 0, 0]; PM.kn = [0, 0, 0, 0]; PM.samp = 0; return;
+    A.n = A.q = A.qmax = A.u = A.d = A.spikes = A.worst = 0; fT = 0; hzT = hzN = 0; PM.fl = PM.ls = PM.ob = PM.sh = 0; PM.k = [0, 0, 0, 0, 0]; PM.kn = [0, 0, 0, 0, 0]; PM.samp = 0; return;
   }
   const dt = Math.min(.05, raw / 1000); if (raw > 0 && raw < 100) { hzT += raw; hzN++; }
   const smp = (++fr & 7) === 0, a = performance.now(); update(dt); const b = performance.now(); draw(smp); const c = performance.now();
@@ -640,19 +690,19 @@ function loop(now) {
   const hm = mb(); if (memL && hm < memL - 1) { gcN++; gcMB += memL - hm; gcLast = memL - hm; } memL = hm;
   if (fT >= 1000) {
     const n = A.n, fps = Math.round(n * 1000 / fT), hz = hzN ? Math.round(1000 / (hzT / hzN)) : 0, js = (A.u + A.d) / n, fq = A.q / n, S = Math.max(1, PM.samp);
-    window.__fps = fps; const cap = hz > 70 && fps < 70 ? '→60' : '', kk = ['', 'árvore', 'moita', 'jogador'];
-    const kinds = [1, 2, 3].map(i => kk[i] + ' ' + f2(PM.k[i], S) + ' (' + Math.round(PM.kn[i] / S) + ' un)').join(' · ');
+    window.__fps = fps; const cap = hz > 70 && fps < 70 ? '→60' : '', kk = ['', 'árvore', 'moita', 'jogador', 'animal'];
+    const kinds = [1, 2, 3, 4].map(i => kk[i] + ' ' + f2(PM.k[i], S) + ' (' + Math.round(PM.kn[i] / S) + ' un)').join(' · ');
     const folga = fq - js, lab = fq < 17.5 ? 'folga ' + folga.toFixed(1) + ' (espera da tela, tudo certo)' : 'FORA do JS ' + folga.toFixed(1) + '  (GPU/sistema: é o gargalo)';
     pnl = ['TEMPOS  ms média / pico', 'quadro ' + fq.toFixed(2) + ' / ' + A.qmax.toFixed(1) + '  (60 Hz = 16.7)', 'JS soma ' + js.toFixed(2) + ' · ' + lab,
       '— lógica — mover ' + f2(A.u, n), '— desenho ' + f2(A.d, n) + ' —', 'chão ' + f2(PM.fl, n) + ' (' + PM.tiles + ' casas)', 'lista+ordenar ' + f2(PM.ls, n) + ' · sombras ' + f2(PM.sh, n) + (SHM === 2 ? ' (projetada)' : SHM === 1 ? ' (simples)' : ' (desligada)') + ' · desenhar ' + f2(PM.ob, n), 'objetos: ' + kinds,
-      '— cena — itens ' + PM.items + ' · objetos x' + NOBJ + ' · cortados ' + gone.size + ' · pisos ' + (window.__floors ? window.__floors.size : 0),
+      '— cena — animais ' + An.n + ' (na tela ' + An.vis + ') · itens ' + PM.items + ' · objetos x' + NOBJ + ' · cortados ' + gone.size + ' · pisos ' + (window.__floors ? window.__floors.size : 0),
       'tela ' + innerWidth + 'x' + innerHeight + ' @' + dpr.toFixed(2) + ' · ' + hz + ' Hz' + cap + ' · lag ' + A.spikes,
       'memória JS ' + hm.toFixed(0) + ' MB · GC ' + gcN + ' (último ' + gcLast.toFixed(0) + ' MB, total ' + gcMB.toFixed(0) + ')',
       'pior quadro ' + A.worst.toFixed(0) + ' ms'].join(' | ');
     fpsEl.textContent = fps + ' FPS · pior ' + Math.round(1000 / Math.max(1, A.worst)) + '\nlag ' + A.spikes + (hz ? ' · ' + hz + 'Hz' + cap : '') + '\nJS ' + js.toFixed(1) + ' ms\n' + DEV.gpu.replace(/ANGLE \(|\)/g, '').slice(0, 24);
     window.__pnl = pnl;
     if (fps < 50 && now - lastLog > 3000) { lastLog = now; Chat.log('warn', 'FPS baixo ' + fps + ' ⟶ CAUSA: ' + (js > 8 ? 'JS pesado (' + js.toFixed(1) + ' ms)' : fq > 20 ? 'FORA do JS: GPU/sistema' : 'oscilação') + ' · DESENHO por dentro (ms/quadro): chão ' + f2(PM.fl, n) + ' · ordenar ' + f2(PM.ls, n) + ' · sombras ' + f2(PM.sh, n) + ' · desenhar ' + f2(PM.ob, n) + ' (' + PM.items + ' itens) · mais pesados: ' + kinds + ' | ' + fps + ' FPS · pior ' + A.worst.toFixed(0) + ' ms | lag ' + A.spikes + ' | ' + DEV.gpu + ' | RAM do aparelho ' + DEV.ram + ' GB · JS em uso ' + hm.toFixed(0) + ' MB'); Chat.log('warn', 'PAINEL: ' + pnl); }
-    A.n = A.q = A.qmax = A.u = A.d = A.spikes = A.worst = 0; fT = 0; hzT = hzN = 0; PM.fl = PM.ls = PM.ob = PM.sh = 0; PM.k = [0, 0, 0, 0]; PM.kn = [0, 0, 0, 0]; PM.samp = 0;
+    A.n = A.q = A.qmax = A.u = A.d = A.spikes = A.worst = 0; fT = 0; hzT = hzN = 0; PM.fl = PM.ls = PM.ob = PM.sh = 0; PM.k = [0, 0, 0, 0, 0]; PM.kn = [0, 0, 0, 0, 0]; PM.samp = 0;
   }
 }
 setInterval(() => { if (window.__pnl) Chat.log('warn', 'PAINEL (' + (window.__fps || 0) + ' FPS): ' + window.__pnl); }, 10000);
@@ -704,6 +754,7 @@ const UI = (() => {
     w.appendChild(row('Resolução', Math.round((cfg.rs || 1) * 100) + '%', b => { cfg.rs = RSV[(RSV.indexOf(cfg.rs || 1) + 1) % 3]; b.textContent = Math.round(cfg.rs * 100) + '%'; apply(); save(); }));
     w.appendChild(row('Árvores balançando', cfg.sw === 0 ? 'Desligado' : 'Ligado', b => { cfg.sw = cfg.sw === 0 ? 1 : 0; b.textContent = cfg.sw === 0 ? 'Desligado' : 'Ligado'; apply(); save(); }));
     w.appendChild(row('Sombras', ['Desligadas', 'Simples', 'Projetadas'][cfg.sh == null ? 2 : cfg.sh], b => { cfg.sh = ((cfg.sh == null ? 2 : cfg.sh) + 1) % 3; b.textContent = ['Desligadas', 'Simples', 'Projetadas'][cfg.sh]; apply(); save(); Chat.log('info', '🌑 Sombras: ' + b.textContent); }));
+    w.appendChild(row('Animais', cfg.an === 0 ? 'Desligados' : '×' + (cfg.an || 1), b => { const AV = [1, 2, 3, 0]; cfg.an = AV[(AV.indexOf(cfg.an == null ? 1 : cfg.an) + 1) % 4]; b.textContent = cfg.an === 0 ? 'Desligados' : '×' + cfg.an; apply(); save(); Chat.log('info', '🐾 Animais: ' + b.textContent); }));
     w.appendChild(row('Zoom', '×' + (cfg.z || Z), b => { const ZV = [.5, .4, .3, .7, 1]; cfg.z = ZV[(ZV.indexOf(cfg.z || Z) + 1) % ZV.length]; b.textContent = '×' + cfg.z; apply(); save(); }));
     w.appendChild(row('Quantidade de objetos', '×' + (cfg.obj || NOBJ), b => { cfg.obj = OBJ[(OBJ.indexOf(cfg.obj || NOBJ) + 1) % 3]; b.textContent = '×' + cfg.obj; apply(); save(); }));
     w.appendChild(row('Equipamento e animações', 'Abrir', () => equipPanel()));
@@ -712,7 +763,7 @@ const UI = (() => {
     w.appendChild(row('Voltar ao início do mapa', 'Voltar', () => { P.x = W * T / 2; P.y = H * T / 2; close(); toast('Você voltou ao centro'); }));
     open('⚙ Configurações', w);
   }
-  function apply() { SHM = cfg.sh == null ? 2 : cfg.sh; Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
+  function apply() { An.setMult(cfg.an == null ? 1 : cfg.an); SHM = cfg.sh == null ? 2 : cfg.sh; Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
   function bag() {
     const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', 3], ['bandage', 2], ['rope', 1], ['leather', 2], ['coal', 4], ['canteen', 1], ['bone', 2]];
     for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || n === 'wood' || n === 'fiber' ? c : ''; d.appendChild(b); w.appendChild(d); }
