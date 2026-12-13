@@ -166,6 +166,10 @@ body.title #sta,body.crafting #sta,body.building #sta{display:none!important}
 }
 #reset{display:none!important}   /* botão ⟲ removido (apagar progresso fica em Configurações) */
 #gear{position:fixed;right:10px;top:6px;width:36px;height:36px;border-radius:50%;background:#0007;border:2px solid #ffffff55;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;z-index:30;touch-action:none}
+#colbtn{position:fixed;right:52px;top:6px;width:36px;height:36px;border-radius:50%;background:#0007;border:2px solid #ffffff55;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;z-index:30;touch-action:none;pointer-events:auto}
+body.title #colbtn{display:none!important}body.crafting #colbtn,body.building #colbtn,body:has(#bag[style*="flex"]) #colbtn,body:has(#chest[style*="block"]) #colbtn{display:none!important}
+@media (orientation:landscape) and (max-height:520px){#colbtn{right:calc(max(10px,env(safe-area-inset-right)) + 42px)}}
+#npanel.tr{background:transparent;pointer-events:none;align-items:flex-end}#npanel.tr .box{pointer-events:auto;background:rgba(60,40,22,.62);max-height:40vh;border-color:#2e1d0e99;box-shadow:0 4px 14px #0006}#npanel.tr .box .row{border-color:#ffffff22}
 body.title #gear{display:none!important}body.title #tmenur{display:none!important}
 body.crafting #gear,body.building #gear,body:has(#bag[style*="flex"]) #gear,body:has(#chest[style*="block"]) #gear,body:has(#firemenu[style*="block"]) #gear,body:has(#raftpanel[style*="block"]) #gear{display:none!important}   /* com mochila, criar, baú, fogueira, jangada ou construir aberto: some a engrenagem */
 body.inset #title{display:flex;background:#0008;z-index:60}body.inset #tlogo,body.inset #tmenu,body.inset #tver{display:none}
@@ -426,14 +430,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n084 · beira transparente</div>
-<div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
+<div id="fps">…</div><div id="tver">n085 · botão cores</div>
+<div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n084';
+const T = 64, W = 300, H = 300, VER = 'n085';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -992,8 +996,8 @@ const UI = (() => {
   const save = () => { try { localStorage.setItem('n_cfg', JSON.stringify(cfg)); } catch (e) {} };
   function toast(m) { const t = $('ntoast'); t.textContent = m; t.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => t.style.opacity = 0, 1600); }
   const tap = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(e); }, { passive: false });   /* pointerdown: funciona junto com o joystick (vários toques) */
-  function close() { pnl.style.display = 'none'; }
-  function open(title, body) { box.innerHTML = '<h3><span>' + title + '</span><button>✕</button></h3>'; box.appendChild(body); box.querySelector('button').onclick = close; pnl.style.display = 'flex'; }
+  function close() { pnl.style.display = 'none'; pnl.classList.remove('tr'); }
+  function open(title, body) { pnl.classList.remove('tr'); box.innerHTML = '<h3><span>' + title + '</span><button>✕</button></h3>'; box.appendChild(body); box.querySelector('button').onclick = close; pnl.style.display = 'flex'; }
   pnl.addEventListener('pointerdown', e => { if (e.target === pnl) close(); });
   function row(txt, btn, fn) { const r = document.createElement('div'); r.className = 'row'; const s = document.createElement('span'); s.textContent = txt; const b = document.createElement('button'); b.textContent = btn; b.onclick = () => { fn(b); }; r.appendChild(s); r.appendChild(b); return r; }
   const QN = ['Mínima', 'Média', 'Alta'], QP = [{ sw: 1, sh: 0, sa: 0, an: 3, obj: 3 }, { sw: 1, sh: 1, sa: 1, an: 3, obj: 3 }, { sw: 1, sh: 2, sa: 2, an: 3, obj: 3 }];   /* só a sombra muda: sem sombra / círculo / projetada */
@@ -1060,7 +1064,7 @@ const UI = (() => {
     let tb = 0; for (const [k, nm] of [['agua', 'Água'], ['beira', 'Beira da água'], ['ondas', 'Ondas'], ['espuma', 'Espuma'], ['seca', 'Areia'], ['molhada', 'Areia molhada']]) { const r = document.createElement('div'); r.className = 'row'; const sp = document.createElement('span'); sp.textContent = nm; const val = document.createElement('b'); val.style.cssText = 'min-width:34px;text-align:right'; val.textContent = COL.op[k]; const rg = document.createElement('input'); rg.type = 'range'; rg.min = 0; rg.max = 100; rg.value = COL.op[k]; rg.style.cssText = 'flex:1;min-width:0;margin:0 8px'; sp.style.cssText = 'min-width:112px';
       rg.addEventListener('input', () => { COL.op[k] = +rg.value; val.textContent = rg.value; try { localStorage.setItem('n_col', JSON.stringify(COL)); } catch (e) {} if (k === 'molhada' || k === 'beira') { clearTimeout(tb); tb = setTimeout(() => { try { if (k === 'beira') Wat.cmOnly(); else Ter.bake(); } catch (e) {} }, 150); } }); r.appendChild(sp); r.appendChild(rg); r.appendChild(val); w.appendChild(r); }
     w.appendChild(row('Voltar às cores originais', 'Restaurar', () => { for (const k in COLD) COL[k] = k === 'op' ? Object.assign({}, COLD.op) : COLD[k] ? COLD[k].slice() : null; apply2(); close(); toast('Cores restauradas'); }));
-    open('🎨 Cores da praia', w);
+    open('🎨 Cores da praia', w); pnl.classList.add('tr');   /* transparente: dá para ver e mexer no jogo enquanto escolhe as cores */
   }
   function build() { const w = document.createElement('div'); w.appendChild(row('Piso de madeira (2 madeira)', 'Colocar', () => { if (inv.wood < 2) return toast('Falta madeira (2)'); inv.wood -= 2; floors.add(Math.floor(P.x / T) * 100000 + Math.floor(P.y / T)); close(); toast('Piso colocado'); Chat.log('info', '🔨 Construiu: piso'); })); open('🔨 Construção', w); }
   function nearest(kind) {   /* objeto mais perto na frente do jogador: kind 1 árvore, 2 moita */
@@ -1077,7 +1081,7 @@ const UI = (() => {
   }
   function attack() { if (P.act) return; const w = Ch.WEAP[Ch.weap]; Ch.act(w.set, w.an, { hit: strike, at: .5 }); }
   const floors = new Set(); window.__floors = floors;
-  tap($('gear'), settings); tap($('bagbtn'), bag); tap($('buildbtn'), build); tap($('atk'), attack); tap($('sk0'), attack);
+  tap($('gear'), settings); tap($('colbtn'), colPanel); tap($('bagbtn'), bag); tap($('buildbtn'), build); tap($('atk'), attack); tap($('sk0'), attack);
   tap($('sk1'), () => { shield = !shield; Ch.shield = shield; $('sk1').style.outline = shield ? '3px solid #8cf0b0' : ''; toast(shield ? 'Guarda levantada' : 'Guarda abaixada'); });
   function equip(i) { Ch.weap = i; const w = Ch.WEAP[i], sw = $('swapb'); sw.innerHTML = ''; sw.appendChild(HUD.icon(w.icon)); document.querySelectorAll('#tools .sl').forEach((d, k) => d.classList.toggle('eq', k === i)); toast('Equipado: ' + w.nome); Chat.log('info', '🗡 Equipou: ' + w.nome); }
   tap($('swapb'), () => equip((Ch.weap + 1) % Ch.WEAP.length));
