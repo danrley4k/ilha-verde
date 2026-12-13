@@ -418,14 +418,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 @media (orientation:landscape){#npanel .box{max-height:92vh}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n008 · pausa ignorada</div>
+<div id="fps">…</div><div id="tver">n009 · rosto do arqueiro</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n008';
+const T = 64, W = 300, H = 300, VER = 'n009';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1;
@@ -456,12 +456,12 @@ const Ch = (() => {
     { id: 'hands', nome: 'Mãos', set: 'hm', an: 'punch', icon: 'bone' }];
   const ARM = [['head', 'Capacete', 'arm_cap'], ['chest', 'Colete', 'arm_vest'], ['legs', 'Calça', 'arm_pants'], ['feet', 'Botas', 'arm_boots']], arm = { head: 0, chest: 0, legs: 0, feet: 0 };
   const C = { weap: 0, shield: false, act: null, at: 0, ok: false, WEAP, ARM, arm };
-  const page = i => { let im = pg[i]; if (!im) { im = pg[i] = new Image(); im.src = AS + M.meta.pages[i].file; } return im; };
+  const page = i => { let im = pg[i]; if (!im) { im = pg[i] = new Image(); im.src = i === 'bf' ? 'bowfix.png' : AS + M.meta.pages[i].file; } return im; };
   const rdy = im => im.complete && im.naturalWidth > 0;
   const has = (set, an) => !!(M.meta.sprites[set] && M.meta.sprites[set].anims[an]);
   const cnt = (set, an, d) => { const s = M.meta.sprites[set], a = s && s.anims[an]; if (!a) return 0; const dd = a.dirs; return dd[d] || dd['south'] || dd[Object.keys(dd)[0]] || 0; };
   const fps = (set, an) => M.meta.sprites[set].anims[an].fps || 8;
-  function frame(set, an, d, i) { return M.meta.frames[set + '/' + an + '/' + d + '/' + i] || M.meta.frames[set + '/' + an + '/south/' + i] || M.meta.frames[set + '/' + an + '/' + Object.keys(M.meta.sprites[set].anims[an].dirs)[0] + '/' + i]; }
+  function frame(set, an, d, i) { if (M.fix) { const o = M.fix[set + '/' + an + '/' + d + '/' + i]; if (o) return [o[0], o[1], o[2], o[3], o[4], o[5], 'bf']; } return M.meta.frames[set + '/' + an + '/' + d + '/' + i] || M.meta.frames[set + '/' + an + '/south/' + i] || M.meta.frames[set + '/' + an + '/' + Object.keys(M.meta.sprites[set].anims[an].dirs)[0] + '/' + i]; }
   function need(set, an, cb) { const f = frame(set, an, 'south', 0); if (!f) return; const im = page(f[6]); if (rdy(im)) cb(); else im.addEventListener('load', cb, { once: true }); }
   function blit(set, an, d, i, x, y, k) { const f = frame(set, an, d, i); if (!f) return false; const im = page(f[6]); if (!rdy(im)) return false; const a = M.meta.sprites[set].anchor; k = k || 1; ctx.drawImage(im, f[0], f[1], f[2], f[3], Math.round(x + (f[4] - a[0]) * k), Math.round(y + (f[5] - a[1]) * k), f[2] * k, f[3] * k); return true; }
   /* começa uma ação (animação que roda uma vez): opts = { hit: função no golpe, at: ponto do golpe (0-1), hold: segundos parado no fim, loop: segundos repetindo, then: próxima, sound }*/
@@ -495,6 +495,7 @@ const Ch = (() => {
   (async () => {
     const t0 = performance.now();
     try { M.meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'Personagem: ' + e); return; }
+    try { M.fix = await (await fetch('bowfix.json')).json(); } catch (e) { Chat.log('warn', 'rosto do arqueiro: ' + e); }   /* quadros do arco com o rosto do personagem base */
     const L = { hm: ['idle', 'walk', 'run', 'punch', 'rattack', 'fight', 'float', 'swim'], hm_axe: ['idle', 'walk', 'run', 'chop'], hm_pick: ['idle', 'walk', 'run', 'mine'], hm_mach: ['idle', 'walk', 'run', 'slash'], hm_bow: ['idle', 'walk', 'run', 'shoot'], hm_torch: ['idle', 'walk', 'run', 'place'] }, want = new Set();
     for (const s in L) for (const an of L[s]) { const f = frame(s, an, 'south', 0); if (f) want.add(f[6]); }
     await Promise.all([...want].map(i => new Promise(r => { const im = page(i); if (rdy(im)) r(); else { im.onload = im.onerror = r; } })));
