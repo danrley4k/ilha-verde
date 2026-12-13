@@ -430,14 +430,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n095 · mostrar áreas</div>
+<div id="fps">…</div><div id="tver">n096 · ondas até a praia</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n095';
+const T = 64, W = 300, H = 300, VER = 'n096';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -557,7 +557,7 @@ const Wat = (() => {
     g.putImageData(id, 0, 0); vr = m; }
   /* ondas que vêm de longe: 24 quadros (1 px por canto, a GPU suaviza); faixas de luz andando do fundo até a praia, no mesmo relógio da espuma */
   function mkOla() { const VW = W + 1, PD = 4, sm3 = t => t * t * (3 - 2 * t); ola = []; for (let k = 0; k < 48; k++) { const c = document.createElement('canvas'); c.width = c.height = VW; const g = c.getContext('2d'), id = g.createImageData(VW, VW), d = id.data, f = k / 48;
-      for (let i = 0; i < VW * VW; i++) { if (Ter.lv[i] !== 0) continue; const dv = Ter.dv[i]; let x = ((dv - PD * f) % PD + PD) % PD; if (x > PD / 2) x -= PD; const gs = Math.exp(-(x * x) / 1.3), env = sm3(Math.max(0, Math.min(1, (dv - 1.2) / 4))) * (1 - .6 * Math.max(0, Math.min(1, (dv - 6) / 30))), o = i * 4; d[o] = 236; d[o + 1] = 250; d[o + 2] = 255; d[o + 3] = 255 * .6 * gs * env; }
+      for (let i = 0; i < VW * VW; i++) { if (Ter.lv[i] !== 0) continue; const dv = Ter.dv[i]; let x = ((dv - PD * f) % PD + PD) % PD; if (x > PD / 2) x -= PD; const gs = Math.exp(-(x * x) / 1.3), env = sm3(Math.max(0, Math.min(1, (dv - .5) / 1.8))) * (1 - .35 * Math.max(0, Math.min(1, (dv - 6) / 30))), nr = Math.max(0, Math.min(1, (14 - dv) / 12)), o = i * 4; d[o] = 236 - 130 * nr; d[o + 1] = 250 - 40 * nr; d[o + 2] = 255 - 10 * nr; d[o + 3] = 255 * (.6 + .15 * nr) * gs * env;   /* perto da praia a luz vira turquesa (a água rasa já é quase branca) */ }
       g.putImageData(id, 0, 0); ola.push(c); } }
 /* mapa de áreas (para ver onde cada coisa age) */
   function mkAr() { const VW = W + 1, m = document.createElement('canvas'); m.width = m.height = VW; const g = m.getContext('2d'), id = g.createImageData(VW, VW), d = id.data, lv = Ter.lv, C = [[40, 90, 220], [60, 220, 230], [255, 255, 255], [150, 90, 30], [255, 220, 60], [40, 200, 70]];
