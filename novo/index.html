@@ -418,14 +418,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 @media (orientation:landscape){#npanel .box{max-height:92vh}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n022 · animais sem lixo</div>
+<div id="fps">…</div><div id="tver">n023 · tudo pré-carregado</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n022';
+const T = 64, W = 300, H = 300, VER = 'n023';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -490,32 +490,36 @@ const Ch = (() => {
   };
   C.prop = (name, x, y, ph) => { const q = C.fr(name, ph); if (!q) return false; const f = q.f; ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + q.ox), Math.round(y + q.oy), f[2], f[3]); return true; };
   /* sombra: modo 1 = elipse simples; modo 2 = silhueta projetada no chão (sol à esquerda), desenhada uma vez por quadro em cache */
+  function bakeSh(q, k) {   /* monta a sombra deste quadro para a posição k do sol (0..6) */
+    const f = q.f, st = k - 3; q.sh[k] = 1;
+    if (!q.blk) { const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(q.im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, f[2], f[3]); q.blk = c; }
+    const KX = -.85 * (st / 3), KY = -(.14 + .06 * Math.abs(st)); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const u of [q.ox, q.ox + f[2]]) for (const v of [q.oy, q.oy + f[3]]) { const X = u + KX * v, Y = KY * v; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+    x0 = Math.floor(x0); y0 = Math.floor(y0); const W2 = Math.ceil(x1 - x0) + 1, H2 = Math.ceil(y1 - y0) + 1, c2 = document.createElement('canvas'); c2.width = W2; c2.height = H2; const g2 = c2.getContext('2d'); g2.imageSmoothingEnabled = false;
+    g2.globalAlpha = .34; g2.setTransform(1, 0, KX, KY, -x0, -y0); g2.drawImage(q.blk, q.ox, q.oy); g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalAlpha = 1;
+    g2.globalCompositeOperation = 'destination-in'; const gr = g2.createLinearGradient(0, -y0 - 4, 0, H2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); g2.fillStyle = gr; g2.fillRect(0, 0, W2, H2);   /* esmaece na ponta */
+    return createImageBitmap(c2).then(bm => { q.sh[k] = q.last = { bm, sx: x0, sy: y0 }; });
+  }
   C.shadow = (name, x, y, ph, mode) => {
     const q = C.fr(name, ph); if (!q) return; const f = q.f;
     if (mode === 1) { const rw = Math.min(46, f[2] * .22); ctx.beginPath(); ctx.ellipse(x, y, rw, rw * .38, 0, 0, 6.283); ctx.fill(); return; }
     const k = SUN.st + 3; let s = q.sh[k];
-    if (s === undefined) {
-      if (BK >= 3) s = q.last; else {   /* monta a sombra deste quadro para esta posição do sol (uma vez); enquanto isso usa a anterior */
-        BK++; q.sh[k] = 1;
-        if (!q.blk) { const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(q.im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, f[2], f[3]); q.blk = c; }
-        const KX = -.85 * (SUN.st / 3), KY = -(.14 + .06 * Math.abs(SUN.st)); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-        for (const u of [q.ox, q.ox + f[2]]) for (const v of [q.oy, q.oy + f[3]]) { const X = u + KX * v, Y = KY * v; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
-        x0 = Math.floor(x0); y0 = Math.floor(y0); const W2 = Math.ceil(x1 - x0) + 1, H2 = Math.ceil(y1 - y0) + 1, c2 = document.createElement('canvas'); c2.width = W2; c2.height = H2; const g2 = c2.getContext('2d'); g2.imageSmoothingEnabled = false;
-        g2.globalAlpha = .34; g2.setTransform(1, 0, KX, KY, -x0, -y0); g2.drawImage(q.blk, q.ox, q.oy); g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalAlpha = 1;
-        g2.globalCompositeOperation = 'destination-in'; const gr = g2.createLinearGradient(0, -y0 - 4, 0, H2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); g2.fillStyle = gr; g2.fillRect(0, 0, W2, H2);   /* esmaece na ponta */
-        createImageBitmap(c2).then(bm => { q.sh[k] = q.last = { bm, sx: x0, sy: y0 }; });
-        s = q.last;
-      }
-    } else if (s === 1) s = q.last;
+    if (s === undefined) { if (BK >= 3) s = q.last; else { BK++; bakeSh(q, k); s = q.last; } } else if (s === 1) s = q.last;
     if (s) ctx.drawImage(s.bm, x + s.sx, y + s.sy);
   };
+  C.allq = name => { C.fr(name, 0); const c = PC.get(name); return c ? [c.rot].concat(c.sw) : []; };
+  C.bakeSh = bakeSh;
   /* sombra do personagem: silhueta de cada quadro (uma vez) esticada pelo sol atual */
   const PSC = new Map();
+  function psil(f) { const e = { b: 1 }; PSC.set(f, e); const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(page(f[6]), f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, f[2], f[3]); createImageBitmap(c).then(bm => { e.b = bm; }); return e; }
+  C.psil = f => PSC.has(f) ? null : psil(f);
   C.pshadow = (f, set, x, y) => {
-    let e = PSC.get(f); if (!e) { e = { b: 1 }; PSC.set(f, e); const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(page(f[6]), f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, f[2], f[3]); createImageBitmap(c).then(bm => { e.b = bm; }); }
+    const e = PSC.get(f) || psil(f);
     if (e.b === 1 || SUN.a <= 0) return; const a = M.meta.sprites[set].anchor, S = dpr * Z;
     ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(S, 0, SUN.kx * S, SUN.ky * S, x * S, y * S); ctx.drawImage(e.b, f[4] - a[0], f[5] - a[1]); ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalAlpha = 1;
   };
+  C.pages = () => Object.values(pg);
+  C.frameOf = frame;
   C.M = M; C.page = page; C.rdy = rdy;
   C.busy = () => !!P.act;
   C.tick = dt => {
@@ -586,6 +590,7 @@ const An = (() => {
     ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + f[4] - o.a[0]), Math.round(y + f[5] - o.a[1] - fly), f[2], f[3]);
   };
   let ct = 0; const CT0 = () => ct; R.clock = dt => { ct = Math.floor(Ch.at * 9); };
+  R.ready = () => ok; R.warm = () => { for (const [nm] of SP) if (M.sprites[nm] && !SC.has(nm)) build(nm); };
   R.setMult = m => { if (m === R.mult && A.length) return; R.mult = m; if (ok) spawn(); };
   /* carrega só as páginas dos animais, depois dos arredores */
   (async () => {
@@ -595,6 +600,22 @@ const An = (() => {
     ok = true; spawn(); Chat.log('info', 'Animais carregados (' + R.n + ' bichos, ' + pgs.size + ' páginas, ' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
   })();
   return R;
+})();
+
+/* ===== pré-carregamento: monta antes de jogar o que seria montado no meio do jogo (sombras das árvores nas 7 posições do sol, silhuetas do personagem, quadros dos animais) e força o navegador a decodificar as imagens ===== */
+const Warm = (() => {
+  const Q = []; let tot = 0, done = 0, t0 = 0, fin = false, started = false;
+  function start() {
+    started = true; t0 = performance.now();
+    const cv0 = document.createElement('canvas'); cv0.width = cv0.height = 1; const g0 = cv0.getContext('2d');
+    for (const im of Ch.pages()) Q.push(() => { try { g0.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); } catch (e) {} });   /* decodifica a imagem agora */
+    for (const nm of TREES) for (const q of Ch.allq(nm)) for (let k = 0; k < 7; k++) Q.push(() => { if (q.sh[k] === undefined) Ch.bakeSh(q, k); });
+    for (const set of ['hm', 'hm_axe', 'hm_pick', 'hm_mach', 'hm_bow', 'hm_torch', 'hm_torchoff', 'hm_pa']) { const sp = Ch.M.meta.sprites[set]; if (!sp) continue; for (const an of ['idle', 'walk', 'run', 'punch', 'rattack', 'chop', 'mine', 'slash', 'shoot', 'place', 'light', 'dig']) { if (!sp.anims[an]) continue; for (let d = 0; d < 8; d++) for (let i = 0; i < (sp.anims[an].dirs[DN[d]] || 8); i++) { const f = Ch.frameOf(set, an, DN[d], i); if (f) Q.push(() => { Ch.psil(f); }); } } }
+    Q.push(() => An.warm()); tot = Q.length; step();
+  }
+  function step() { const t = performance.now(); while (Q.length && performance.now() - t < 4) { Q.shift()(); done++; } if (Q.length) setTimeout(step, 10); else { fin = true; Chat.log('info', 'Pré-carregamento pronto (' + tot + ' itens, ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s)'); } }
+  const iv = setInterval(() => { if (!started && Ch.ok && An.ready()) { clearInterval(iv); start(); } }, 100);
+  return { state: () => fin ? 'pronto' : started ? Math.round(done / Math.max(1, tot) * 100) + '%' : 'aguardando' };
 })();
 
 function update(dt) {
@@ -695,7 +716,7 @@ function loop(now) {
     const folga = fq - js, lab = fq < 17.5 ? 'folga ' + folga.toFixed(1) + ' (espera da tela, tudo certo)' : 'FORA do JS ' + folga.toFixed(1) + '  (GPU/sistema: é o gargalo)';
     pnl = ['TEMPOS  ms média / pico', 'quadro ' + fq.toFixed(2) + ' / ' + A.qmax.toFixed(1) + '  (60 Hz = 16.7)', 'JS soma ' + js.toFixed(2) + ' · ' + lab,
       '— lógica — mover ' + f2(A.u, n), '— desenho ' + f2(A.d, n) + ' —', 'chão ' + f2(PM.fl, n) + ' (' + PM.tiles + ' casas)', 'lista+ordenar ' + f2(PM.ls, n) + ' · sombras ' + f2(PM.sh, n) + (SHM === 2 ? ' (projetada)' : SHM === 1 ? ' (simples)' : ' (desligada)') + ' · desenhar ' + f2(PM.ob, n), 'objetos: ' + kinds,
-      '— cena — animais ' + An.n + ' (na tela ' + An.vis + ') · itens ' + PM.items + ' · objetos x' + NOBJ + ' · cortados ' + gone.size + ' · pisos ' + (window.__floors ? window.__floors.size : 0),
+      '— cena — pré-carga ' + Warm.state() + ' · animais ' + An.n + ' (na tela ' + An.vis + ') · itens ' + PM.items + ' · objetos x' + NOBJ + ' · cortados ' + gone.size + ' · pisos ' + (window.__floors ? window.__floors.size : 0),
       'tela ' + innerWidth + 'x' + innerHeight + ' @' + dpr.toFixed(2) + ' · ' + hz + ' Hz' + cap + ' · lag ' + A.spikes,
       'memória JS ' + hm.toFixed(0) + ' MB · GC ' + gcN + ' (último ' + gcLast.toFixed(0) + ' MB, total ' + gcMB.toFixed(0) + ')',
       'pior quadro ' + A.worst.toFixed(0) + ' ms'].join(' | ');
