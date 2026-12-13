@@ -418,14 +418,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 @media (orientation:landscape){#npanel .box{max-height:92vh}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n006 · animações e equipamento</div>
+<div id="fps">…</div><div id="tver">n007 · só personagem novo</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n006';
+const T = 64, W = 300, H = 300, VER = 'n007';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1;
@@ -467,7 +467,7 @@ const Ch = (() => {
   /* começa uma ação (animação que roda uma vez): opts = { hit: função no golpe, at: ponto do golpe (0-1), hold: segundos parado no fim, loop: segundos repetindo, then: próxima, sound }*/
   C.act = function (set, an, o) {
     if (!M.ok || P.act) return false; o = o || {};
-    if (!has(set, an)) { if (has('hm', an)) set = 'hm'; else return false; }
+    if (!has(set, an)) return false;
     need(set, an, () => { if (P.act) return; const d = DN[P.dn == null ? 2 : P.dn], n = cnt(set, an, d) || 1, f = fps(set, an); P.act = { set, an, t: 0, n, f, dur: o.loop || (n / f + (o.hold || 0)), loop: !!o.loop, hit: o.hit, at: o.at == null ? .5 : o.at, done: false, then: o.then }; });
     return true;
   };
@@ -495,9 +495,8 @@ const Ch = (() => {
   (async () => {
     const t0 = performance.now();
     try { M.meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'Personagem: ' + e); return; }
-    const L = ['hm', 'armor_set', 'hm_axe', 'hm_pick', 'hm_mach', 'hm_bow', 'hm_torch'], want = new Set(); let tot = 0;
-    for (const s of L) { const sp = M.meta.sprites[s]; if (!sp) continue; for (const an of Object.keys(sp.anims)) { const f = frame(s, an, 'south', 0); if (f) want.add(f[6]); } }
-    for (const k of Object.keys(M.meta.frames)) { if (k.startsWith('hm/') || k.startsWith('armor_set/')) want.add(M.meta.frames[k][6]); }
+    const L = { hm: ['idle', 'walk', 'run', 'punch', 'rattack', 'fight', 'float', 'swim'], hm_axe: ['idle', 'walk', 'run', 'chop'], hm_pick: ['idle', 'walk', 'run', 'mine'], hm_mach: ['idle', 'walk', 'run', 'slash'], hm_bow: ['idle', 'walk', 'run', 'shoot'], hm_torch: ['idle', 'walk', 'run', 'place'] }, want = new Set();
+    for (const s in L) for (const an of L[s]) { const f = frame(s, an, 'south', 0); if (f) want.add(f[6]); }
     await Promise.all([...want].map(i => new Promise(r => { const im = page(i); if (rdy(im)) r(); else { im.onload = im.onerror = r; } })));
     M.ok = C.ok = true; Chat.log('info', 'Personagem carregado (' + want.size + ' páginas, ' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
   })();
@@ -654,12 +653,12 @@ const UI = (() => {
     const eb = document.createElement('button'); eb.textContent = '🛡 Equipamento e animações'; eb.style.cssText = 'grid-column:1/-1;padding:10px;margin-top:6px'; eb.onclick = () => equipPanel(); w.appendChild(eb);
     open('🎒 Mochila', w);
   }
-  const ANIMS = [['Correr (empurre o joystick até o fim)', null], ['Soco', ['hm', 'punch']], ['Ataque à distância', ['hm', 'rattack']], ['Comer ⚠', ['hm', 'eat']], ['Beber (cantil) ⚠', ['hm', 'drinkc']], ['Beber (rio) ⚠', ['hm', 'drink']], ['Bandagem ⚠', ['hm', 'bandage']], ['Pegar item ⚠', ['hm', 'pickup']], ['Guarda ⚠', ['hm', 'guard']], ['Bancada ⚠', ['hm', 'workbench']], ['Machado: cortar', ['hm_axe', 'chop']], ['Picareta: minerar', ['hm_pick', 'mine']], ['Facão: golpe', ['hm_mach', 'slash']], ['Arco: atirar', ['hm_bow', 'shoot']], ['Tocha: acender', ['hm_torchoff', 'light']], ['Cavar', ['hm_pa', 'dig']], ['Frio ⚠', ['hm_wx', 'cold', 3]], ['Chuva ⚠', ['hm_wx', 'rain']], ['Nadar', ['hm', 'swim', 3]], ['Boiar', ['hm', 'float', 3]], ['Pescar ⚠', ['hm_fish', 'lancar']], ['Morrer e levantar ⚠', 'die']];
+  const ANIMS = [['Correr (empurre o joystick até o fim)', null], ['Soco', ['hm', 'punch']], ['Ataque à distância', ['hm', 'rattack']], ['Machado: cortar', ['hm_axe', 'chop']], ['Picareta: minerar', ['hm_pick', 'mine']], ['Facão: golpe', ['hm_mach', 'slash']], ['Arco: atirar', ['hm_bow', 'shoot']], ['Tocha: acender', ['hm_torchoff', 'light']], ['Cavar', ['hm_pa', 'dig']], ['Nadar', ['hm', 'swim', 3]], ['Boiar', ['hm', 'float', 3]]];
   function anims() {
-    const w = document.createElement('div'); const nt = document.createElement('div'); nt.style.cssText = 'font-size:12px;opacity:.8;padding:4px 2px 8px'; nt.textContent = '⚠ = o atlas só tem essa animação com o corpo antigo (cabelo castanho). Falta a arte do personagem novo.'; w.appendChild(nt);
+    const w = document.createElement('div');
     for (const [nm, v] of ANIMS) w.appendChild(row(nm, v ? 'Ver' : '—', () => {
       if (!v) return toast('Segure o joystick até o fim');
-      close(); setTimeout(() => { if (v === 'die') Ch.act('hm', 'die', { hold: 1, then: () => Ch.act('hm', 'getup') }); else Ch.act(v[0], v[1], v[2] ? { loop: v[2] } : {}); }, 150);
+      close(); setTimeout(() => { Ch.act(v[0], v[1], v[2] ? { loop: v[2] } : {}); }, 150);
     }));
     open('🎬 Animações', w);
   }
