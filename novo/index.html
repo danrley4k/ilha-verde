@@ -403,20 +403,33 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 #dark,#vig,#pf,#hud,#craft,#qbar,#band,#toast{display:none!important}
 #tools .sl .ic{width:82%;height:82%;image-rendering:pixelated}
 #pcard #ifood canvas,#pcard #iwat canvas{width:20px;height:20px;image-rendering:pixelated;display:block}
+
+#atk,#bagbtn,#buildbtn,#gear,#swapb,#sk0,#sk1,#autob,#ctxb,#plv,#clk{pointer-events:auto!important;touch-action:none}
+#ntoast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:20;background:#000c;color:#fff;font:600 13px system-ui;padding:7px 14px;border-radius:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80vw;text-align:center}
+#npanel{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:#0008;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#npanel .box{width:min(94vw,440px);max-height:min(92vh,560px);overflow:auto;background:linear-gradient(#7a5a3a,#5a3f26);border:3px solid #2e1d0e;border-radius:12px;box-shadow:inset 0 2px 0 #a07c52,0 6px 20px #000a;color:#fff;font:600 14px system-ui;padding:10px 12px;-webkit-overflow-scrolling:touch}
+#npanel h3{margin:0 0 8px;font:700 17px system-ui;display:flex;justify-content:space-between;align-items:center}
+#npanel h3 button{background:#c93b2e;border:2px solid #fff;color:#fff;border-radius:8px;font:700 14px system-ui;padding:2px 10px}
+#npanel .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 6px;border-bottom:1px solid #0003}
+#npanel .row button{background:#3b2815;border:2px solid #24160a;color:#fff;border-radius:8px;font:700 13px system-ui;padding:6px 12px;min-width:84px}
+#npanel .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+#npanel .it{position:relative;background:#3b2815;border:2px solid #24160a;border-radius:8px;height:64px;display:flex;align-items:center;justify-content:center}
+#npanel .it canvas{width:70%;height:70%;image-rendering:pixelated}#npanel .it b{position:absolute;right:4px;bottom:1px;text-shadow:1px 1px 0 #000;font-size:13px}
+@media (orientation:landscape){#npanel .box{max-height:92vh}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n002 · HUD do jogo antigo</div>
+<div id="fps">…</div><div id="tver">n003 · botões e vários toques</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
-<div id="chat"><div class="cl"></div></div>
+<div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n002';
-const Q = new URLSearchParams(location.search), NOBJ = +Q.get('obj') || 1;   /* ?obj=2 dobra os objetos, para medir o custo */
+const T = 64, W = 300, H = 300, VER = 'n003';
+const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1;
-function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); vw = innerWidth; vh = innerHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); ctx.imageSmoothingEnabled = false; }
+function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2) * RS; vw = innerWidth; vh = innerHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); ctx.imageSmoothingEnabled = false; }
 addEventListener('resize', resize); resize();
 
 /* ===== mundo ===== */
@@ -433,7 +446,7 @@ const se = e => { if (e.pointerId === sid) { sid = null; jx = jy = 0; knob.style
 
 function update(dt) {
   let dx = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), dy = jy + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
-  const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+  const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } if (l > .2) { P.fx = dx / (l > 1 ? 1 : l); P.fy = dy / (l > 1 ? 1 : l); } if (SW > 0) SW -= dt;
   P.x = Math.max(T, Math.min(W * T - T, P.x + dx * 220 * dt)); P.y = Math.max(T, Math.min(H * T - T, P.y + dy * 220 * dt));
 }
 const dl = [];
@@ -442,10 +455,11 @@ function draw() {
   const cx = Math.round(P.x - vw / 2), cy = Math.round(P.y - vh / 2), tx0 = Math.floor(cx / T), ty0 = Math.floor(cy / T), tx1 = Math.floor((cx + vw) / T), ty1 = Math.floor((cy + vh) / T);
   dl.length = 0;
   for (let ty = ty0 - 2; ty <= ty1 + 2; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-    if (ty >= ty0 && ty <= ty1) { ctx.fillStyle = GR[(hash(tx, ty) * 4) | 0]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); }
-    const o = obj(tx, ty); if (o) dl.push(o, tx * T + 32 + (hash(tx, ty + 9) - .5) * 30, ty * T + 40 + (hash(tx + 4, ty) - .5) * 20);
+    if (ty >= ty0 && ty <= ty1) { ctx.fillStyle = window.__floors && window.__floors.has(tx * 100000 + ty) ? '#a9783f' : GR[(hash(tx, ty) * 4) | 0]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); }
+    const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dl.push(o, tx * T + 32 + (hash(tx, ty + 9) - .5) * 30, ty * T + 40 + (hash(tx + 4, ty) - .5) * 20);
   }
   dl.push(3, P.x, P.y);
+  if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dl.length / 3, ord = []; for (let i = 0; i < n; i++) ord.push(i); ord.sort((a, b) => dl[a * 3 + 2] - dl[b * 3 + 2]);
   for (const i of ord) {
     const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy;
@@ -530,7 +544,54 @@ const HUD = (() => {
     $('sk0').textContent = '🗡'; $('swapb').appendChild(icon('axe')); $('ctxb').appendChild(icon('apple')); paint();
   }
   setInterval(() => { S.t = (S.t + 2) % 1440; S.food = Math.max(40, S.food - .05); S.wat = Math.max(40, S.wat - .08); if (meta) paint(); }, 1000);
-  init(); return { S };
+  init(); return { S, icon };
+})();
+
+/* ===== botões, configurações e vários toques ===== */
+const UI = (() => {
+  const $ = id => document.getElementById(id), box = document.querySelector('#npanel .box'), pnl = $('npanel'), inv = { wood: 0, fiber: 0 }, TOOLS = ['axe', 'pickaxe', 'spear']; let eq = 0, auto = false, shield = false, tt = 0;
+  const cfg = (() => { try { return JSON.parse(localStorage.getItem('n_cfg') || '{}'); } catch (e) { return {}; } })();
+  const save = () => { try { localStorage.setItem('n_cfg', JSON.stringify(cfg)); } catch (e) {} };
+  function toast(m) { const t = $('ntoast'); t.textContent = m; t.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => t.style.opacity = 0, 1600); }
+  const tap = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(e); }, { passive: false });   /* pointerdown: funciona junto com o joystick (vários toques) */
+  function close() { pnl.style.display = 'none'; }
+  function open(title, body) { box.innerHTML = '<h3><span>' + title + '</span><button>✕</button></h3>'; box.appendChild(body); box.querySelector('button').onclick = close; pnl.style.display = 'flex'; }
+  pnl.addEventListener('pointerdown', e => { if (e.target === pnl) close(); });
+  function row(txt, btn, fn) { const r = document.createElement('div'); r.className = 'row'; const s = document.createElement('span'); s.textContent = txt; const b = document.createElement('button'); b.textContent = btn; b.onclick = () => { fn(b); }; r.appendChild(s); r.appendChild(b); return r; }
+  function settings() {
+    const w = document.createElement('div'), RSV = [1, .75, .5], OBJ = [1, 2, 3];
+    w.appendChild(row('FPS na tela', cfg.fps === 0 ? 'Desligado' : 'Ligado', b => { cfg.fps = cfg.fps === 0 ? 1 : 0; b.textContent = cfg.fps === 0 ? 'Desligado' : 'Ligado'; apply(); save(); }));
+    w.appendChild(row('Resolução', Math.round((cfg.rs || 1) * 100) + '%', b => { cfg.rs = RSV[(RSV.indexOf(cfg.rs || 1) + 1) % 3]; b.textContent = Math.round(cfg.rs * 100) + '%'; apply(); save(); }));
+    w.appendChild(row('Quantidade de objetos', '×' + (cfg.obj || NOBJ), b => { cfg.obj = OBJ[(OBJ.indexOf(cfg.obj || NOBJ) + 1) % 3]; b.textContent = '×' + cfg.obj; apply(); save(); }));
+    w.appendChild(row('Log e erros', 'Abrir', () => { close(); document.getElementById('chat').click(); }));
+    w.appendChild(row('Voltar ao início do mapa', 'Voltar', () => { P.x = W * T / 2; P.y = H * T / 2; close(); toast('Você voltou ao centro'); }));
+    open('⚙ Configurações', w);
+  }
+  function apply() { $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
+  function bag() {
+    const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', 3], ['bandage', 2], ['rope', 1], ['leather', 2], ['coal', 4], ['canteen', 1], ['bone', 2]];
+    for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || n === 'wood' || n === 'fiber' ? c : ''; d.appendChild(b); w.appendChild(d); }
+    open('🎒 Mochila', w);
+  }
+  function build() { const w = document.createElement('div'); w.appendChild(row('Piso de madeira (2 madeira)', 'Colocar', () => { if (inv.wood < 2) return toast('Falta madeira (2)'); inv.wood -= 2; floors.add(Math.floor(P.x / T) * 100000 + Math.floor(P.y / T)); close(); toast('Piso colocado'); Chat.log('info', '🔨 Construiu: piso'); })); open('🔨 Construção', w); }
+  function attack() {
+    SW = .25; const fx = P.fx || 0, fy = P.fy || 1; let best = null, bd = 90;
+    for (let ty = Math.floor(P.y / T) - 2; ty <= Math.floor(P.y / T) + 2; ty++) for (let tx = Math.floor(P.x / T) - 2; tx <= Math.floor(P.x / T) + 2; tx++) { const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (!o) continue; const ox = tx * T + 32 + (hash(tx, ty + 9) - .5) * 30, oy = ty * T + 40 + (hash(tx + 4, ty) - .5) * 20, d = Math.hypot(ox - P.x, oy - P.y); if (d < bd && ((ox - P.x) * fx + (oy - P.y) * fy) > -10) { bd = d; best = [tx, ty, o]; } }
+    if (best) { gone.add(best[0] * 100000 + best[1]); if (best[2] === 1) { inv.wood += 2; Chat.log('info', '🪵 +2 madeira'); toast('+2 madeira'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); } }
+  }
+  const floors = new Set(); window.__floors = floors;
+  tap($('gear'), settings); tap($('bagbtn'), bag); tap($('buildbtn'), build); tap($('atk'), attack); tap($('sk0'), attack);
+  tap($('sk1'), () => { shield = !shield; $('sk1').style.outline = shield ? '3px solid #8cf0b0' : ''; toast(shield ? 'Escudo levantado' : 'Escudo abaixado'); });
+  tap($('swapb'), () => { eq = (eq + 1) % 3; const sw = $('swapb'); sw.innerHTML = ''; sw.appendChild(HUD.icon(TOOLS[eq])); document.querySelectorAll('#tools .sl').forEach((d, i) => d.classList.toggle('eq', i === eq)); toast('Equipado: ' + ['machado', 'picareta', 'lança'][eq]); });
+  tap($('autob'), () => { auto = !auto; $('autob').style.filter = auto ? 'drop-shadow(0 0 6px #8cf0b0)' : ''; toast(auto ? 'Auto ligado' : 'Auto desligado'); });
+  tap($('ctxb'), () => { S.food(); });
+  tap($('plv'), () => toast('Nível 1'));
+  const S = { food() { HUD.S.food = Math.min(100, HUD.S.food + 10); HUD.S.wat = Math.min(100, HUD.S.wat + 10); toast('Você comeu e bebeu (+10)'); } };
+  setInterval(() => { if (auto) attack(); }, 600);
+  for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
+  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); document.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => { if (e.code === 'Space') attack(); if (e.key === 'Escape') close(); });
+  apply(); return { toast };
 })();
 
 Chat.log('info', '▶ Entrou no jogo (' + VER + ')'); requestAnimationFrame(loop);
