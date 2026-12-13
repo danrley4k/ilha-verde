@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n165 · árvores mais fluidas</div>
+<div id="fps">…</div><div id="tver">n166 · fluidez</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n165';
+const T = 64, W = 300, H = 300, VER = 'n166';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -673,7 +673,7 @@ const Ch = (() => {
     if (a) { set = a.set; an = a.an; i = a.loop ? Math.floor(a.t * a.f) % a.n : Math.min(a.n - 1, Math.floor(a.t * a.f)); if (an === 'swim' && a.loop) { const ix = Math.floor(a.t * a.f); i = ix < a.n ? ix : 3 + (ix - a.n) % Math.max(1, a.n - 3); } }
     else {
       an = P.inW ? (P.mv ? 'swim' : 'float') : P.mv ? (P.run ? 'run' : 'walk') : 'idle'; set = P.inW ? 'hm' : W.set;
-      { if (!has(set, an) || !rdy(page((frame(set, an, 'south', 0) || [0, 0, 0, 0, 0, 0, 0])[6]))) { need(set, an, () => {}); set = 'hm'; } const n = cnt(set, an, dn) || 1; i = an === 'swim' && n > 4 ? 3 + Math.floor(C.at * fps(set, an)) % (n - 3) : Math.floor(C.at * fps(set, an)) % n; }   /* nadando: só o ciclo de braçadas (sem repetir a entrada na água em pé) */
+      { if (!has(set, an) || !rdy(page((frame(set, an, 'south', 0) || [0, 0, 0, 0, 0, 0, 0])[6]))) { need(set, an, () => {}); set = 'hm'; } const n = cnt(set, an, dn) || 1; i = an === 'swim' && n > 4 ? 3 + Math.floor(C.at * fps(set, an)) % (n - 3) : Math.floor(C.at * fps(set, an) * (an === 'walk' ? 1.45 : an === 'run' ? 1.15 : 1)) % n; }   /* andar/correr 1,45×/1,15× mais rápido, como no jogo antigo */   /* nadando: só o ciclo de braçadas (sem repetir a entrada na água em pé) */
     }
     ell(x, y, 10);   /* sombra de contato */
     if (SHM === 2) { const ff = frame(set, an, dn, i); if (ff) C.pshadow(ff, set, x, y); }
@@ -962,7 +962,8 @@ function loop(now) {
     if (raw > 200 && !document.hidden) Chat.log('info', '⏸ Pausa de ' + (raw / 1000).toFixed(1) + ' s (app minimizado), ignorada nas medidas');
     A.n = A.q = A.qmax = A.u = A.d = A.spikes = A.worst = 0; fT = 0; hzT = hzN = 0; PM.fl = PM.ls = PM.ob = PM.sh = 0; PM.k = [0, 0, 0, 0, 0]; PM.kn = [0, 0, 0, 0, 0]; PM.samp = 0; return;
   }
-  const dt = Math.min(.05, raw / 1000); if (raw > 0 && raw < 100) { hzT += raw; hzN++; }
+  if (!window.__sdt) window.__sdt = raw; const rr = Math.min(raw, 50); window.__sdt = (rr > window.__sdt * 1.8 || rr < window.__sdt * .5) ? rr : window.__sdt + (rr - window.__sdt) * .15;   /* tempo suavizado: quadros com duração desigual não dão tranco no movimento */
+  const dt = Math.min(.05, window.__sdt / 1000); if (raw > 0 && raw < 100) { hzT += raw; hzN++; }
   const smp = (++fr & 7) === 0, a = performance.now(); update(dt); const b = performance.now(); draw(smp); const c = performance.now();
   A.n++; A.q += raw; A.u += b - a; A.d += c - b; if (raw > A.qmax) A.qmax = raw; if (raw > 33) A.spikes++; if (raw > A.worst) A.worst = raw; fT += raw;
   const hm = mb(); if (memL && hm < memL - 1) { gcN++; gcMB += memL - hm; gcLast = memL - hm; } memL = hm;
