@@ -166,10 +166,6 @@ body.title #sta,body.crafting #sta,body.building #sta{display:none!important}
 }
 #reset{display:none!important}   /* botão ⟲ removido (apagar progresso fica em Configurações) */
 #gear{position:fixed;right:10px;top:6px;width:36px;height:36px;border-radius:50%;background:#0007;border:2px solid #ffffff55;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;z-index:30;touch-action:none}
-#colbtn{position:fixed;right:52px;top:6px;width:36px;height:36px;border-radius:50%;background:#0007;border:2px solid #ffffff55;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;z-index:30;touch-action:none;pointer-events:auto}
-body.title #colbtn{display:none!important}body.crafting #colbtn,body.building #colbtn,body:has(#bag[style*="flex"]) #colbtn,body:has(#chest[style*="block"]) #colbtn{display:none!important}
-@media (orientation:landscape) and (max-height:520px){#colbtn{right:calc(max(10px,env(safe-area-inset-right)) + 42px)}}
-#npanel.tr{background:transparent;pointer-events:none;align-items:flex-end}#npanel.tr .box{pointer-events:auto;background:rgba(60,40,22,.62);max-height:40vh;border-color:#2e1d0e99;box-shadow:0 4px 14px #0006}#npanel.tr .box .row{border-color:#ffffff22}
 body.title #gear{display:none!important}body.title #tmenur{display:none!important}
 body.crafting #gear,body.building #gear,body:has(#bag[style*="flex"]) #gear,body:has(#chest[style*="block"]) #gear,body:has(#firemenu[style*="block"]) #gear,body:has(#raftpanel[style*="block"]) #gear{display:none!important}   /* com mochila, criar, baú, fogueira, jangada ou construir aberto: some a engrenagem */
 body.inset #title{display:flex;background:#0008;z-index:60}body.inset #tlogo,body.inset #tmenu,body.inset #tver{display:none}
@@ -268,7 +264,7 @@ body{--sl:clamp(26px,calc((100vw - 280px)/12),40px)}
 #pcard .pr{margin-left:-6px;display:flex;flex-direction:column;gap:3px}#pcard .pn{display:flex;align-items:baseline;gap:10px;padding-left:12px;width:min(240px,46vw)}#pcard .pn span:first-child{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#pcard .ph{font-size:15px;font-weight:600}#pcard .ph b{font-size:18px}
 #pxpb{width:min(200px,40vw);height:4px;background:#0008;border-radius:2px;margin-top:2px;overflow:hidden}#pxp{display:block;height:100%;width:0;background:#7ad7ff}#lvlui{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,94vw);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;z-index:99998;background:linear-gradient(#4a2e16,#2e1a0c);border:4px solid #c9781f;border-radius:14px;padding:12px;color:#fff3d6;font:14px system-ui}#lvlui h3{margin:0 0 6px;font:bold 18px Georgia,serif;color:#ffd36a}#lvlui .lr{border:2px solid #7a4a1c;border-radius:9px;padding:5px 8px;margin:4px 0;background:#1d1008cc}#lvlui .lr.on{border-color:#ffd36a;box-shadow:0 0 8px #ffb84a99}#lvlui .lr.ok{opacity:.65}#lvlui .lx{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:8px;border:2px solid #e8a23a;background:#c8302a;color:#fff;font:bold 16px system-ui}@media (max-height:500px){#lvlui{padding:8px}#lvlui .lr{padding:3px 8px;margin:3px 0;font-size:13px}}
 #pcard .pb{position:relative;width:min(244px,48vw);height:12px;background:#0007;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%);box-shadow:inset 0 0 0 2px #000a}#pcard .pb u{position:absolute;left:2px;top:2px;bottom:2px;width:100%;background:linear-gradient(#7fd84a,#4ea024);clip-path:polygon(0 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,0 100%);transition:width .25s}
-#pcard .pt{display:flex;gap:4px;padding-left:12px;align-items:flex-start}#pcard .tl{position:relative;width:34px;height:34px;background:#3c4a3c88;border-radius:5px}#pcard .tl i{position:absolute;inset:3px}#pcard .tl i canvas{width:100%;height:100%;image-rendering:pixelated}#pcard .tl b{position:absolute;right:-3px;bottom:-8px;font-size:15px}#pcard .tl.lo b{color:#ff8a6a}#pcard .tl.vit{width:42px;height:48px}#pcard .tl.vit i{inset:3px 7px auto 7px;height:26px}#pcard .tl.vit b{left:0;right:0;bottom:2px;text-align:center;font-size:15px;line-height:16px;text-shadow:0 1px 2px #000,0 0 3px #000}#pst{font-size:16px;padding:6px 0 0 6px}
+#pcard .pt{display:flex;gap:4px;padding-left:12px;align-items:flex-start}#pcard .tl{position:relative;width:34px;height:34px;background:#3c4a3c88;border-radius:5px}#pcard .tl i{position:absolute;inset:3px}#pcard .tl i canvas{width:100%;height:100%;image-rendering:pixelated}#pcard .tl b{position:absolute;right:-3px;bottom:-8px;font-size:15px}#pcard .tl.lo b{color:#ff8a6a}#pst{font-size:16px;padding:6px 0 0 6px}
 #qbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));display:flex;gap:3px;padding:3px;border-radius:8px;background:#0002;z-index:6}
 #qbar .q{position:relative;width:44px;height:44px;border-radius:7px;background:#00000038;display:flex;align-items:center;justify-content:center;touch-action:none}#qbar .q canvas{width:78%;height:78%;image-rendering:pixelated}#qbar .q b{position:absolute;right:4px;bottom:1px;color:#fff;font:bold 15px system-ui;text-shadow:0 1px 2px #000}#qbar .q.eq{background:#2f6f8a66;box-shadow:inset 0 0 0 2px #7fd0ff99}#qbar .q:active{transform:scale(.93)}
 #bagbtn{background:transparent!important;box-shadow:none!important;font-size:30px!important;width:50px!important;height:50px!important;left:auto!important;top:auto!important;right:calc(50% + 92px)!important;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 0px)!important;filter:grayscale(1) brightness(1.8);text-shadow:0 1px 2px #000}
@@ -430,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n154 · mar só com tileset</div>
-<div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
+<div id="fps">…</div><div id="tver">n155 · volta ao n075</div>
+<div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n154';
+const T = 64, W = 300, H = 300, VER = 'n155';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -447,15 +443,8 @@ addEventListener('resize', resize); resize();
 /* ===== mundo ===== */
 const hash = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /* hash inteiro (0..1023): números inteiros pequenos não criam lixo a cada chamada, ao contrário de decimais */
-let wvSd = null, wvNs = null, wvWet = 0;
-const SEAI = new Image(); SEAI.src = '../assets/sea_tile.png';   /* mar: peça de água do tileset f8b0c219 (Pixellab), 8 giros/espelhos para não repetir igual */
 const hi = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 22; };
 /* ===== terreno: mar à esquerda, lagos, areia na borda e grama no resto (tiles do jogo antigo: areia→água e areia→grama) ===== */
-/* cores da praia (editáveis em Configurações → Cores da praia); os valores padrão são os atuais */
-const hsv2rgb = (h, s, v) => { const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s), m = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6]; return m.map(x => Math.round(x * 255)); }, rgb2hsv = c => { const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h / 6, mx ? d / mx : 0, mx]; };
-try { window.__flut = localStorage.getItem('n_flut') !== '0'; } catch (e) { window.__flut = true; }   /* teste: personagem anda pela água (ligado por padrão) */
-const COLD = { v: 11, agua0: [60, 190, 186], agua1: [28, 118, 205], agua2: [8, 40, 138], agua3: [84, 198, 241], agua4: [22, 125, 220], espuma: [255, 255, 255], molhada: [96, 66, 30], seca: null, ondas: [255, 255, 255], op: { agua: 100, beira: 100, ondas: 100, espuma: 100, seca: 100, molhada: 100, vr: 60, risc: 0, ola: 0, opx: 70, va: 0 }, vc: { sl: [255, 232, 165], sd: [140, 100, 52], gl: [210, 225, 90], gd: [8, 48, 22] }, estilo: 'suave', onda: { vel: 5, alc: 100 }, px: { t: [[8, 64, 86], [12, 98, 118], [28, 142, 152], [58, 196, 186]], espuma: [240, 255, 250], espuma2: [140, 236, 226], molhada: [150, 118, 70], ondas: [150, 238, 228] } };
-const COL = (() => { const c = JSON.parse(JSON.stringify(COLD)); try { const u = JSON.parse(localStorage.getItem('n_col') || 'null'); if (u && u.v !== 11) { delete u.agua0; delete u.agua1; delete u.agua2; if (u.op) { u.op.espuma = 100; u.op.ola = 0; u.op.opx = 70; u.op.risc = 0; }   /* v11: tira a camada extra de riscos que ficou salva (era um segundo mar por cima) */ if (u.v !== 6) { delete u.agua0; delete u.agua1; }  if (!(u.v >= 4)) { delete u.agua0; delete u.agua1; delete u.agua2; if (u.op) u.op.va = 0; } } if (u) for (const k in u) if (k in c) c[k] = k === 'op' ? Object.assign(c.op, u.op) : k === 'onda' ? Object.assign(c.onda, u.onda) : k === 'px' ? Object.assign(c.px, u.px) : k === 'vc' ? Object.assign(c.vc, u.vc) : u[k]; } catch (e) {} c.estilo = 'suave'; c.v = COLD.v; return c; })();
 const Ter = (() => {
   const VW = W + 1, lv = new Uint8Array(VW * VW).fill(2), gd = new Uint8Array(W * H), gm = new Uint8Array(W * H);   /* lv: 0 água, 1 areia, 2 grama (nos cantos dos blocos) */
   const sm = t => t * t * (3 - 2 * t), hv = (a, b, s) => hi(a + s * 977, b + s * 353) / 1023;
@@ -488,11 +477,11 @@ const Ter = (() => {
   const wl = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * VW + x; if (Math.min(lv[i], lv[i + 1], lv[i + VW], lv[i + VW + 1]) > 0) continue; const D = (dv[i] + dv[i + 1] + dv[i + VW] + dv[i + VW + 1]) / 4; wl[y * W + x] = 1 + Math.round(Math.max(0, Math.min(1, (D - 1) / 11)) * 23); }
   /* tile de areia/água com a água TRANSPARENTE (a água é pintada por baixo, com degradê) */
-  let imT = null, fa = null, fb = null, fc = null, wln = null, fl = null, fw = null, fpx = null, wpx = null; const bake = () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im[0], 0, 0); const id = g.getImageData(0, 0, 256, 256), d = id.data; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i] + 20 && d[i + 2] >= d[i + 1] - 10) d[i + 3] = 0; if (COL.seca) for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { d[i] += (COL.seca[0] - d[i]) * .4; d[i + 1] += (COL.seca[1] - d[i + 1]) * .4; d[i + 2] += (COL.seca[2] - d[i + 2]) * .4; } g.putImageData(id, 0, 0); imT = c;
+  let imT = null, fa = null, fb = null, fc = null, wln = null, fl = null, fw = null; im[0].addEventListener('load', () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im[0], 0, 0); const id = g.getImageData(0, 0, 256, 256), d = id.data; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i] + 20 && d[i + 2] >= d[i + 1] - 10) d[i + 3] = 0; g.putImageData(id, 0, 0); imT = c;
     /* faixas de espuma na areia, coladas na água: fina (sempre) e larga (a onda que sobe e volta) */
     const dist = new Uint8Array(65536).fill(255), qu = new Int32Array(65536); let qh = 0, qt = 0; for (let i = 0; i < 65536; i++) if (d[i * 4 + 3] === 0) { dist[i] = 0; qu[qt++] = i; }
     while (qh < qt) { const i = qu[qh++], dd = dist[i] + 1, x = i & 255; if (dd > 34) continue; for (const j of [x > 0 ? i - 1 : -1, x < 255 ? i + 1 : -1, i >= 256 ? i - 256 : -1, i < 65280 ? i + 256 : -1]) if (j >= 0 && dist[j] > dd && ((j & 255) >> 6) === (x >> 6) && (j >> 14) === (i >> 14)) { dist[j] = dd; qu[qt++] = j; } }
-    const mk = (d0, d1, am) => { const cc = document.createElement('canvas'); cc.width = cc.height = 256; const gg = cc.getContext('2d'), ii = gg.createImageData(256, 256), dd = ii.data; for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v >= d0 && v <= d1) { const k = 1 - (v - d0) / (d1 - d0 + 1); dd[i * 4] = Math.min(255, COL.molhada[0] + 16); dd[i * 4 + 1] = Math.min(255, COL.molhada[1] + 14); dd[i * 4 + 2] = Math.min(255, COL.molhada[2] + 12); dd[i * 4 + 3] = Math.min(255, am * 255 * (.35 + .65 * k)); } } gg.putImageData(ii, 0, 0); return cc; };
+    const mk = (d0, d1, am) => { const cc = document.createElement('canvas'); cc.width = cc.height = 256; const gg = cc.getContext('2d'), ii = gg.createImageData(256, 256), dd = ii.data; for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v >= d0 && v <= d1) { const k = 1 - (v - d0) / (d1 - d0 + 1); dd[i * 4] = 112; dd[i * 4 + 1] = 80; dd[i * 4 + 2] = 42; dd[i * 4 + 3] = Math.min(255, am * 255 * (.35 + .65 * k)); } } gg.putImageData(ii, 0, 0); return cc; };
     /* linha de espuma na água: distância da areia (por casa), 20 quadros da linha andando do fundo até a areia, com falhas (espuma quebrada) */
     const dw = new Uint8Array(65536).fill(255); qh = qt = 0; for (let i = 0; i < 65536; i++) if (d[i * 4 + 3] !== 0) { dw[i] = 0; qu[qt++] = i; }
     while (qh < qt) { const i = qu[qh++], dd = dw[i] + 1, x = i & 255; if (dd > 44) continue; for (const j of [x > 0 ? i - 1 : -1, x < 255 ? i + 1 : -1, i >= 256 ? i - 256 : -1, i < 65280 ? i + 256 : -1]) if (j >= 0 && dw[j] > dd && ((j & 255) >> 6) === (x >> 6) && (j >> 14) === (i >> 14)) { dw[j] = dd; qu[qt++] = j; } }
@@ -500,89 +489,45 @@ const Ter = (() => {
     const nz = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y; return (hz(X, Y) * (1 - u) + hz(X + 1, Y) * u) * (1 - v) + (hz(X, Y + 1) * (1 - u) + hz(X + 1, Y + 1) * u) * v; };
     const lc = document.createElement('canvas'); lc.width = 5 * 256; lc.height = 4 * 256; const lg = lc.getContext('2d'), li = lg.createImageData(lc.width, lc.height), ld = li.data;
     for (let k = 0; k < 20; k++) { const d0 = 40 - k * 1.8, ox = (k % 5) * 256, oy = (k / 5 | 0) * 256;
-      for (let i = 0; i < 65536; i++) { const v = dw[i]; if (v < 2 || v > 44 || v < d0 || v >= d0 + 3.4) continue; const x = i & 255, y = i >> 8, q = nz(x / 5, y / 5), a = Math.max(0, (q - .3) / .3); if (a <= 0) continue; const o = ((oy + y) * lc.width + ox + x) * 4; ld[o] = COL.espuma[0]; ld[o + 1] = COL.espuma[1]; ld[o + 2] = COL.espuma[2]; ld[o + 3] = Math.min(255, 300 * a); } }
+      for (let i = 0; i < 65536; i++) { const v = dw[i]; if (v < 2 || v > 44 || v < d0 || v >= d0 + 3.4) continue; const x = i & 255, y = i >> 8, q = nz(x / 5, y / 5), a = Math.max(0, (q - .3) / .3); if (a <= 0) continue; const o = ((oy + y) * lc.width + ox + x) * 4; ld[o] = ld[o + 1] = ld[o + 2] = 255; ld[o + 3] = Math.min(255, 300 * a); } }
     lg.putImageData(li, 0, 0); wln = lc;
     const fcv = document.createElement('canvas'); fcv.width = 5 * 256; fcv.height = 4 * 256; const fg2 = fcv.getContext('2d'), fi2 = fg2.createImageData(fcv.width, fcv.height), fd2 = fi2.data;   /* ponta da onda na areia: linha branca fina, 16 posições */
     for (let k = 0; k < 16; k++) { const d0 = 3 + k * 2, ox = (k % 5) * 256, oy = (k / 5 | 0) * 256;
-      for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v < d0 || v >= d0 + 2.6 || v === 255) continue; const x = i & 255, y = i >> 8, q = nz(x / 4, y / 4), a = Math.max(0, (q - .25) / .3); if (a <= 0) continue; const o = ((oy + y) * fcv.width + ox + x) * 4; fd2[o] = COL.espuma[0]; fd2[o + 1] = COL.espuma[1]; fd2[o + 2] = COL.espuma[2]; fd2[o + 3] = Math.min(255, 330 * a); } }
+      for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v < d0 || v >= d0 + 2.6 || v === 255) continue; const x = i & 255, y = i >> 8, q = nz(x / 4, y / 4), a = Math.max(0, (q - .25) / .3); if (a <= 0) continue; const o = ((oy + y) * fcv.width + ox + x) * 4; fd2[o] = fd2[o + 1] = fd2[o + 2] = 255; fd2[o + 3] = Math.min(255, 330 * a); } }
     fg2.putImageData(fi2, 0, 0); fl = fcv;
-    if (COL.estilo !== 'pixel') {
     /* borda suave: os pixels de areia colados na água ficam meio transparentes (mistura com o degradê) */
-    const ds = new Float32Array(65536); for (let i = 0; i < 65536; i++) ds[i] = dist[i] === 255 ? 40 : dist[i];   /* distância suavizada (borra os degraus do contorno) */
-    for (let pass = 0; pass < 2; pass++) { const t2 = new Float32Array(65536); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { let sum = 0, n = 0; for (let j = -2; j <= 2; j++) { const yy = y + j; if (yy < 0 || yy > 255) continue; for (let k2 = -2; k2 <= 2; k2++) { const xx = x + k2; if (xx < 0 || xx > 255) continue; sum += ds[yy * 256 + xx]; n++; } } t2[y * 256 + x] = sum / n; } ds.set(t2); }
-    for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v >= 1 && v <= 36 && d[i * 4 + 3] === 255) { const vs = Math.max(1, Math.min(36, ds[i])), k = Math.pow(1 - (vs - 1) / 36, 1.3) * .85 * COL.op.molhada / 100; d[i * 4] += (COL.molhada[0] - d[i * 4]) * k; d[i * 4 + 1] += (COL.molhada[1] - d[i * 4 + 1]) * k; d[i * 4 + 2] += (COL.molhada[2] - d[i * 4 + 2]) * k; if (v <= 7) d[i * 4 + 3] = 255 * [0, .22, .4, .56, .7, .82, .92, .97][v]; } } g.putImageData(id, 0, 0);
+    for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v >= 1 && v <= 36 && d[i * 4 + 3] === 255) { const k = Math.pow(1 - (v - 1) / 36, 1.3) * .85; d[i * 4] += (96 - d[i * 4]) * k; d[i * 4 + 1] += (66 - d[i * 4 + 1]) * k; d[i * 4 + 2] += (30 - d[i * 4 + 2]) * k; if (v <= 7) d[i * 4 + 3] = 255 * [0, .22, .4, .56, .7, .82, .92, .97][v]; } } g.putImageData(id, 0, 0);
     /* areia molhada permanente: escura junto da água e clareando devagar até secar (sem degrau) */
-    { const cc = document.createElement('canvas'); cc.width = cc.height = 256; const gg = cc.getContext('2d'), ii = gg.createImageData(256, 256), dd = ii.data; for (let i = 0; i < 65536; i++) { const v = dist[i], w = dw[i]; if (v >= 1 && v <= 36) { const k = 1 - (v - 1) / 36; dd[i * 4] = COL.molhada[0]; dd[i * 4 + 1] = COL.molhada[1]; dd[i * 4 + 2] = 30; dd[i * 4 + 3] = 255 * .85 * Math.pow(k, 1.3); } } gg.putImageData(ii, 0, 0); fw = cc; }
-    }
-    /* estilo pixel: quadros de onda sincronizados (espuma pontilhada que sobe na areia + areia molhada que acompanha) */
-    fpx = wpx = null; if (COL.estilo === 'pixel') {
-      const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], P2 = COL.px, mkSheet = () => { const c2 = document.createElement('canvas'); c2.width = 5 * 256; c2.height = 4 * 256; const g2 = c2.getContext('2d'), i2 = g2.createImageData(c2.width, c2.height); return { c2, g2, i2, dd: i2.data }; };
-      const F = mkSheet(), Wt = mkSheet();
-      for (let i = 0; i < 65536; i++) { const x = i & 255, y = i >> 8, sand = d[i * 4 + 3] !== 0, dd0 = sand ? dist[i] : dw[i]; if (dd0 === 255 || dd0 === 0) continue; const sg = sand ? -dd0 : dd0, th = BY[(y & 3) * 4 + (x & 3)] / 16 * .55 + hz(x, y) * .45, col = hz(x + 7, y + 3) > .45 ? P2.espuma : P2.espuma2;
-        for (let k = 0; k < 20; k++) { const c = 24 - k * 2.6, pr = Math.max(0, Math.min(1, 2.1 - Math.abs(sg - c) / 9)); if (pr > th) { const o = (((k / 5 | 0) * 256 + y) * F.c2.width + (k % 5) * 256 + x) * 4; F.dd[o] = col[0]; F.dd[o + 1] = col[1]; F.dd[o + 2] = col[2]; F.dd[o + 3] = 255; } }
-        if (sand) for (let j = 0; j < 12; j++) { const pr = Math.max(0, Math.min(1, (j * 3.4 - dd0) / 4 + .5)); if (pr > th) { const o = (((j / 5 | 0) * 256 + y) * Wt.c2.width + (j % 5) * 256 + x) * 4; Wt.dd[o] = P2.molhada[0]; Wt.dd[o + 1] = P2.molhada[1]; Wt.dd[o + 2] = P2.molhada[2]; Wt.dd[o + 3] = 170; } } }
-      F.g2.putImageData(F.i2, 0, 0); Wt.g2.putImageData(Wt.i2, 0, 0); fpx = F.c2; wpx = Wt.c2; }
-    fa = mk(1, 5, 1); fb = mk(6, 18, 1); fc = mk(19, 34, .9); } catch (e) {} }; im[0].addEventListener('load', bake);
-  return { lv, gd, gm, wl, dv, blocked, im, bake, get imT() { return imT; }, get fa() { return fa; }, get fb() { return fb; }, get fc() { return fc; }, get wln() { return wln; }, get fl() { return fl; }, get fw() { return fw; }, get fpx() { return fpx; }, get wpx() { return wpx; }, water: Math.round(water / lv.length * 100) };
+    { const cc = document.createElement('canvas'); cc.width = cc.height = 256; const gg = cc.getContext('2d'), ii = gg.createImageData(256, 256), dd = ii.data; for (let i = 0; i < 65536; i++) { const v = dist[i], w = dw[i]; if (v >= 1 && v <= 36) { const k = 1 - (v - 1) / 36; dd[i * 4] = 96; dd[i * 4 + 1] = 66; dd[i * 4 + 2] = 30; dd[i * 4 + 3] = 255 * .85 * Math.pow(k, 1.3); } } gg.putImageData(ii, 0, 0); fw = cc; }
+    fa = mk(1, 5, 1); fb = mk(6, 18, 1); fc = mk(19, 34, .9); } catch (e) {} });
+  return { lv, gd, gm, wl, dv, blocked, im, get imT() { return imT; }, get fa() { return fa; }, get fb() { return fb; }, get fc() { return fc; }, get wln() { return wln; }, get fl() { return fl; }, get fw() { return fw; }, water: Math.round(water / lv.length * 100) };
 })();
 
 /* ===== água: degradê (beira turquesa → fundo azul escuro), teia de luz e pontinhos brancos pintados num atlas (12 colunas x 2 linhas de blocos 256x256 = 24 níveis); brilhos em cruz piscando ===== */
 const Wat = (() => {
-  const WO = [[0, 222, 247, 250], [.12, 150, 232, 250], [.3, 60, 185, 245], [.55, 22, 125, 220], [.8, 12, 82, 170], [1, 8, 58, 136]];
-  let WST = WO;
-  function mixc(c0, c1, f) { return [c0[0] + (c1[0] - c0[0]) * f, c0[1] + (c1[1] - c0[1]) * f, c0[2] + (c1[2] - c0[2]) * f]; }
-  function setWater() {   /* 5 cores editáveis (beira, raso, meio, fundo-médio, fundo) misturadas e suavizadas = degradê com tons quase iguais */
-    const N = [[0, COL.agua0], [.35, COL.agua1], [1, COL.agua2]], M = 64, A = []; for (let i = 0; i <= M; i++) { const u = i / M; let k = 0; while (k < N.length - 2 && u > N[k + 1][0]) k++; const f = Math.max(0, Math.min(1, (u - N[k][0]) / (N[k + 1][0] - N[k][0]))), c = mixc(N[k][1], N[k + 1][1], f); A.push([c[0], c[1], c[2]]); }
-    let B2 = A; for (let pass = 0; pass < 3; pass++) { B2 = B2.map((c, i) => { const r = [0, 0, 0]; let n = 0; for (let j = Math.max(0, i - 3); j <= Math.min(M, i + 3); j++) { n++; for (let q = 0; q < 3; q++) r[q] += B2[j][q]; } return r.map(x => x / n); }); B2[0] = A[0]; B2[M] = A[M]; }
-    WST = B2.map((c, i) => [i / M, c[0], c[1], c[2]]); }
-  setWater();
+  const WST = [[0, 222, 247, 250], [.12, 150, 232, 250], [.3, 60, 185, 245], [.55, 22, 125, 220], [.8, 12, 82, 170], [1, 8, 58, 136]];
   const hh = (x, y, s) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 2246822519)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const vnp = (x, y, cell, per, s) => { const fx = x / cell, fy = y / cell, X = Math.floor(fx), Y = Math.floor(fy), u = fx - X, v = fy - Y, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v), m = k => ((k % per) + per) % per; return (hh(m(X), m(Y), s) * (1 - su) + hh(m(X + 1), m(Y), s) * su) * (1 - sv) + (hh(m(X), m(Y + 1), s) * (1 - su) + hh(m(X + 1), m(Y + 1), s) * su) * sv; };   /* ruído que se repete a cada 256 px */
-  let pw = null, pwp = null, ola = null, vr = null, at = null, sp = null, at2 = null, atP = null;
+  let at = null, sp = null;
   function ramp(u) { let k = 0; while (k < WST.length - 2 && u > WST[k + 1][0]) k++; const a = WST[k], b = WST[k + 1], f = Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0]))); return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f]; }
-  let cm = null, cmb = null, fo = null;
-  function mkAt() { const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), PXS = COL.estilo === 'pixel';
-    if (PXS) { g.fillStyle = 'rgb(' + COL.px.ondas.join(',') + ')';   /* riscos curvos de luz, em pixels */
-      for (let i = 0; i < 34; i++) { let x = Math.floor(hh(i, 1, 41) * S), y = Math.floor(hh(i, 2, 41) * S); const len = 8 + Math.floor(hh(i, 3, 41) * 22), sl = .25 + hh(i, 4, 41) * .35, cv = (hh(i, 5, 41) - .5) * .02; g.globalAlpha = .55 + hh(i, 6, 41) * .45; for (let t = 0; t < len; t++) { const yy = Math.round(y + t * (sl + cv * t)); for (const dx of [-S, 0]) for (const dy of [-S, 0]) g.fillRect(x + t + dx, yy + dy, 1, 2); } } }
-    else { g.fillStyle = 'rgb(' + COL.ondas.map(Math.round).join(',') + ')';   /* riscos de luz das ondas */
-      for (let i = 0; i < 46; i++) { const x = hh(i, 1, 21) * S, y = Math.floor(hh(i, 2, 21) * S), w = 10 + hh(i, 3, 21) * 22, h = hh(i, 4, 21) < .6 ? 2 : 1; g.globalAlpha = .35 + hh(i, 5, 21) * .4; for (const dx of [-S, 0]) g.fillRect(Math.round(x + dx), y, Math.round(w), h); } }
-    g.globalAlpha = 1; at = c; Wat.pat = null;
-    const c2 = document.createElement('canvas'); c2.width = c2.height = 2 * S; const g2 = c2.getContext('2d'); for (const ox of [0, S]) for (const oy of [0, S]) g2.drawImage(c, ox, oy); at2 = c2; }
-  /* água em 4 tons com pontilhado (estilo pixel): 24 níveis de profundidade, cada um com 4x4 casas que se repetem */
-  function mkPx() { const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], T4 = COL.px.t, S = 256, c = document.createElement('canvas'); c.width = 12 * S; c.height = 2 * S; const g = c.getContext('2d'), id = g.createImageData(c.width, c.height), d = id.data, N = c.width;
-    for (let lvl = 0; lvl < 24; lvl++) { const u = lvl / 23, q = 2.7 * (1 - u), ox = (lvl % 12) * S, oy = (lvl / 12 | 0) * S;
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const nn = vnp(x, y, 32, 8, 31), qq = Math.max(0, Math.min(3, q + (nn - .5) * 1.3)), fl2 = Math.floor(qq), f = qq - fl2, th = BY[(y & 3) * 4 + (x & 3)] / 16 * .6 + hh(x, y, 9) * .4, tn = T4[Math.min(3, fl2 + (f > th ? 1 : 0))], o = ((oy + y) * N + ox + x) * 4; d[o] = tn[0]; d[o + 1] = tn[1]; d[o + 2] = tn[2]; d[o + 3] = 255; } }
-    g.putImageData(id, 0, 0); atP = c; }
-  function underC() { const m = COL.molhada || [96, 66, 30], d = [212, 182, 118]; Wat.under = 'rgb(' + [0, 1, 2].map(i => Math.round(d[i] * .75 + m[i] * .25)).join(',') + ')'; }
-  /* variação do chão: manchas suaves de claro/escuro (areia e grama) 1 px por canto, para o desenho não repetir igual no mapa todo */
-  function mkVr() { const VW = W + 1, k = (COL.op.vr == null ? 60 : COL.op.vr) / 100, m = document.createElement('canvas'); m.width = m.height = VW; const g = m.getContext('2d'), id = g.createImageData(VW, VW), d = id.data, lv = Ter.lv;
-    for (let y = 0; y < VW; y++) for (let x = 0; x < VW; x++) { const i = y * VW + x, l = lv[i]; let near = l === 0; if (!near) for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < VW && yy < VW && lv[yy * VW + xx] === 0) { near = true; break; } } if (near) continue;
-      const n = (vnp(x, y, 10, 64, 71) - .5) * 1.5 + (vnp(x, y, 4, 128, 72) - .5) * .9 + (vnp(x * 3 + 5, y * 3, 5, 256, 73) - .5) * .5, o = i * 4, sd = l === 1;
-      if (n > 0) { const a = Math.min(1, n * 1.6) * .2 * k; const cl = sd ? COL.vc.sl : COL.vc.gl; d[o] = cl[0]; d[o + 1] = cl[1]; d[o + 2] = cl[2]; d[o + 3] = a * 255; } else { const a = Math.min(1, -n * 1.6) * .22 * k; const cd = sd ? COL.vc.sd : COL.vc.gd; d[o] = cd[0]; d[o + 1] = cd[1]; d[o + 2] = cd[2]; d[o + 3] = a * 255; } }
-    g.putImageData(id, 0, 0); vr = m; }
-/* mar em pixel art (como nas referências): altura da água = soma de ondas senoidais deformadas; só as cristas viram linhas claras, as cavas um tom escuro; 32 quadros em laço, textura 128x128 que se repete */
-  function mkPw() { const S = 128, c1 = COL.agua0, lt = [Math.min(255, c1[0] + 90), Math.min(255, c1[1] + 50), Math.min(255, c1[2] + 60)]; pw = [];
-    const cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), id = g.createImageData(S, S), d = id.data;   /* linhas em zigue-zague: crista branca fina + corpo turquesa atrás, como na referência */
-    const tri = t => Math.abs((((t % 1) + 1) % 1) * 2 - 1), fl = (x, k) => 4 + 6 * tri((x + k * 13) / 32) + 2.5 * tri((x + k * 7) / 16 + .3), put = (x, y, r, gg, b, a) => { x = (x + S) % S; y = (y + S) % S; const o = (y * S + x) * 4; if (d[o + 3] < a) { d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = a; } };   /* zigue-zague horizontal como na imagem do PixelLab: crista branca fina + corpo turquesa claro embaixo */
-    if (COL.linhas) for (let k = 0; k < 8; k++) for (let x = 0; x < S; x++) { const y0 = k * 16 + Math.round(fl(x, k)); for (let j = 1; j <= 5; j++) put(x, y0 + j, lt[0], lt[1], lt[2], 125 - j * 18); put(x, y0, 242, 253, 255, 250); if (k % 2 && x % 3 === 0) put(x, y0 - 1, 242, 253, 255, 110); }
-    for (let i = 0; i < S * S; i++) { if (d[i * 4 + 3]) continue; const h = hh(i & 127, i >> 7, 55); if (COL.refl && h < .0035) { const x = i & 127, y = i >> 7; put(x, y, 255, 255, 255, 235); put(x - 1, y, 255, 255, 255, 120); put(x + 1, y, 255, 255, 255, 120); put(x, y - 1, 255, 255, 255, 120); put(x, y + 1, 255, 255, 255, 120); } }
-    g.putImageData(id, 0, 0); pw.push(cv);
-    const cs = document.createElement('canvas'); cs.width = cs.height = S; const gs = cs.getContext('2d'), is = gs.createImageData(S, S), ds = is.data;   /* pontinhos de brilho no mar fundo */
-    for (let i = 0; i < S * S; i++) { const h = hh(i & 127, i >> 7, 55); if (h < .018) { ds[i * 4] = 255; ds[i * 4 + 1] = 255; ds[i * 4 + 2] = 255; ds[i * 4 + 3] = 230; } else if (h < .045) { ds[i * 4] = 190; ds[i * 4 + 1] = 225; ds[i * 4 + 2] = 255; ds[i * 4 + 3] = 150; } }
-    gs.putImageData(is, 0, 0); pw.push(cs); }
-  const GST = [[0, 205, 236, 240], [.6, 171, 223, 237], [1.2, 145, 210, 240], [1.8, 115, 193, 239], [2.4, 90, 176, 237], [3, 76, 156, 225], [3.8, 67, 136, 205], [4.6, 53, 113, 183], [8, 34, 76, 130], [14, 23, 51, 91]];   /* degradê da foto do usuário: cores medidas por distância da areia (em casas) */
-  function gradCol(d) { if (d <= 0) return [GST[0][1], GST[0][2], GST[0][3]]; for (let k = 1; k < GST.length; k++) if (d <= GST[k][0]) { const a = GST[k - 1], b = GST[k], t = (d - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]; } const z = GST[GST.length - 1]; return [z[1], z[2], z[3]]; }
-  function mkCm() { underC(); const OB = (COL.op.beira == null ? 100 : COL.op.beira) / 100, sm3 = t => t * t * (3 - 2 * t), VW = W + 1, m = document.createElement('canvas'); m.width = m.height = VW; const mg = m.getContext('2d'), mi = mg.createImageData(VW, VW), md = mi.data;
-    for (let i = 0; i < VW * VW; i++) { const dv = Ter.dv[i], u = dv > 40 ? 1 : Math.max(0, Math.min(1, (dv - 9) / 28))   /* sem degradê no começo do mar: cor lisa junto da areia, o degradê só começa mais adentro */, col = gradCol(dv), xx = i % VW, yy = (i / VW) | 0, n1 = vnp(xx, yy, 7, 64, 81) - .5, n2 = vnp(xx + 40, yy, 3, 128, 82) - .5, va = (COL.op.va == null ? 0 : COL.op.va) / 100 * Math.min(1, .6 + u); const dk = 1; /* mar bem fundo fica mais escuro */ md[i * 4] = (col[0] - (n1 * 26 + n2 * 10) * va) * dk; md[i * 4 + 1] = (col[1] + (n1 * 22 - n2 * 8) * va) * dk; md[i * 4 + 2] = (col[2] + (n1 * 14 + n2 * 16) * va) * (1 - .2 * (1 - dk) / .42); md[i * 4 + 3] = 255 * (OB + (1 - OB) * sm3(Math.min(1, u / .1))); }   /* beira: a água rasa fica transparente e mostra a areia por baixo */
-    mg.putImageData(mi, 0, 0); cm = m; cmb = null; try { createImageBitmap(m).then(b => { if (cm === m) cmb = b; }); } catch (e) {} }   /* cópia em bitmap: a GPU lê direto, sem reenviar o canvas a cada quadro */
+  let cm = null, fo = null;
   function build() {
-    if (at) return; mkAt(); if (COL.estilo === 'pixel') mkPx();
+    if (at) return; const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+    g.clearRect(0, 0, S, S); g.fillStyle = '#fff';
+    for (let i = 0; i < 46; i++) { const x = hh(i, 1, 21) * S, y = Math.floor(hh(i, 2, 21) * S), w = 10 + hh(i, 3, 21) * 22, h = hh(i, 4, 21) < .6 ? 2 : 1; g.globalAlpha = .35 + hh(i, 5, 21) * .4; for (const dx of [-S, 0]) g.fillRect(Math.round(x + dx), y, Math.round(w), h); }
+    g.globalAlpha = 1;
+    at = c;
+    const fc = document.createElement('canvas'); fc.width = fc.height = S; const fg = fc.getContext('2d'), fi = fg.createImageData(S, S), fd = fi.data;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const n = vnp(x, y, 6, 42, 11) * .6 + vnp(x, y, 14, 18, 12) * .4; let a = Math.max(0, (n - .5) / .25) * .9; const o = (y * S + x) * 4; fd[o] = 255; fd[o + 1] = 255; fd[o + 2] = 255; fd[o + 3] = Math.min(255, a * 255); }
+    fg.putImageData(fi, 0, 0); fo = fc;
+    const VW = W + 1, m = document.createElement('canvas'); m.width = m.height = VW; const mg = m.getContext('2d'), mi = mg.createImageData(VW, VW), md = mi.data;
+    for (let i = 0; i < VW * VW; i++) { const dv = Ter.dv[i], u = dv > 40 ? 1 : Math.max(0, Math.min(1, (dv - .6) / 15)), col = ramp(u); md[i * 4] = col[0]; md[i * 4 + 1] = col[1]; md[i * 4 + 2] = col[2]; md[i * 4 + 3] = 255; }
+    mg.putImageData(mi, 0, 0); cm = m;
     /* brilho em cruz: 4 tamanhos (1..4) */
     const s = document.createElement('canvas'); s.width = 17 * 4; s.height = 17; const q = s.getContext('2d'); q.fillStyle = '#fff';
     for (let k = 1; k <= 4; k++) { const cx = (k - 1) * 17 + 8, r = k * 2; q.globalAlpha = .6 + .1 * k; q.fillRect(cx - (r >> 1), 8, r + 1, 1); q.fillRect(cx, 8 - r, 1, r * 2 + 1); q.globalAlpha = 1; q.fillRect(cx, 8, 1, 1); }
     sp = s; try { Ch.page(14); Ch.page(109); } catch (e) {}
-    mkCm(); }
-  function recolor() { vr = null; pw = null; pwp = null; setWater(); if (!at) return; mkAt(); if (COL.estilo === 'pixel') mkPx(); mkCm(); Ter.bake(); }
+  }
   const LIM = new Image(); LIM.src = '../assets/atlas_lily.png';   /* a página 14 do atlas vinha sem endereço */
   const SPC = {}; function spr(key, an) { let q = SPC[key]; if (q) return q.im && Ch.rdy(q.im) ? q : null; const f = Ch.M.meta && Ch.M.meta.frames[key]; if (!f) return null; q = SPC[key] = { f, im: f[6] === 14 ? LIM : Ch.page(f[6]), ox: f[4] - an[0], oy: f[5] - an[1] }; return Ch.rdy(q.im) ? q : null; }
   const LA = { lily1: [16, 16], lily2: [24, 24] };
@@ -597,9 +542,9 @@ const Wat = (() => {
       if (q.pz > 0) { q.pz -= dt; } else { if (Math.random() < dt * .08) q.pz = 1.5 + Math.random() * 3; const nx = q.x + Math.cos(q.a) * q.sp * dt, ny = q.y + Math.sin(q.a) * q.sp * dt; if (okF(nx, ny)) { q.x = nx; q.y = ny; } else { q.a += 2.2 + Math.random(); q.tt = .6; } } }
     if (FS.length < 10 && now - sp0 > 800) { sp0 = now; for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, d = 160 + Math.random() * 380, x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d; if (okF(x, y)) { FS.push({ x, y, a: Math.random() * 6.283, sp: 22 + Math.random() * 14, tt: 1 + Math.random() * 3, sz: .8 + Math.random() * .5, ph: Math.random() * 6, pz: 0 }); break; } } }
     if (!FS.length) return; ctx.globalAlpha = .7; const tm = now / 1000;
-    let nf = 0; for (const q of FS) { const X = q.x - cx, Y = q.y - cy; if (X < -40 || Y < -40 || X > vw + 40 || Y > vh + 40) continue; nf++; const dn = D8[(Math.round(q.a / .7854) % 8 + 8) % 8], w = spr('fv/nad/' + dn + '/' + (Math.floor(tm * 10 + q.ph * 2) % 17), [48, 48]); if (!w) continue; const sc = .7 * q.sz, f = w.f; ctx.drawImage(w.im, f[0], f[1], f[2], f[3], Math.round(X + w.ox * sc), Math.round(Y + 2 + w.oy * sc), Math.round(f[2] * sc), Math.round(f[3] * sc)); }
-    window.__wcf = nf; ctx.globalAlpha = 1; }
-  return { build, recolor, get cmb() { return cmb; }, pwPat(ctx, k) { if (!pw) mkPw(); if (!pwp) { pwp = []; for (const [i, sc] of [[0, 2], [1, 2]]) { const q = ctx.createPattern(pw[i], 'repeat'); try { q.setTransform(new DOMMatrix().scale(sc)); } catch (e) {} pwp.push(q); } } return pwp[k]; }, mkVr, get vr() { return vr; }, get at2() { return at2; }, get atP() { return atP; }, cmOnly: () => { if (at) mkCm(); }, lily, fish, pat: null, t0: 0, v: 0, x: 0, dir: 1, n: 0, get at() { return at; }, get cm() { return cm; }, get fo() { return fo; }, get sp() { return sp; } };
+    for (const q of FS) { const X = q.x - cx, Y = q.y - cy; if (X < -40 || Y < -40 || X > vw + 40 || Y > vh + 40) continue; const dn = D8[(Math.round(q.a / .7854) % 8 + 8) % 8], w = spr('fv/nad/' + dn + '/' + (Math.floor(tm * 10 + q.ph * 2) % 17), [48, 48]); if (!w) continue; const sc = .7 * q.sz, f = w.f; ctx.drawImage(w.im, f[0], f[1], f[2], f[3], Math.round(X + w.ox * sc), Math.round(Y + 2 + w.oy * sc), Math.round(f[2] * sc), Math.round(f[3] * sc)); }
+    ctx.globalAlpha = 1; }
+  return { build, lily, fish, pat: null, t0: 0, v: 0, x: 0, dir: 1, n: 0, get at() { return at; }, get cm() { return cm; }, get fo() { return fo; }, get sp() { return sp; } };
 })();
 const GR = ['#3f7a2e', '#44822f', '#3b742b', '#478634'];
 const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || Ter.gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 102 * NOBJ ? 1 : h < 153 * NOBJ ? 2 : 0; };   /* 1 árvore, 2 moita */
@@ -684,7 +629,7 @@ const Ch = (() => {
   C.bakeSh = bakeSh;
   /* sombras em ATLAS: todas as sombras de um passo do sol ficam em poucas imagens grandes, para a GPU desenhar todas de uma vez (muitas imagens pequenas separadas pesam no Mali) */
   C.atlasJobs = (k, names) => {
-    const st = k - 3, KX = -.85 * (st / 3), KY = -(.14 + .06 * Math.abs(st)), AW = 2048, AH = 1024, its = [], pgs = []; let cx = 0, cy = 0, rh = 0, cur = null;   /* páginas de 2048x1024: cada envio à GPU é metade do tamanho (menos travada na abertura) */
+    const st = k - 3, KX = -.85 * (st / 3), KY = -(.14 + .06 * Math.abs(st)), AW = 2048, AH = 2048, its = [], pgs = []; let cx = 0, cy = 0, rh = 0, cur = null;
     for (const nm of names) for (const q of C.allq(nm)) {
       const f = q.f; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       for (const u of [q.ox, q.ox + f[2]]) for (const v of [q.oy, q.oy + f[3]]) { const X = u + KX * v, Y = KY * v; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
@@ -758,34 +703,19 @@ const An = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   function spawn() {
     A.length = 0; if (!R.mult) return;
-    for (const [nm, c, w, r, fast] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (let k = 0; k < c * R.mult; k++) { let ax = 0, ay = 0; for (let t = 0; t < 30; t++) { const ang = rnd(0, 6.283), d = PRED[nm] ? rnd(700, 1600) : rnd(250, 1500); ax = W * T / 2 + Math.cos(ang) * d; ay = H * T / 2 + Math.sin(ang) * d; if (!Ter.blocked(ax, ay)) break; } A.push({ nm, w, r, fast: fast || 'run', x: ax, y: ay, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }); } }
-    resetHp(); R.n = A.length;
+    for (const [nm, c, w, r, fast] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (let k = 0; k < c * R.mult; k++) { let ax = 0, ay = 0; for (let t = 0; t < 30; t++) { const ang = rnd(0, 6.283), d = rnd(250, 1500); ax = W * T / 2 + Math.cos(ang) * d; ay = H * T / 2 + Math.sin(ang) * d; if (!Ter.blocked(ax, ay)) break; } A.push({ nm, w, r, fast: fast || 'run', x: ax, y: ay, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }); } }
+    R.n = A.length;
   }
-  const HPT = { wolf: 60, urso: 130, boar: 70, deer: 50, fawn: 25, rabbit: 12, fox: 28, esquilo: 8, lince: 45, gator: 110, woodpecker: 8, urubu: 14, gull: 10, caranguejo: 12, fox_cria: 14, rabbit_cria: 8, lince_cria: 18, esquilo_cria: 5 }, PRED = { wolf: [8, 1.8], urso: [16, 2.2], boar: [7, 1.8], lince: [6, 1.6], gator: [14, 2.4] };   /* vida e (dano, intervalo) dos que atacam */
-  const BAL = { wolf: [70, 195], urso: [55, 150], boar: [65, 210], deer: [75, 215], fawn: [65, 190], rabbit: [70, 225], fox: [70, 195], esquilo: [70, 225], lince: [70, 205], gator: [40, 120], woodpecker: [50, 170], urubu: [50, 160], gull: [50, 165], caranguejo: [45, 45], fox_cria: [60, 150], rabbit_cria: [60, 170], lince_cria: [60, 165], esquilo_cria: [60, 170] };   /* andar/correr (px/s) pensados contra o jogador: anda 176, corre 256. Presa e predador rápidos alcançam quem anda, mas ninguém alcança quem corre; o urso e o jacaré são lentos */
-  const resetHp = () => { for (const o of A) { o.mhp = o.hp = HPT[o.nm] || 20; o.cd = 0; o.fear = 0; } };
-  R.respawnQ = [];
   function has(nm, an) { const s = M.sprites[nm]; return !!(s && s.anims[an]); }
   const C = Ch;
   R.A = A;
   R.tick = dt => {
-    for (let k = R.respawnQ.length - 1; k >= 0; k--) { const q = R.respawnQ[k]; q.t -= dt; if (q.t <= 0) { R.respawnQ.splice(k, 1); const sp = M && M.sprites[q.nm], row = SP.find(r => r[0] === q.nm); if (sp && row) { let ax = 0, ay = 0; for (let t = 0; t < 30; t++) { const ang = rnd(0, 6.283), d = rnd(600, 1500); ax = P.x + Math.cos(ang) * d; ay = P.y + Math.sin(ang) * d; if (!Ter.blocked(ax, ay) && ax > T * 3 && ay > T * 3 && ax < (W - 3) * T && ay < (H - 3) * T) break; } const o = { nm: q.nm, w: row[2], r: row[3], fast: row[4] || 'run', x: ax, y: ay, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }; o.mhp = o.hp = HPT[o.nm] || 20; o.cd = 0; o.fear = 0; A.push(o); R.n = A.length; } } }
     for (let i = 0; i < A.length; i++) {
       const o = A[i]; o.tm -= dt;
-      const dxp = P.x - o.x, dyp = P.y - o.y, dp = Math.hypot(dxp, dyp), pr = PRED[o.nm]; o.cd -= dt;
-      if (o.fear > 0) { o.fear -= dt; o.dn = (Math.round(Math.atan2(-dyp, -dxp) / .7854) + 8) & 7; o.run = true; o.tm = .4; }   /* machucado: foge */
-      else if (pr && dp < 220 && performance.now() > (window.__playT || 1e15) && !(window.__inW && o.nm !== 'gator')) { o.dn = (Math.round(Math.atan2(dyp, dxp) / .7854) + 8) & 7; o.run = true; o.tm = .3; if (dp < 44 && o.cd <= 0) { o.cd = pr[1]; HUD.S.hp = Math.max(0, HUD.S.hp - pr[0]); try { window.__toast('Ataque! -' + pr[0] + ' vida'); } catch (e) {} } }   /* predador perseguindo e mordendo */
-      else if (o.tm <= 0) { o.tm = rnd(1.5, 5); o.dn = (Math.random() * 8) | 0; o.run = Math.random() < .3; }
-      if (o.tm <= 0) { o.tm = rnd(1.5, 5); }
-      const v = (BAL[o.nm] || [o.w, o.r])[o.run ? 1 : 0] * (window.__as || 1), ang = o.dn * .7854, nx = o.x + Math.cos(ang) * v * dt, ny = o.y + Math.sin(ang) * v * dt;
+      if (o.tm <= 0) { o.tm = rnd(1.5, 5); o.dn = (Math.random() * 8) | 0; o.run = Math.random() < .3; }
+      const v = o.run ? o.r : o.w, ang = o.dn * .7854, nx = o.x + Math.cos(ang) * v * dt, ny = o.y + Math.sin(ang) * v * dt;
       if (nx < T * 2 || nx > (W - 2) * T || ny < T * 2 || ny > (H - 2) * T || (o.fast !== 'fly' && o.nm !== 'gator' && o.nm !== 'caranguejo' && Ter.blocked(nx, ny))) { o.dn = (o.dn + 4) & 7; o.tm = rnd(1.5, 4); } else { o.x = nx; o.y = ny; }
     }
-  };
-  R.hit = (px, py, fx, fy, dmg) => {   /* golpe do jogador: acerta o bicho mais perto na frente (até 70 px); devolve { nome, morreu, carne } ou null */
-    let b = -1, bd = 70; for (let i = 0; i < A.length; i++) { const o = A[i], d = Math.hypot(o.x - px, o.y - py); if (d < bd && ((o.x - px) * fx + (o.y - py) * fy) > -12) { bd = d; b = i; } }
-    if (b < 0) return null; const o = A[b]; o.hp -= dmg; o.fear = PRED[o.nm] ? 0 : 3; if (PRED[o.nm]) o.cd = Math.min(o.cd, .3);
-    if (o.hp > 0) return { nome: o.nm, morreu: false, dano: dmg };
-    A.splice(b, 1); R.n = A.length; R.respawnQ.push({ nm: o.nm, t: 150 }); return { nome: o.nm, morreu: true, dano: dmg, carne: Math.max(1, Math.round((o.mhp || 20) / 30)), couro: o.mhp >= 45 ? 1 : 0 };
   };
   R.collect = (cx, cy) => {   /* só os que aparecem na tela entram na lista de desenho */
     let v = 0; for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.x > cx - 160 && o.x < cx + vw + 160 && o.y > cy - 80 && o.y < cy + vh + 200) { dpush(10 + i, o.x, o.y); v++; } } R.vis = v;
@@ -796,7 +726,7 @@ const An = (() => {
   /* atlas dos bichos: todos os quadros (andar/correr/voar, 8 direções) juntos em poucas imagens grandes, para a GPU não trocar de imagem a cada bicho (eram 19 páginas); as silhuetas das sombras projetadas usam o mesmo desenho */
   let LAY = null;
   function layout() {
-    if (LAY) return LAY; R.warm(); const AW = 2048, AH = 1024, its = [], pgs = [], seen = new Set(); let cx = 0, cy = 0, rh = 0, cur = null;
+    if (LAY) return LAY; R.warm(); const AW = 2048, AH = 2048, its = [], pgs = [], seen = new Set(); let cx = 0, cy = 0, rh = 0, cur = null;
     for (const [nm] of SP) { const S = SC.get(nm); if (!S) continue; for (const an in S) for (const L of S[an]) for (const q of L) {
       if (seen.has(q)) continue; seen.add(q); const f = q.f, w = f[2] + 2, h = f[3] + 2;
       if (cur && cx + w > AW) { cx = 0; cy += rh; rh = 0; } if (!cur || cy + h > AH) { cur = { h: 0, its: [] }; pgs.push(cur); cx = 0; cy = 0; rh = 0; }
@@ -870,19 +800,19 @@ const Warm = (() => {
 
 function update(dt) {
   let dx = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), dy = jy + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
-  const l0 = Math.hypot(dx, dy), l = Math.min(1, l0); if (l0 > .2) { dx /= l0; dy /= l0; } else { dx = dy = 0; } Ch.tick(dt);   /* analógico: qualquer empurrão acima da zona morta anda na velocidade de andar (a animação bate com o passo, sem deslizar); até o fim = correr */
-  if (l > .2) { P.fx = dx; P.fy = dy; }
+  const l0 = Math.hypot(dx, dy), l = Math.min(1, l0); if (l0 > 1) { dx /= l0; dy /= l0; } Ch.tick(dt);
+  if (l > .2) { P.fx = dx / (l0 > 1 ? 1 : l0); P.fy = dy / (l0 > 1 ? 1 : l0); }
   An.tick(dt); An.clock(dt);
   if (P.act) { P.mv = false; P.run = false; return; }
   P.mv = l > .2; P.run = P.mv && (l > .92 || keys.shift); if (P.mv) P.dn = (Math.round(Math.atan2(dy, dx) / .7854) + 8) % 8;
-  const sp = (P.run ? 256 : 176) * (window.__ps || 1), nx = Math.max(T, Math.min(W * T - T, P.x + dx * sp * dt)), ny = Math.max(T, Math.min(H * T - T, P.y + dy * sp * dt)); if (window.__flut || !Ter.blocked(nx, P.y)) P.x = nx; if (window.__flut || !Ter.blocked(P.x, ny)) P.y = ny;   /* água bloqueia, cada eixo separado: desliza na margem */
+  const sp = P.run ? 320 : 220, nx = Math.max(T, Math.min(W * T - T, P.x + dx * sp * dt)), ny = Math.max(T, Math.min(H * T - T, P.y + dy * sp * dt)); if (!Ter.blocked(nx, P.y)) P.x = nx; if (!Ter.blocked(P.x, ny)) P.y = ny;   /* água bloqueia, cada eixo separado: desliza na margem */
 }
 /* tela de carregamento: some quando personagem, animais e pré-carga terminarem (ou após 60 s, por segurança) */
 (() => { const L = document.getElementById('load'), B = document.getElementById('lbar'), X = document.getElementById('ltxt'), t0 = performance.now(); let off = false;
   const iv = setInterval(() => { const el = (performance.now() - t0) / 1000; let p, s;
     if (!Ch.ok) { p = 5; s = 'Carregando personagem…'; } else if (!An.ready()) { p = 15; s = 'Carregando animais…'; } else { const w = Warm.pct(); p = 20 + w * .8; s = 'Preparando imagens… ' + w + '%'; }
     B.style.width = p + '%'; X.textContent = s;
-    if ((Warm.state() === 'pronto' || el > 60) && !off) { off = true; window.__playT = performance.now() + 20000; B.style.width = '100%'; X.textContent = 'Pronto!'; clearInterval(iv); setTimeout(() => { L.classList.add('off'); setTimeout(() => L.remove(), 600); }, 250); } }, 100); })();
+    if ((Warm.state() === 'pronto' || el > 60) && !off) { off = true; B.style.width = '100%'; X.textContent = 'Pronto!'; clearInterval(iv); setTimeout(() => { L.classList.add('off'); setTimeout(() => L.remove(), 600); }, 250); } }, 100); })();
 let SHA = 1;   /* sombra dos animais: 0 desligada, 1 círculo, 2 projetada (separada da das árvores) */
 let WAT = 3;   /* água: 0 original, 1 degradê, 2 + brilhos, 3 + vitória-régia e peixes */
 let SHM = 1;   /* sombras: 0 desligado, 1 simples, 2 projetada */
@@ -892,71 +822,25 @@ const PM = { fl: 0, ls: 0, ob: 0, sh: 0, k: [0, 0, 0, 0, 0], kn: [0, 0, 0, 0, 0]
 function draw(smp) {
   const m0 = performance.now(); ctx.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0);
   const cx = Math.round(P.x - vw / 2), cy = Math.round(P.y - vh / 2), tx0 = Math.floor(cx / T), ty0 = Math.floor(cy / T), tx1 = Math.floor((cx + vw) / T), ty1 = Math.floor((cy + vh) / T);
-  if (WAT && !wvSd) mkWvSd();
-  const PXE = Wat.PXE || (Wat.PXE = { x: 0, y: 0 }), PX = WAT && COL.estilo === 'pixel' && Wat.atP && Ter.fpx && Ter.wpx, WV = (() => { const vel = Math.max(1, COL.onda.vel), al = COL.onda.alc / 100, p = Math.floor(((m0 / 1000) / vel % 1) * 30) / 30, sm = t => t * t * (3 - 2 * t), a = p < .4 ? sm(p / .4) : p < .8 ? 1 - sm((p - .4) / .4) : 0, w = p < .4 ? .3 + .7 * sm(p / .4) : 1 - .7 * sm((p - .4) / .6); return { kf: Math.min(19, Math.round(a * 12 * al)), jw: Math.min(11, Math.round(w * 11 * Math.min(1.4, al))) }; })();   /* relógio de onda único: a espuma e a areia molhada seguem a mesma fase */
   dn = 0; let tl = 0; const tOk = Ter.im[0].complete && Ter.im[1].complete && Ter.im[0].naturalWidth > 0 && Ter.im[1].naturalWidth > 0, TS = Number.isInteger(dpr * Z) ? T : T + 1;
-  const SEAOK = WAT && SEAI.complete && SEAI.naturalWidth > 0 && !(WAT && COL.estilo === 'pixel');
-  if (WAT && Wat.cm && !SEAOK) { const a = Math.max(0, tx0 - 2), b = Math.min(W, tx1 + 3), c = Math.max(0, ty0 - 1), e = Math.min(H, ty1 + 5); if (b > a && e > c) { const sm0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; if (COL.op.beira < 100 && !PX) { ctx.fillStyle = Wat.under || '#a98d5a'; ctx.fillRect(a * T - cx, c * T - cy, (b - a) * T, (e - c) * T); }   /* areia por baixo da água rasa */ ctx.globalAlpha = COL.op.agua / 100; if (!PX) { if (window.__wt & 16) { ctx.fillStyle = '#1c78cd'; ctx.fillRect(a * T - cx, c * T - cy, (b - a) * T, (e - c) * T); } else for (let ty = c; ty < e; ty++) { let x0 = -1, x1 = -1; for (let tx = a; tx < b; tx++) if (Ter.wl[ty * W + tx] > 0) { if (x0 < 0) x0 = tx; x1 = tx; } if (x0 < 0) continue; x0 = Math.max(a, x0 - 1); x1 = Math.min(b - 1, x1 + 1); ctx.drawImage(Wat.cmb || Wat.cm, x0 + .5, ty + .5, x1 - x0 + 1, 1, x0 * T - cx, ty * T - cy, (x1 - x0 + 1) * T, T); } } ctx.globalAlpha = 1;   /* o mar só é desenhado nas faixas que têm água: não pinta por baixo da terra */ ctx.imageSmoothingEnabled = sm0;
+  if (WAT && Wat.cm) { const a = Math.max(0, tx0 - 2), b = Math.min(W, tx1 + 3), c = Math.max(0, ty0 - 1), e = Math.min(H, ty1 + 5); if (b > a && e > c) { const sm0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(Wat.cm, a + .5, c + .5, b - a, e - c, a * T - cx, c * T - cy, (b - a) * T, (e - c) * T); ctx.imageSmoothingEnabled = sm0;
     /* correnteza: o mesmo desenho de luz passa devagar por cima do fixo (por baixo da terra, que cobre); a luz se mexe e cruza com a parada = água viva */
     if (!Wat.pat) Wat.pat = ctx.createPattern(Wat.at, 'repeat'); const tw = m0 / 1000, dtw = Math.min(.1, tw - Wat.t0); Wat.t0 = tw;
     if ((Wat.n = (Wat.n | 0) + 1) % 20 === 1) { const VW = W + 1, px = Math.floor(P.x / T), py = Math.max(0, Math.min(H, Math.floor(P.y / T))); let dl = 99, dr = 99; for (let k = 0; k < 60; k++) { if (dl === 99 && px - k >= 0 && Ter.lv[py * VW + px - k] > 0) dl = k; if (dr === 99 && px + k <= W && Ter.lv[py * VW + px + k] > 0) dr = k; if (dl < 99 && dr < 99) break; } if (dl !== dr) Wat.dir = dr < dl ? 1 : -1; }   /* riscos andam para a areia mais próxima (esquerda ou direita) */
     Wat.v += ((Wat.dir || 1) * 8 - Wat.v) * Math.min(1, dtw * 1.5); Wat.x += Wat.v * dtw; const ex = Math.round(Wat.x), ey = Math.round(Math.cos(tw * .4) * 3);
-    ctx.save(); ctx.translate(-cx + ex, -cy + ey); ctx.globalAlpha = .8 * COL.op.risc / 100; ctx.fillStyle = Wat.pat; if (!PX && COL.op.risc > 0) ctx.fillRect(a * T - ex, c * T - ey, (b - a) * T, (e - c) * T); if (!PX && COL.op.opx > 0 && COL.refl) { ctx.imageSmoothingEnabled = false; const ox = COL.op.opx / 100, tw2 = Math.floor(m0 / 250); ctx.globalAlpha = ox * .9; ctx.fillStyle = Wat.pwPat(ctx, 0); ctx.fillRect(a * T - ex, c * T - ey, (b - a) * T, (e - c) * T); ctx.globalAlpha = 1; } ctx.restore(); PXE.x = ex; PXE.y = ey; } }   /* cor da água: 1 px por canto, a GPU mistura = degradê sem quadrados */
-  const LNK = 10; let LNc = null, LNb = null;   /* riscos de luz da água (iguais aos da foto): 10 casas prontas com 1-2 traços curtos, 2 com brilho em cruz */
-  function mkLn() { LNc = document.createElement('canvas'); LNc.width = 64 * LNK; LNc.height = 64; const g = LNc.getContext('2d'); g.fillStyle = '#fff';
-    for (let k = 0; k < LNK; k++) { const r = n => hi(k * 31 + n, 7 + n) % 1000 / 1000;
-      if (k >= LNK - 2) { const x = 14 + (r(1) * 36 | 0), y = 14 + (r(2) * 36 | 0); g.globalAlpha = .85; g.fillRect(x, y - 4, 1, 9); g.fillRect(x - 4, y, 9, 1); g.globalAlpha = .5; g.fillRect(x - 1, y - 1, 3, 3); continue; }
-      const n = 1 + (r(3) > .5 ? 1 : 0); for (let j = 0; j < n; j++) { const w = 14 + (r(4 + j) * 20 | 0), x = 4 + (r(6 + j) * (56 - w) | 0), y = 8 + j * 22 + (r(8 + j) * 20 | 0); g.globalAlpha = .55; g.fillRect(x + 3, y, w - 6, 2); g.globalAlpha = .3; g.fillRect(x, y, 3, 2); g.fillRect(x + w - 3, y, 3, 2); } } g.globalAlpha = 1; try { createImageBitmap(LNc).then(b => { LNb = b; }); } catch (e) {} }
-  let cSp = 0, cLn = 0;   /* contadores do que foi desenhado no quadro (para o Teste da água) */
-  const RPK = 20; let RPc = null, RPb = null;
-  function mkRp() { RPc = document.createElement('canvas'); RPc.width = 112 * RPK; RPc.height = 48; const g = RPc.getContext('2d'); g.lineWidth = 2; g.strokeStyle = '#fff'; for (let k = 0; k < RPK; k++) for (let r = 0; r < 3; r++) { const ph = (k / RPK / 3 + r / 3) % 1; g.globalAlpha = (1 - ph) * .55; g.beginPath(); g.ellipse(k * 112 + 56, 24, 10 + ph * 40, 4 + ph * 16, 0, 0, 6.283); g.stroke(); } try { createImageBitmap(RPc).then(b => { RPb = b; }); } catch (e) {} }
-  const LQ = [];   /* vitórias-régias: desenhadas depois da onda, para a luz não passar por cima delas */
-  function mkWvSd() { const VW = W + 1, N = VW * VW, lab = new Int32Array(N).fill(-1), cmax = [];   /* distância com sinal: >0 água do mar aberto (até 255), <0 areia colada na água, -3 = nada (grama, lagos, rios) */
-    for (let i0 = 0; i0 < N; i0++) { if (Ter.lv[i0] !== 0 || lab[i0] >= 0) continue; const id0 = cmax.length, st = [i0]; lab[i0] = id0; let mx = 0; while (st.length) { const i = st.pop(); if (Ter.dv[i] > mx) mx = Ter.dv[i]; const x = i % VW; for (const j of [x > 0 ? i - 1 : -1, x < VW - 1 ? i + 1 : -1, i >= VW ? i - VW : -1, i < N - VW ? i + VW : -1]) if (j >= 0 && Ter.lv[j] === 0 && lab[j] < 0) { lab[j] = id0; st.push(j); } } cmax.push(mx); }
-    const sea = i => Ter.lv[i] === 0 && cmax[lab[i]] >= 30, sd = new Float32Array(N);
-    for (let i = 0; i < N; i++) { if (Ter.lv[i] === 0) { sd[i] = sea(i) ? Math.max(1, Ter.dv[i]) : -3; continue; } if (Ter.lv[i] !== 1) { sd[i] = -3; continue; } const x0 = i % VW, y0 = (i / VW) | 0; let dl = 9; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x0 + dx, yy = y0 + dy; if (xx >= 0 && yy >= 0 && xx < VW && yy < VW && sea(yy * VW + xx)) dl = Math.min(dl, Math.max(Math.abs(dx), Math.abs(dy))); } sd[i] = dl < 9 ? -1 : -3; }
-    wvNs = new Uint8Array(W * H); for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) { const i = ty * VW + tx, cs = [i, i + 1, i + VW, i + VW + 1]; let wt = 0, se = 0; for (const k of cs) if (Ter.lv[k] === 0) { wt = 1; if (sd[k] > 0) se = 1; } wvNs[ty * W + tx] = wt && !se ? 1 : 0; }   /* casas à beira de água que NÃO é mar aberto (lagos, rios): ficam com a espuma antiga */
-    wvSd = sd; };
-  const WTYPES = [{ off: 0, k: 1, S: 22, ty: 0 }, { off: .34, k: 1.12, S: 17, ty: 1 }, { off: .68, k: .92, S: 26, ty: 2 }];   /* 3 tipos de onda, uma atrás da outra: crescente (1→3 linhas), marola grossa e espuma quebrada */
-  const drawWave = () => { if (!WAT || !window.__fo || !(COL.op.espuma > 0)) { wvWet = 0; return; } if (!wvSd) mkWvSd();
-    const VW = W + 1, P0 = Math.max(1, COL.onda.vel) * 1.9, col = COL.espuma, a = Math.max(0, tx0 - 1), b = Math.min(W - 1, tx1 + 1), c = Math.max(0, ty0 - 1), e = Math.min(H - 1, ty1 + 1);
-    ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
-    const draw1 = (L, al, amp, lw) => { ctx.lineWidth = lw; const PA = [new Path2D(), new Path2D(), new Path2D()], GA = [.2, .6, 1];   /* um traço só por intensidade (3), não um por casa */
-      for (let ty = c; ty <= e; ty++) for (let tx = a; tx <= b; tx++) { const i = ty * VW + tx, v = [wvSd[i], wvSd[i + 1], wvSd[i + VW + 1], wvSd[i + VW]]; if (Math.min(v[0], v[1], v[2], v[3]) > L || Math.max(v[0], v[1], v[2], v[3]) < L) continue;
-        const E = [[0, 1], [1, 2], [3, 2], [0, 3]], PX0 = [[0, 0], [1, 0], [1, 1], [0, 1]], pts = [];
-        for (const [p1, p2] of E) { const v1 = v[p1], v2 = v[p2]; if ((v1 - L) * (v2 - L) < 0) { const t = (L - v1) / (v2 - v1); pts.push([(PX0[p1][0] + (PX0[p2][0] - PX0[p1][0]) * t) * T + tx * T - cx, (PX0[p1][1] + (PX0[p2][1] - PX0[p1][1]) * t) * T + ty * T - cy]); } }
-        if (pts.length < 2) continue; const h = hi(tx * 13 + 7, ty * 17 + 3) % 100, pa = PA[h < 14 ? 0 : h < 34 ? 1 : 2];
-        for (let k = 0; k + 1 < pts.length; k += 2) { const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], len = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(1, Math.round(len / 5)), nx = -(y1 - y0) / len, ny = (x1 - x0) / len; pa.moveTo(x0, y0); for (let j = 1; j <= n; j++) { const o = j === n ? 0 : (j % 2 ? amp : -amp); pa.lineTo(x0 + (x1 - x0) * j / n + nx * o, y0 + (y1 - y0) * j / n + ny * o); } }
-        }
-      for (let k = 0; k < 3; k++) { ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${al * GA[k]})`; ctx.stroke(PA[k]); } };
-    let wet = 0; for (const w of WTYPES) { const tt = (m0 / 1000) / P0 * w.k + w.off, cyc = Math.floor(tt), u = tt - cyc, r1 = hi(cyc * 7 + w.ty * 31, 5) / 1023, r2 = hi(cyc * 11 + w.ty * 17, 9) / 1023, uc = .62 + .26 * r1, q = u / uc;   /* cada onda de cada ciclo tem alcance e velocidade um pouco diferentes */
-      if (u > uc) { wet = Math.max(wet, Math.exp(-(u - uc) * 7) * .9); continue; } wet = Math.max(wet, Math.max(0, (q - .78) / .22) * .9); const S0 = w.S * (.45 + .55 * r2) * Math.max(.4, COL.onda.alc / 100), L = S0 + (-.9 - S0) * q, al = Math.min(1, (S0 - L) / 6) * (L < .3 ? Math.max(0, (L + .9) / 1.2) : 1) * COL.op.espuma / 100; if (al <= .01) continue;
-      const g0 = Math.max(0, Math.min(1, (S0 - L) / S0)), am = 1 + 1.7 * g0;
-      if (w.ty === 0) { draw1(L, al, am, 1.1 + 1.4 * g0); if (g0 > .35) draw1(L + 1.5, al * .55 * Math.min(1, (g0 - .35) / .2), am, 1 + g0); if (g0 > .65) draw1(L + 3, al * .3 * Math.min(1, (g0 - .65) / .2), am, 1 + g0); }
-      else if (w.ty === 1) { draw1(L + .6, al * .16, 0, 9 + 5 * g0); draw1(L, al * .95, 2 + 3 * g0, 2 + 2.2 * g0); }
-      else { ctx.setLineDash([7, 8]); draw1(L, al, 1.4 + 1.6 * g0, 1.4 + 1.2 * g0); draw1(L + 1.6, al * .6, 1.4 + 1.6 * g0, 1.2 + g0); ctx.setLineDash([]); } } wvWet = wet; };
+    ctx.save(); ctx.translate(-cx + ex, -cy + ey); ctx.globalAlpha = .8; ctx.fillStyle = Wat.pat; ctx.fillRect(a * T - ex, c * T - ey, (b - a) * T, (e - c) * T); ctx.restore(); } }   /* cor da água: 1 px por canto, a GPU mistura = degradê sem quadrados */
   for (let ty = ty0 - 1; ty <= ty1 + 4; ty++) for (let tx = tx0 - 2; tx <= tx1 + 2; tx++) {
     if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++;
       if (tx >= 0 && ty >= 0 && tx < W && ty < H) { if (tOk) { const g = Ter.gd[ty * W + tx], wv = WAT && Wat.at ? Ter.wl[ty * W + tx] : 0, dx = tx * T - cx, dy = ty * T - cy;
-          if (wv) { if (SEAOK) ctx.drawImage(SEAI, (hi(tx * 3 + 1, ty * 7 + 5) & 7) * 64, 0, 64, 64, dx, dy, TS, TS);
-            if (PX) { const L = wv - 1, sx = (g & 3) << 6, sy = ((g >> 2) & 3) << 6; ctx.globalAlpha = COL.op.agua / 100; ctx.drawImage(Wat.atP, (L % 12) * 256 + ((tx & 3) << 6), ((L / 12 | 0) * 256) + ((ty & 3) << 6), 64, 64, dx, dy, TS, TS);
-              ctx.globalAlpha = .9 * COL.op.risc / 100; if (COL.op.risc > 0) ctx.drawImage(Wat.at2, (((tx * 64 - PXE.x) % 256) + 256) % 256, (((ty * 64 - PXE.y) % 256) + 256) % 256, 64, 64, dx, dy, TS, TS);
-              if (g !== 6) { ctx.globalAlpha = COL.op.seca / 100; ctx.drawImage(Ter.imT || Ter.im[0], sx, sy, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = COL.op.molhada / 100; ctx.drawImage(Ter.wpx, (WV.jw % 5) * 256 + sx, (WV.jw / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = COL.op.espuma / 100; ctx.drawImage(Ter.fpx, (WV.kf % 5) * 256 + sx, (WV.kf / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); } ctx.globalAlpha = 1; }
-            else if (g !== 6) { const sx = (g & 3) << 6, sy = ((g >> 2) & 3) << 6; if (Ter.wln && COL.refl) { const u = (m0 / (COL.onda.vel * 1400)) % 1, u2 = Math.min(1, u / .7), kk = Math.min(19, (u2 * 20 * COL.onda.alc / 100) | 0); ctx.globalAlpha = (u <= .7 ? Math.min(1, 1.6 * Math.sin(Math.PI * .85 * u2)) : Math.max(0, .72 * (1 - (u - .7) / .15))) * COL.op.espuma / 100; const ga = ctx.globalAlpha; ctx.drawImage(Ter.wln, (kk % 5) * 256 + sx, (kk / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); for (const [dk, fa2] of [[3, .55], [6, .3]]) { const k2 = kk - dk; if (k2 >= 0 && ga > 0) { ctx.globalAlpha = ga * fa2; ctx.drawImage(Ter.wln, (k2 % 5) * 256 + sx, (k2 / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); } } ctx.globalAlpha = 1; } ctx.globalAlpha = COL.op.seca / 100; ctx.drawImage(Ter.imT || Ter.im[0], sx, sy, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1;
-              if (Ter.fa && window.__fo) { const uu = (m0 / (COL.onda.vel * 1400)) % 1, wa = Math.sin(Math.PI * Math.max(0, Math.min(1, (uu - .55) / .45))); const lk = wvNs && wvNs[ty * W + tx], ww = lk ? wa : wvWet; if (ww > .01) { ctx.globalAlpha = ww * .5 * COL.op.molhada / 100; ctx.drawImage(Ter.fb, sx, sy, 64, 64, dx, dy, TS, TS); if (lk && wa > 0) { const fk = Math.min(15, (wa * 16) | 0); ctx.globalAlpha = Math.min(1, wa * 4) * COL.op.espuma / 100; ctx.drawImage(Ter.fl, (fk % 5) * 256 + sx, (fk / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); ctx.globalAlpha *= .7; ctx.drawImage(Ter.fl, (fk % 5) * 256 + sx, (fk / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); } } ctx.globalAlpha = 1; } }   /* lagos e rios: a espuma aprovada sai da água, sobe na areia e volta */
-            if (window.__ln && WAT >= 2 && g === 6) { const h2 = hi(tx * 13 + 5, ty * 17 + 2) % 100; if (h2 < 34) { if (!LNc) mkLn(); cLn++; ctx.globalAlpha = .8; ctx.drawImage(LNb || LNc, (h2 < 4 ? LNK - 1 - (h2 & 1) : h2 % (LNK - 2)) * 64, 0, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; } }
-            if (WAT === 3 && g === 6 && wv >= 2 && wv <= 14) { const h = hi(tx * 7 + 3, ty * 11 + 1); if (h % 100 < 11) LQ.push([h % 3 ? "lily2" : "lily1", dx + 32 + ((h >> 8) % 44) - 22, dy + 32 + ((h >> 13) % 44) - 22 + Math.round(Math.sin(m0 / 600 + h % 7))]); }
-            if (WAT >= 2 && g === 6 && !(window.__wt & 4)) { const h = hi(tx * 3 + 1, ty * 5 + 2); if ((h & 7) === 0) { const f = (((m0 / 140) | 0) + (h >> 3)) % 10, k = f < 4 ? f + 1 : f < 7 ? 7 - f : 0; if (k > 0) { cSp++; ctx.drawImage(Wat.sp, (k - 1) * 17, 0, 17, 17, dx + 8 + (h >> 4 & 31) - 8, dy + 8 + (h >> 9 & 31) - 8, 17, 17); } } } }
-          else { if (g < 16) ctx.globalAlpha = COL.op.seca / 100; ctx.drawImage(g < 16 && COL.seca && Ter.imT ? Ter.imT : Ter.im[g >> 4], (g & 3) << 6, ((g >> 2) & 3) << 6, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; } } else { ctx.fillStyle = GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
+          if (wv) { if (g !== 6) { const sx = (g & 3) << 6, sy = ((g >> 2) & 3) << 6; if (Ter.wln) { const u = (m0 / 7000) % 1, kk = Math.min(19, (u * 20) | 0); ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * u) * 1.6); ctx.drawImage(Ter.wln, (kk % 5) * 256 + sx, (kk / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; } ctx.drawImage(Ter.imT || Ter.im[0], sx, sy, 64, 64, dx, dy, TS, TS);
+              if (Ter.fa) { const wa = Math.sin(m0 / 900 + tx * .45 + ty * .3); if (wa > 0) { ctx.globalAlpha = wa * .22; ctx.drawImage(Ter.fb, sx, sy, 64, 64, dx, dy, TS, TS); const fk = Math.min(15, (wa * 16) | 0); ctx.globalAlpha = Math.min(.85, wa * 3); ctx.drawImage(Ter.fl, (fk % 5) * 256 + sx, (fk / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); } ctx.globalAlpha = 1; } }
+            if (WAT === 3 && g === 6 && wv >= 2 && wv <= 14) { const h = hi(tx * 7 + 3, ty * 11 + 1); if (h % 100 < 11) Wat.lily(h % 3 ? "lily2" : "lily1", dx + 32 + ((h >> 8) % 44) - 22, dy + 32 + ((h >> 13) % 44) - 22 + Math.round(Math.sin(m0 / 600 + h % 7))); }
+            if (WAT >= 2 && g === 6) { const h = hi(tx * 3 + 1, ty * 5 + 2); if ((h & 7) === 0) { const f = (((m0 / 140) | 0) + (h >> 3)) % 10, k = f < 4 ? f + 1 : f < 7 ? 7 - f : 0; if (k > 0) ctx.drawImage(Wat.sp, (k - 1) * 17, 0, 17, 17, dx + 8 + (h >> 4 & 31) - 8, dy + 8 + (h >> 9 & 31) - 8, 17, 17); } } }
+          else ctx.drawImage(Ter.im[g >> 4], (g & 3) << 6, ((g >> 2) & 3) << 6, 64, 64, dx, dy, TS, TS); } else { ctx.fillStyle = GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
       else { ctx.fillStyle = tx < 0 ? '#0f3d57' : '#1d3a1a'; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
     const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dpush(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
-  drawWave(); window.__wc = { l: (window.__wt & 2) ? 0 : LQ.length, s: cSp, r: cLn, f: window.__wcf | 0 }; cSp = 0; cLn = 0; if (!(window.__wt & 2)) for (const q of LQ) Wat.lily(q[0], q[1], q[2]);
-  if (COL.op.vr > 0) { if (!Wat.vr) Wat.mkVr(); const a = Math.max(0, tx0 - 2), b = Math.min(W, tx1 + 3), c = Math.max(0, ty0 - 1), e = Math.min(H, ty1 + 5); if (b > a && e > c) { const sm0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; for (let ty = c; ty < e; ty++) { let x0 = -1, x1 = -1; for (let tx = a; tx < b; tx++) if (Ter.gd[ty * W + tx] !== 6) { if (x0 < 0) x0 = tx; x1 = tx; } if (x0 < 0) continue; x0 = Math.max(a, x0 - 1); x1 = Math.min(b - 1, x1 + 1); ctx.drawImage(Wat.vr, x0 + .5, ty + .5, x1 - x0 + 1, 1, x0 * T - cx, ty * T - cy, (x1 - x0 + 1) * T, T); } ctx.imageSmoothingEnabled = sm0; } }   /* variação do chão só nas faixas de linha que têm terra (no mar aberto não gasta nada) */
-  if (COL.refl && SUN.a > 0 && WAT && COL.op.opx > 0) { sunUpdate(); const scx = cv.width / 2 + SUN.st * 55, tt = Math.floor(m0 / 220); ctx.fillStyle = '#fff2a8'; for (let ty = ty0; ty <= ty1 + 1; ty++) for (let tx = tx0; tx <= tx1; tx++) { if (tx < 0 || ty < 0 || tx >= W || ty >= H || Ter.gd[ty * W + tx] !== 6 || Ter.wl[ty * W + tx] < 3) continue; const sx0 = tx * T - cx; if (sx0 + T < scx - 70 || sx0 > scx + 70) continue; for (let k = 0; k < 4; k++) { const h = hi(tx * 5 + k * 13 + tt * 7 + ty, ty * 3 + k + (tt >> 1)); const px = sx0 + (h % 64), py = ty * T - cy + ((h >> 6) % 64), dd = Math.abs(px - scx) / 70; if (dd >= 1 || (h >> 12) % 100 > 55 * (1 - dd)) continue; ctx.globalAlpha = SUN.a * (1 - dd) * .9; ctx.fillRect(px | 0, py | 0, 3, 2); } } ctx.globalAlpha = 1; }
-  if (WAT === 3 && Wat.at && !(window.__wt & 1)) Wat.fish(cx, cy, m0);
-  const ptx = Math.floor(P.x / T), pty = Math.floor(P.y / T), PW = ptx > 0 && pty > 0 && ptx < W && pty < H && Ter.gd[pty * W + ptx] === 6;; window.__inW = PW;   /* personagem na água: marolas em volta e balanço */
-  if (PW && WAT >= 2 && !(window.__wt & 8)) { if (!RPc) mkRp(); ctx.drawImage(RPb || RPc, (((m0 / 600) % 1 * RPK) | 0) * 112, 0, 112, 48, Math.round(P.x - cx - 56), Math.round(P.y - cy + 2 - 24), 112, 48); }   /* marolas do personagem: 20 quadros prontos (3 elipses) em vez de 3 traços por quadro, que custavam ~2,5 ms no Mali */
+  if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
   An.collect(cx, cy); dpush(3, P.x, P.y); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dn; for (let i = 0; i < n; i++) ord[i] = i;
@@ -974,13 +858,11 @@ function draw(smp) {
     else if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
-    else if (Ch.ok) Ch.draw(x, PW ? y + 4 + Math.round(Math.sin(m0 / 380) * 2) : y);
+    else if (Ch.ok) Ch.draw(x, y);
     else { ctx.fillStyle = '#e8c27a'; ctx.fillRect(x - 8, y - 34, 16, 34); ctx.fillStyle = '#7a4a22'; ctx.fillRect(x - 8, y - 34, 16, 10); }
     if (smp) { const kq = t >= 10 ? 4 : t; PM.k[kq] += performance.now() - q0; PM.kn[kq]++; }
   }
   const m3 = performance.now(); PM.fl += m1 - m0; PM.ls += m2 - m1; PM.sh += m2b - m2; PM.ob += m3 - m2b; PM.tiles = tl; PM.items = n; if (smp) PM.samp++;
-  { const tm = HUD.S.t, na = tm < 300 || tm > 1140 ? .5 : tm < 420 ? .5 * (420 - tm) / 120 : tm > 1020 ? .5 * (tm - 1020) / 120 : 0;   /* noite: escurece a tela (só gasta GPU de noite) */
-    if (na > .01) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = na; ctx.fillStyle = '#0a1230'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } }
 }
 
 /* ===== chat / log ===== */
@@ -1084,7 +966,7 @@ const HUD = (() => {
   }
   const S = { hp: 100, food: 100, wat: 100, xp: 35, t: 8 * 60 };
   function dial() { const c = $('dial'), g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.fillStyle = '#1b2a44'; g.beginPath(); g.arc(32, 32, 28, 0, 6.283); g.fill(); const a = (S.t / 1440) * 6.283 - 1.5708; g.fillStyle = S.t > 360 && S.t < 1080 ? '#ffd24a' : '#dfe8ff'; g.beginPath(); g.arc(32 + Math.cos(a) * 18, 32 + Math.sin(a) * 18, 6, 0, 6.283); g.fill(); g.strokeStyle = '#5a3f26'; g.lineWidth = 4; g.beginPath(); g.arc(32, 32, 28, 0, 6.283); g.stroke(); }
-  function paint() { $('php').textContent = Math.round(S.hp); $('pbar').style.width = S.hp + '%'; $('pxp').style.width = S.xp + '%'; $('pfood').textContent = Math.round(S.food); $('pwat').textContent = Math.round(S.wat); { const a = $('pfood').parentNode, c = $('pwat').parentNode; a.classList.add('vit'); c.classList.add('vit'); a.classList.toggle('lo', S.food < 25); c.classList.toggle('lo', S.wat < 25); } const t = Math.floor(S.t) % 1440; $('dialt').textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); dial(); }
+  function paint() { $('php').textContent = Math.round(S.hp); $('pbar').style.width = S.hp + '%'; $('pxp').style.width = S.xp + '%'; $('pfood').textContent = Math.round(S.food); $('pwat').textContent = Math.round(S.wat); const t = Math.floor(S.t) % 1440; $('dialt').textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); dial(); }
   async function init() {
     const th0 = performance.now(); try { meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'HUD: não achei assets/atlas.json'); return; }
     face(); $('ifood').appendChild(icon('hunger')); $('iwat').appendChild(icon('thirst'));
@@ -1092,41 +974,26 @@ const HUD = (() => {
     T.forEach((n, i) => { const d = document.createElement('div'); d.className = 'sl' + (i < 3 ? ' tl' : '') + (i === 0 ? ' eq' : ''); d.appendChild(icon(n)); if (i >= 3) { const b = document.createElement('b'); b.textContent = String(3 + i * 4); d.appendChild(b); } d.onclick = () => { if (i < 3) { tl.querySelectorAll('.eq').forEach(x => x.classList.remove('eq')); d.classList.add('eq'); } }; tl.appendChild(d); });
     $('sk0').textContent = '🗡'; $('swapb').appendChild(icon('axe')); $('ctxb').appendChild(icon('apple')); paint(); window.__hudT = (performance.now() - th0) / 1000;
   }
-  setInterval(() => { S.t = (S.t + 2) % 1440; S.food = Math.max(0, S.food - .07); S.wat = Math.max(0, S.wat - .11);   /* fome e sede de verdade: ~24 min e ~15 min do cheio ao vazio; zerada tira vida, em dia regenera devagar */
-    if (S.food <= 0 || S.wat <= 0) { S.hp = Math.max(0, S.hp - (S.food <= 0 && S.wat <= 0 ? 1.2 : .6)); if (!S.warn || performance.now() - S.warn > 20000) { S.warn = performance.now(); try { window.__toast(S.wat <= 0 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); } catch (e) {} } }
-    else if (S.food > 30 && S.wat > 30 && S.hp < 100) S.hp = Math.min(100, S.hp + .25);
-    if (S.hp <= 0) { S.hp = 40; S.food = 50; S.wat = 50; try { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } catch (e) {} }
-    if (meta) paint(); }, 1000);
+  setInterval(() => { S.t = (S.t + 2) % 1440; S.food = Math.max(40, S.food - .05); S.wat = Math.max(40, S.wat - .08); if (meta) paint(); }, 1000);
   init(); return { S, icon };
 })();
 
 /* ===== botões, configurações e vários toques ===== */
 const UI = (() => {
-  const $ = id => document.getElementById(id), box = document.querySelector('#npanel .box'), pnl = $('npanel'), inv = { wood: 0, fiber: 0, apple: 3, meat: 0, leather: 0 }, TOOLS = ['axe', 'pickaxe', 'spear']; let eq = 0, auto = false, shield = false, tt = 0;
+  const $ = id => document.getElementById(id), box = document.querySelector('#npanel .box'), pnl = $('npanel'), inv = { wood: 0, fiber: 0 }, TOOLS = ['axe', 'pickaxe', 'spear']; let eq = 0, auto = false, shield = false, tt = 0;
   const cfg = (() => { try { return JSON.parse(localStorage.getItem('n_cfg') || '{}'); } catch (e) { return {}; } })();
-  if (cfg.fov !== 4) { delete cfg.fo; cfg.wa = 1; cfg.fov = 4; try { localStorage.setItem('n_cfg', JSON.stringify(cfg)); } catch (e) {} }   /* n147: ondas e espuma voltam ligadas na Média (quem tinha desligado pela predefinição) */
   const save = () => { try { localStorage.setItem('n_cfg', JSON.stringify(cfg)); } catch (e) {} };
-  window.__toast = m => toast(m);
   function toast(m) { const t = $('ntoast'); t.textContent = m; t.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => t.style.opacity = 0, 1600); }
   const tap = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(e); }, { passive: false });   /* pointerdown: funciona junto com o joystick (vários toques) */
-  function close() { pnl.style.display = 'none'; pnl.classList.remove('tr'); }
-  function open(title, body) { pnl.classList.remove('tr'); box.innerHTML = '<h3><span>' + title + '</span><button>✕</button></h3>'; box.appendChild(body); box.querySelector('button').onclick = close; pnl.style.display = 'flex'; }
+  function close() { pnl.style.display = 'none'; }
+  function open(title, body) { box.innerHTML = '<h3><span>' + title + '</span><button>✕</button></h3>'; box.appendChild(body); box.querySelector('button').onclick = close; pnl.style.display = 'flex'; }
   pnl.addEventListener('pointerdown', e => { if (e.target === pnl) close(); });
   function row(txt, btn, fn) { const r = document.createElement('div'); r.className = 'row'; const s = document.createElement('span'); s.textContent = txt; const b = document.createElement('button'); b.textContent = btn; b.onclick = () => { fn(b); }; r.appendChild(s); r.appendChild(b); return r; }
-  const QN = ['Mínima', 'Média', 'Alta'], QP = [{ sw: 1, sh: 0, sa: 0, an: 3, obj: 3, fo: 0 }, { sw: 1, sh: 1, sa: 1, an: 3, obj: 3, fo: 0 }, { sw: 1, sh: 2, sa: 2, an: 3, obj: 3, fo: 0 }];   /* sombra: sem / círculo / projetada; espuma e ondas da água na Média e na Alta */
-  function qLabel() { const c = { sw: cfg.sw === 0 ? 0 : 1, sh: cfg.sh == null ? 1 : cfg.sh, sa: cfg.sa == null ? 1 : cfg.sa, an: cfg.an == null ? 3 : cfg.an, obj: cfg.obj || NOBJ, fo: cfg.fo == null ? 0 : cfg.fo }; for (let i = 0; i < 3; i++) if (QP[i].fo === c.fo && QP[i].sw === c.sw && QP[i].sh === c.sh && QP[i].sa === c.sa && QP[i].an === c.an && QP[i].obj === c.obj) return QN[i]; return 'Personalizada'; }
+  const QN = ['Mínima', 'Média', 'Alta'], QP = [{ sw: 1, sh: 0, sa: 0, an: 3, obj: 3 }, { sw: 1, sh: 1, sa: 1, an: 3, obj: 3 }, { sw: 1, sh: 2, sa: 2, an: 3, obj: 3 }];   /* só a sombra muda: sem sombra / círculo / projetada */
+  function qLabel() { const c = { sw: cfg.sw === 0 ? 0 : 1, sh: cfg.sh == null ? 1 : cfg.sh, sa: cfg.sa == null ? 1 : cfg.sa, an: cfg.an == null ? 3 : cfg.an, obj: cfg.obj || NOBJ }; for (let i = 0; i < 3; i++) if (QP[i].sw === c.sw && QP[i].sh === c.sh && QP[i].sa === c.sa && QP[i].an === c.an && QP[i].obj === c.obj) return QN[i]; return 'Personalizada'; }
   function settings() {
     const w = document.createElement('div'), RSV = [1, .75, .5], OBJ = [3, 4, 5];
     w.appendChild(row('Qualidade (muda só a sombra)', qLabel(), b => { const i = QN.indexOf(qLabel()); Object.assign(cfg, QP[(i + 1) % 3 === -1 ? 1 : (i + 1) % 3]); apply(); save(); Chat.log('info', '⭐ Qualidade: ' + qLabel()); settings(); }));
-    const PSV = [.75, 1, 1.25, 1.5], PSN = ['Lenta', 'Normal', 'Rápida', 'Muito rápida'];   /* velocidade de andar e correr do personagem */
-    w.appendChild(row('Velocidade do personagem', PSN[PSV.indexOf(cfg.ps || 1)] || 'Normal', b => { const i = (PSV.indexOf(cfg.ps || 1) + 1) % 4; cfg.ps = PSV[i]; b.textContent = PSN[i]; apply(); save(); Chat.log('info', '🏃 Velocidade do personagem: ' + PSN[i]); }));
-    w.appendChild(row('Velocidade dos animais', PSN[PSV.indexOf(cfg.as || 1)] || 'Normal', b => { const i = (PSV.indexOf(cfg.as || 1) + 1) % 4; cfg.as = PSV[i]; b.textContent = PSN[i]; apply(); save(); Chat.log('info', '🐾 Velocidade dos animais: ' + PSN[i]); }));
-    w.appendChild(row('Espuma e ondas da água', window.__fo ? 'Ligado' : 'Desligado', b => { cfg.fo = window.__fo ? 0 : 1; apply(); save(); b.textContent = window.__fo ? 'Ligado' : 'Desligado'; Chat.log('info', '🌊 Espuma e ondas: ' + b.textContent); }));
-    w.appendChild(row('Teste da água (fique no meio do mar, ~25 s)', 'Rodar', b => {   /* mede o FPS tirando uma camada da água por vez e escreve no log: peixes, vitórias-régias e brilhos, marolas, degradê */
-      if (window.__wtRun) return; window.__wtRun = 1; close(); const ST = [[0, 'normal'], [1, 'sem peixes'], [3 | 4, '+ sem vitórias-régias e brilhos'], [3 | 4 | 8, '+ sem marolas do personagem'], [3 | 4 | 8 | 16, '+ água lisa (sem degradê, só uma cor)']], res = []; let k = 0;
-      Chat.log('warn', 'TESTE DA ÁGUA começou (não mexa no joystick) · ' + VER);
-      const run = () => { if (k >= ST.length) { window.__wt = 0; window.__wtRun = 0; Chat.log('warn', 'TESTE DA ÁGUA terminou: ' + res.join(' | ')); toast('Teste terminou: abra o log e copie'); return; } window.__wt = ST[k][0]; setTimeout(() => { let n = 0, t0 = 0, mx = 0, last = 0; const f = now => { if (!t0) { t0 = now; last = now; } else { mx = Math.max(mx, now - last); last = now; n++; } if (now - t0 < 4000) requestAnimationFrame(f); else { const wc = window.__wc || {}; res.push(ST[k][1] + ': ' + (n * 1000 / (now - t0)).toFixed(0) + ' FPS (pior ' + mx.toFixed(0) + ' ms) [na tela: ' + (wc.l | 0) + ' vitórias-régias, ' + (window.__wt & 1 ? 0 : wc.f | 0) + ' peixes, ' + (wc.s | 0) + ' brilhos, ' + (wc.r | 0) + ' riscos]'); Chat.log('warn', 'TESTE água · ' + res[res.length - 1]); k++; run(); } }; requestAnimationFrame(f); }, 1500); };
-      run(); }));
     w.appendChild(row('FPS na tela', cfg.fps === 0 ? 'Desligado' : 'Ligado', b => { cfg.fps = cfg.fps === 0 ? 1 : 0; b.textContent = cfg.fps === 0 ? 'Desligado' : 'Ligado'; apply(); save(); }));
     w.appendChild(row('Resolução', Math.round((cfg.rs || 1) * 100) + '%', b => { cfg.rs = RSV[(RSV.indexOf(cfg.rs || 1) + 1) % 3]; b.textContent = Math.round(cfg.rs * 100) + '%'; apply(); save(); }));
     w.appendChild(row('Árvores balançando', cfg.sw === 0 ? 'Desligado' : 'Ligado', b => { cfg.sw = cfg.sw === 0 ? 1 : 0; b.textContent = cfg.sw === 0 ? 'Desligado' : 'Ligado'; apply(); save(); }));
@@ -1134,8 +1001,7 @@ const UI = (() => {
     w.appendChild(row('Sombra das árvores', SN[cfg.sh == null ? 1 : cfg.sh], b => { cfg.sh = ((cfg.sh == null ? 1 : cfg.sh) + 1) % 3; b.textContent = SN[cfg.sh]; apply(); save(); Chat.log('info', '🌑 Sombra das árvores: ' + b.textContent); }));
     w.appendChild(row('Sombra dos animais', SN[cfg.sa == null ? 1 : cfg.sa], b => { cfg.sa = ((cfg.sa == null ? 1 : cfg.sa) + 1) % 3; b.textContent = SN[cfg.sa]; apply(); save(); Chat.log('info', '🐾 Sombra dos animais: ' + b.textContent); }));
     const WN = ['Original', 'Degradê', 'Degradê + brilhos', 'Completa (+ vitória-régia e peixes)'];
-    w.appendChild(row('Água', WN[cfg.wa == null ? 1 : cfg.wa], b => { cfg.wa = ((cfg.wa == null ? 1 : cfg.wa) + 1) % 4; b.textContent = WN[cfg.wa]; apply(); save(); Chat.log('info', '🌊 Água: ' + b.textContent); }));
-    w.appendChild(row('Cores da praia (água, espuma, areia, ondas)', 'Abrir', () => colPanel()));
+    w.appendChild(row('Água', WN[cfg.wa == null ? 3 : cfg.wa], b => { cfg.wa = ((cfg.wa == null ? 3 : cfg.wa) + 1) % 4; b.textContent = WN[cfg.wa]; apply(); save(); Chat.log('info', '🌊 Água: ' + b.textContent); }));
     w.appendChild(row('Animais', cfg.an === 0 ? 'Desligados' : '×' + (cfg.an || 3), b => { const AV = [3, 4, 5, 0]; cfg.an = AV[(AV.indexOf(cfg.an == null ? 3 : cfg.an) + 1) % 4]; b.textContent = cfg.an === 0 ? 'Desligados' : '×' + cfg.an; apply(); save(); Chat.log('info', '🐾 Animais: ' + b.textContent); }));
     w.appendChild(row('Zoom', '×' + (cfg.z || Z), b => { const ZV = [.5, .4, .3, .7, 1]; cfg.z = ZV[(ZV.indexOf(cfg.z || Z) + 1) % ZV.length]; b.textContent = '×' + cfg.z; apply(); save(); }));
     w.appendChild(row('Quantidade de objetos', '×' + (cfg.obj || NOBJ), b => { cfg.obj = OBJ[(OBJ.indexOf(cfg.obj || NOBJ) + 1) % 3]; b.textContent = '×' + cfg.obj; apply(); save(); }));
@@ -1156,10 +1022,10 @@ const UI = (() => {
     w.appendChild(row('Voltar ao início do mapa', 'Voltar', () => { P.x = W * T / 2; P.y = H * T / 2; close(); toast('Você voltou ao centro'); }));
     open('⚙ Configurações', w);
   }
-  function apply() { window.__fo = cfg.fo == null ? 0 : cfg.fo; window.__ln = cfg.sh === 0 ? 0 : 1; window.__ps = cfg.ps || 1; window.__as = cfg.as || 1; WAT = cfg.wa == null ? 1 : cfg.wa; if (WAT) Wat.build(); An.setMult(cfg.an == null ? 3 : cfg.an); SHM = cfg.sh == null ? 1 : cfg.sh; SHA = cfg.sa == null ? 1 : cfg.sa; if (SHA === 2) Warm.animalShadows(); if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
+  function apply() { WAT = cfg.wa == null ? 3 : cfg.wa; if (WAT) Wat.build(); An.setMult(cfg.an == null ? 3 : cfg.an); SHM = cfg.sh == null ? 1 : cfg.sh; SHA = cfg.sa == null ? 1 : cfg.sa; if (SHA === 2) Warm.animalShadows(); if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
   function bag() {
-    const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', inv.apple], ['meat1', inv.meat], ['bandage', 2], ['rope', 1], ['leather', inv.leather], ['coal', 4], ['canteen', 1], ['bone', 2]];
-    for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || ['wood', 'fiber', 'apple', 'meat1', 'leather'].includes(n) ? c : ''; d.appendChild(b); w.appendChild(d); }
+    const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', 3], ['bandage', 2], ['rope', 1], ['leather', 2], ['coal', 4], ['canteen', 1], ['bone', 2]];
+    for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || n === 'wood' || n === 'fiber' ? c : ''; d.appendChild(b); w.appendChild(d); }
     const eb = document.createElement('button'); eb.textContent = '🛡 Equipamento e animações'; eb.style.cssText = 'grid-column:1/-1;padding:10px;margin-top:6px'; eb.onclick = () => equipPanel(); w.appendChild(eb);
     open('🎒 Mochila', w);
   }
@@ -1176,28 +1042,6 @@ const UI = (() => {
     const w = document.createElement('div'); w.appendChild(row('Arma na mão: ' + Ch.WEAP[Ch.weap].nome, 'Trocar', b => { equip((Ch.weap + 1) % Ch.WEAP.length); b.previousSibling.textContent = 'Arma na mão: ' + Ch.WEAP[Ch.weap].nome; }));
     w.appendChild(row('Animações do personagem', 'Abrir', () => anims())); open('🛡 Equipamento', w);
   }
-  /* cores da praia: cada coisa com sua cor; muda na hora e fica salva */
-  function colPanel() {
-    const w = document.createElement('div'), hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-    const PXS = COL.estilo === 'pixel', IT = PXS ? [['px.t0', 'Água – tom 1 (fundo)'], ['px.t1', 'Água – tom 2'], ['px.t2', 'Água – tom 3'], ['px.t3', 'Água – tom 4 (raso)'], ['px.espuma', 'Espuma'], ['px.espuma2', 'Espuma 2 (ciano)'], ['px.molhada', 'Areia molhada'], ['px.ondas', 'Ondas (riscos de luz)'], ['vc.sl', 'Areia – mancha clara'], ['vc.sd', 'Areia – mancha escura'], ['vc.gl', 'Grama – mancha clara'], ['vc.gd', 'Grama – mancha escura']] : [['agua0', 'Água – beira'], ['agua1', 'Água – meio'], ['agua2', 'Água – fundo'], ['espuma', 'Espuma'], ['molhada', 'Areia molhada'], ['seca', 'Areia seca (tom)'], ['ondas', 'Ondas (riscos de luz)'], ['vc.sl', 'Areia – mancha clara'], ['vc.sd', 'Areia – mancha escura'], ['vc.gl', 'Grama – mancha clara'], ['vc.gd', 'Grama – mancha escura']];
-    const gc = k => k.startsWith('vc.') ? COL.vc[k.slice(3)] : k.startsWith('px.t') ? COL.px.t[+k[4]] : k.startsWith('px.') ? COL.px[k.slice(3)] : COL[k], sc = (k, v) => { if (k.startsWith('vc.')) COL.vc[k.slice(3)] = v; else if (k.startsWith('px.t')) COL.px.t[+k[4]] = v; else if (k.startsWith('px.')) COL.px[k.slice(3)] = v; else COL[k] = v; };
-    const rs = document.createElement('div'); rs.className = 'row'; const rsp = document.createElement('span'); rsp.textContent = 'Estilo da água'; const rb = document.createElement('button'); rb.textContent = PXS ? 'Pixel (do GIF)' : 'Suave'; rb.onclick = () => { COL.estilo = PXS ? 'suave' : 'pixel'; try { localStorage.setItem('n_col', JSON.stringify(COL)); } catch (e) {} try { Wat.recolor(); } catch (e) { Chat.log('error', 'estilo: ' + e.message); } colPanel(); }; /* estilo Pixel (GIF) reprovado: opção removida do painel */
-    { const r = document.createElement('div'); r.className = 'row'; const sp = document.createElement('span'); sp.textContent = 'Andar na água (teste)'; const bt = document.createElement('button'); bt.textContent = window.__flut ? 'Ligado' : 'Desligado'; bt.onclick = () => { window.__flut = !window.__flut; bt.textContent = window.__flut ? 'Ligado' : 'Desligado'; try { localStorage.setItem('n_flut', window.__flut ? '1' : '0'); } catch (e) {} }; r.appendChild(sp); r.appendChild(bt); w.appendChild(r); }
-    let tm = 0; const apply2 = () => { try { localStorage.setItem('n_col', JSON.stringify(COL)); } catch (e) {} clearTimeout(tm); tm = setTimeout(() => { try { Wat.recolor(); } catch (e) { Chat.log('error', 'cores: ' + e.message); } }, 150); };
-    const hd = t => { const d = document.createElement('div'); d.className = 'row'; d.innerHTML = '<span><b>' + t + '</b></span>'; w.appendChild(d); };
-    const wheel = (init, cb) => { let [h, sa, v] = rgb2hsv(init); const box = document.createElement('div'); box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0'; const cv = document.createElement('canvas'), R = 70; cv.width = cv.height = R * 2; cv.style.cssText = 'width:140px;height:140px;border-radius:50%;touch-action:none'; const g = cv.getContext('2d'), vs = document.createElement('input'); vs.type = 'range'; vs.min = 5; vs.max = 100; vs.value = Math.round(v * 100); vs.style.cssText = 'width:140px';
-      const draw = () => { const id = g.createImageData(R * 2, R * 2), d = id.data; for (let y = 0; y < R * 2; y++) for (let x = 0; x < R * 2; x++) { const dx = x - R + .5, dy = y - R + .5, r = Math.hypot(dx, dy), o = (y * R * 2 + x) * 4; if (r > R) continue; const c = hsv2rgb((Math.atan2(dy, dx) / Math.PI / 2 + 1) % 1, r / R, v); d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; } g.putImageData(id, 0, 0); const mx = R + Math.cos(h * Math.PI * 2) * sa * R, my = R + Math.sin(h * Math.PI * 2) * sa * R; g.lineWidth = 3; g.strokeStyle = '#000'; g.beginPath(); g.arc(mx, my, 7, 0, 7); g.stroke(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke(); };
-      const pk = e => { const rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width * R * 2 - R, y = (e.clientY - rc.top) / rc.height * R * 2 - R; h = (Math.atan2(y, x) / Math.PI / 2 + 1) % 1; sa = Math.min(1, Math.hypot(x, y) / R); draw(); cb(hsv2rgb(h, sa, v)); }; let dn = false; cv.onpointerdown = e => { dn = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} pk(e); }; cv.onpointermove = e => { if (dn) pk(e); }; cv.onpointerup = () => { dn = false; }; vs.oninput = () => { v = vs.value / 100; draw(); cb(hsv2rgb(h, sa, v)); }; draw(); box.appendChild(cv); box.appendChild(vs); return box; };
-    { const h1 = document.createElement('div'); h1.className = 'row'; h1.innerHTML = '<span><b>Ondas (a espuma, a areia molhada e o brilho andam juntos)</b></span>'; w.appendChild(h1);
-      for (const [k, nm, mn, mx, un] of (PXS ? [['vel', 'Tempo de cada onda', 1, 12, ' s'], ['alc', 'Alcance da espuma', 30, 160, ' %']] : [['vel', 'Tempo de cada onda', 2, 12, ' s'], ['alc', 'Alcance da espuma', 40, 100, ' %']])) { const r = document.createElement('div'); r.className = 'row'; const sp = document.createElement('span'); sp.textContent = nm; sp.style.cssText = 'min-width:112px'; const val = document.createElement('b'); val.style.cssText = 'min-width:46px;text-align:right'; val.textContent = COL.onda[k] + un; const rg = document.createElement('input'); rg.type = 'range'; rg.min = mn; rg.max = mx; rg.value = COL.onda[k]; rg.style.cssText = 'flex:1;min-width:0;margin:0 8px'; rg.addEventListener('input', () => { COL.onda[k] = +rg.value; val.textContent = rg.value + un; try { localStorage.setItem('n_col', JSON.stringify(COL)); } catch (e) {} }); r.appendChild(sp); r.appendChild(rg); r.appendChild(val); w.appendChild(r); } }
-    let openW = null; hd('Cores (toque no círculo para escolher)'); for (const [k, nm] of IT) { const r = document.createElement('div'); r.className = 'row'; r.style.flexWrap = 'wrap'; const sp = document.createElement('span'); sp.textContent = nm; sp.style.flex = '1'; const sw = document.createElement('button'); const paint = () => { sw.style.background = 'rgb(' + (gc(k) || [226, 190, 125]).map(Math.round).join(',') + ')'; }; sw.style.cssText = 'flex:none;width:38px;min-width:38px;max-width:38px;height:38px;min-height:38px;border-radius:50%;border:3px solid #fff;padding:0;box-shadow:0 0 0 1px #000'; paint();
-      sw.onclick = () => { if (r._w) { r._w.remove(); r._w = null; openW = null; return; } if (openW) { openW.remove(); openW = null; } const bx = wheel(gc(k) || [226, 190, 125], c => { sc(k, c); paint(); apply2(); }); bx.style.flexBasis = '100%'; r.appendChild(bx); r._w = bx; openW = bx; }; r.appendChild(sp); r.appendChild(sw); w.appendChild(r); }
-    const h2 = document.createElement('div'); h2.className = 'row'; h2.innerHTML = '<span><b>Transparência (0 a 100)</b></span>'; w.appendChild(h2);
-    let tb = 0; for (const [k, nm] of (PXS ? [['agua', 'Água'], ['opx', 'Mar em pixel (ondas)'], ['risc', 'Riscos de luz (0 = sem riscos)'], ['espuma', 'Espuma'], ['seca', 'Areia'], ['molhada', 'Areia molhada'], ['vr', 'Variação do chão (areia e grama)'], ['va', 'Variação de tons da água']] : [['agua', 'Água'], ['beira', 'Beira da água (0 = some, só perto da areia)'], ['opx', 'Mar em pixel (ondas)'], ['risc', 'Riscos de luz (0 = sem riscos)'], ['espuma', 'Espuma'], ['seca', 'Areia'], ['molhada', 'Areia molhada'], ['vr', 'Variação do chão (areia e grama)'], ['va', 'Variação de tons da água']])) { const r = document.createElement('div'); r.className = 'row'; const sp = document.createElement('span'); sp.textContent = nm; const val = document.createElement('b'); val.style.cssText = 'min-width:34px;text-align:right'; val.textContent = COL.op[k]; const rg = document.createElement('input'); rg.type = 'range'; rg.min = 0; rg.max = 100; rg.value = COL.op[k]; rg.style.cssText = 'flex:1;min-width:0;margin:0 8px'; sp.style.cssText = 'min-width:112px';
-      rg.addEventListener('input', () => { COL.op[k] = +rg.value; val.textContent = rg.value; try { localStorage.setItem('n_col', JSON.stringify(COL)); } catch (e) {} if (k === 'molhada' || k === 'beira' || k === 'va' || k === 'vr') { clearTimeout(tb); tb = setTimeout(() => { try { if (k === 'beira' || k === 'va') Wat.cmOnly(); else if (k === 'vr') Wat.mkVr(); else Ter.bake(); } catch (e) {} }, 150); } }); r.appendChild(sp); r.appendChild(rg); r.appendChild(val); w.appendChild(r); }
-    w.appendChild(row('Voltar às cores originais', 'Restaurar', () => { for (const k in COLD) COL[k] = k === 'op' || k === 'onda' ? Object.assign({}, COLD[k]) : k === 'px' || k === 'vc' ? JSON.parse(JSON.stringify(COLD[k])) : k === 'estilo' ? COLD.estilo : COLD[k] ? COLD[k].slice() : null; apply2(); close(); toast('Cores restauradas'); }));
-    open('🎨 Cores da praia', w); pnl.classList.add('tr');   /* transparente: dá para ver e mexer no jogo enquanto escolhe as cores */
-  }
   function build() { const w = document.createElement('div'); w.appendChild(row('Piso de madeira (2 madeira)', 'Colocar', () => { if (inv.wood < 2) return toast('Falta madeira (2)'); inv.wood -= 2; floors.add(Math.floor(P.x / T) * 100000 + Math.floor(P.y / T)); close(); toast('Piso colocado'); Chat.log('info', '🔨 Construiu: piso'); })); open('🔨 Construção', w); }
   function nearest(kind) {   /* objeto mais perto na frente do jogador: kind 1 árvore, 2 moita */
     const fx = P.fx || 0, fy = P.fy || 1; let best = null, bd = 90;
@@ -1205,9 +1049,7 @@ const UI = (() => {
     return best;
   }
   function strike() {
-    const w = Ch.WEAP[Ch.weap], dm = { axe: 14, pickaxe: 12, spear: 24, facao: 18, hands: 6, bow: 16, torch: 5 }[w.id] || 6, hr = An.hit(P.x, P.y, P.fx || 0, P.fy || 1, dm);
-    if (hr) { if (!hr.morreu) { toast('-' + hr.dano); return; } inv.meat += hr.carne; inv.leather += hr.couro; const m = '🥩 +' + hr.carne + ' carne' + (hr.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + hr.nome + ' → ' + m); toast(m); return; }
-    const tg = w.id === 'axe' ? nearest(1) : w.id === 'facao' ? nearest(2) : null;
+    const w = Ch.WEAP[Ch.weap], tg = w.id === 'axe' ? nearest(1) : w.id === 'facao' ? nearest(2) : null;
     if (w.id === 'pickaxe') return toast('Nenhuma pedra por aqui');
     if (!tg) return;
     gone.add(tg[0] * 100000 + tg[1]);
@@ -1215,15 +1057,15 @@ const UI = (() => {
   }
   function attack() { if (P.act) return; const w = Ch.WEAP[Ch.weap]; Ch.act(w.set, w.an, { hit: strike, at: .5 }); }
   const floors = new Set(); window.__floors = floors;
-  tap($('gear'), settings); tap($('colbtn'), colPanel); tap($('bagbtn'), bag); tap($('buildbtn'), build); tap($('atk'), attack); tap($('sk0'), attack);
+  tap($('gear'), settings); tap($('bagbtn'), bag); tap($('buildbtn'), build); tap($('atk'), attack); tap($('sk0'), attack);
   tap($('sk1'), () => { shield = !shield; Ch.shield = shield; $('sk1').style.outline = shield ? '3px solid #8cf0b0' : ''; toast(shield ? 'Guarda levantada' : 'Guarda abaixada'); });
   function equip(i) { Ch.weap = i; const w = Ch.WEAP[i], sw = $('swapb'); sw.innerHTML = ''; sw.appendChild(HUD.icon(w.icon)); document.querySelectorAll('#tools .sl').forEach((d, k) => d.classList.toggle('eq', k === i)); toast('Equipado: ' + w.nome); Chat.log('info', '🗡 Equipou: ' + w.nome); }
   tap($('swapb'), () => equip((Ch.weap + 1) % Ch.WEAP.length));
   tap($('tools'), e => { const d = e.target.closest('.sl'); if (!d) return; const i = [...$('tools').children].indexOf(d); if (i < 3) equip(i); else if (i === 3) S.food(); else if (i === 4) heal(); else if (i === 8) drink(); else toast('Item sem uso ainda'); });
   tap($('autob'), () => { auto = !auto; $('autob').style.filter = auto ? 'drop-shadow(0 0 6px #8cf0b0)' : ''; toast(auto ? 'Auto ligado' : 'Auto desligado'); });
-  tap($('ctxb'), () => { if (window.__inW) drink(); else S.food(); });
+  tap($('ctxb'), () => { S.food(); });
   tap($('plv'), () => toast('Nível 1'));
-  const S = { food() { if (inv.meat > 0) { inv.meat--; HUD.S.food = Math.min(100, HUD.S.food + 28); toast('Você comeu carne (+28)'); } else if (inv.apple > 0) { inv.apple--; HUD.S.food = Math.min(100, HUD.S.food + 10); toast('Você comeu uma maçã (+10)'); } else toast('Sem comida: cace ou colete'); } };   /* comer/beber/curar: sem animação no jogo até existir arte nova (as do atlas são do corpo antigo; veja em Animações) */
+  const S = { food() { HUD.S.food = Math.min(100, HUD.S.food + 10); toast('Você comeu (+10)'); } };   /* comer/beber/curar: sem animação no jogo até existir arte nova (as do atlas são do corpo antigo; veja em Animações) */
   function heal() { HUD.S.hp = Math.min(100, HUD.S.hp + 10); toast('Bandagem (+10 vida)'); }
   function drink() { HUD.S.wat = Math.min(100, HUD.S.wat + 15); toast('Você bebeu (+15)'); }
   setInterval(() => { if (auto) attack(); }, 600);
