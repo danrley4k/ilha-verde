@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n060 · água igual à imagem</div>
+<div id="fps">…</div><div id="tver">n061 · espuma em onda</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n060';
+const T = 64, W = 300, H = 300, VER = 'n061';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -477,8 +477,13 @@ const Ter = (() => {
   const wl = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * VW + x; if (Math.min(lv[i], lv[i + 1], lv[i + VW], lv[i + VW + 1]) > 0) continue; const D = (dv[i] + dv[i + 1] + dv[i + VW] + dv[i + VW + 1]) / 4; wl[y * W + x] = 1 + Math.round(Math.max(0, Math.min(1, (D - 1) / 11)) * 23); }
   /* tile de areia/água com a água TRANSPARENTE (a água é pintada por baixo, com degradê) */
-  let imT = null; im[0].addEventListener('load', () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im[0], 0, 0); const id = g.getImageData(0, 0, 256, 256), d = id.data; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i] + 20 && d[i + 2] >= d[i + 1] - 10) d[i + 3] = 0; g.putImageData(id, 0, 0); imT = c; } catch (e) {} });
-  return { lv, gd, gm, wl, dv, blocked, im, get imT() { return imT; }, water: Math.round(water / lv.length * 100) };
+  let imT = null, fa = null, fb = null; im[0].addEventListener('load', () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im[0], 0, 0); const id = g.getImageData(0, 0, 256, 256), d = id.data; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i] + 20 && d[i + 2] >= d[i + 1] - 10) d[i + 3] = 0; g.putImageData(id, 0, 0); imT = c;
+    /* faixas de espuma na areia, coladas na água: fina (sempre) e larga (a onda que sobe e volta) */
+    const dist = new Uint8Array(65536).fill(255), qu = new Int32Array(65536); let qh = 0, qt = 0; for (let i = 0; i < 65536; i++) if (d[i * 4 + 3] === 0) { dist[i] = 0; qu[qt++] = i; }
+    while (qh < qt) { const i = qu[qh++], dd = dist[i] + 1, x = i & 255; if (dd > 12) continue; for (const j of [x > 0 ? i - 1 : -1, x < 255 ? i + 1 : -1, i >= 256 ? i - 256 : -1, i < 65280 ? i + 256 : -1]) if (j >= 0 && dist[j] > dd) { dist[j] = dd; qu[qt++] = j; } }
+    const mk = (d0, d1, am) => { const cc = document.createElement('canvas'); cc.width = cc.height = 256; const gg = cc.getContext('2d'), ii = gg.createImageData(256, 256), dd = ii.data; for (let i = 0; i < 65536; i++) { const v = dist[i]; if (v >= d0 && v <= d1) { const k = 1 - (v - d0) / (d1 - d0 + 1); dd[i * 4] = dd[i * 4 + 1] = dd[i * 4 + 2] = 255; dd[i * 4 + 3] = Math.min(255, am * 255 * (.35 + .65 * k) * (.75 + .25 * ((i * 2654435761 >>> 24) / 255))); } } gg.putImageData(ii, 0, 0); return cc; };
+    fa = mk(1, 5, 1); fb = mk(6, 12, 1); } catch (e) {} });
+  return { lv, gd, gm, wl, dv, blocked, im, get imT() { return imT; }, get fa() { return fa; }, get fb() { return fb; }, water: Math.round(water / lv.length * 100) };
 })();
 
 /* ===== água: degradê (beira turquesa → fundo azul escuro), teia de luz e pontinhos brancos pintados num atlas (12 colunas x 2 linhas de blocos 256x256 = 24 níveis); brilhos em cruz piscando ===== */
@@ -808,7 +813,8 @@ function draw(smp) {
   for (let ty = ty0 - 1; ty <= ty1 + 4; ty++) for (let tx = tx0 - 2; tx <= tx1 + 2; tx++) {
     if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++;
       if (tx >= 0 && ty >= 0 && tx < W && ty < H) { if (tOk) { const g = Ter.gd[ty * W + tx], wv = WAT && Wat.at ? Ter.wl[ty * W + tx] : 0, dx = tx * T - cx, dy = ty * T - cy;
-          if (wv) { if (WAT >= 1 && wv <= 4 && g !== 6) { ctx.globalAlpha = (5 - wv) / 4 * .7; ctx.drawImage(Wat.fo, (tx & 3) << 6, (ty & 3) << 6, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; } if (g !== 6) ctx.drawImage(Ter.imT || Ter.im[0], (g & 3) << 6, ((g >> 2) & 3) << 6, 64, 64, dx, dy, TS, TS);
+          if (wv) { if (WAT >= 1 && wv <= 4 && g !== 6) { ctx.globalAlpha = (5 - wv) / 4 * .7; ctx.drawImage(Wat.fo, (tx & 3) << 6, (ty & 3) << 6, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; } if (g !== 6) { const sx = (g & 3) << 6, sy = ((g >> 2) & 3) << 6; ctx.drawImage(Ter.imT || Ter.im[0], sx, sy, 64, 64, dx, dy, TS, TS);
+              if (Ter.fa) { ctx.globalAlpha = .8; ctx.drawImage(Ter.fa, sx, sy, 64, 64, dx, dy, TS, TS); const wa = Math.sin(m0 / 900 + tx * .45 + ty * .3); if (wa > 0) { ctx.globalAlpha = Math.min(1, wa * 1.3); ctx.drawImage(Ter.fb, sx, sy, 64, 64, dx, dy, TS, TS); } ctx.globalAlpha = 1; } }
             if (WAT === 3 && g === 6 && wv >= 2 && wv <= 14) { const h = hi(tx * 7 + 3, ty * 11 + 1); if (h % 100 < 11) Wat.lily(h % 3 ? "lily2" : "lily1", dx + 32 + ((h >> 8) % 44) - 22, dy + 32 + ((h >> 13) % 44) - 22 + Math.round(Math.sin(m0 / 600 + h % 7))); }
             if (WAT >= 2 && g === 6) { const h = hi(tx * 3 + 1, ty * 5 + 2); if ((h & 7) === 0) { const f = (((m0 / 140) | 0) + (h >> 3)) % 10, k = f < 4 ? f + 1 : f < 7 ? 7 - f : 0; if (k > 0) ctx.drawImage(Wat.sp, (k - 1) * 17, 0, 17, 17, dx + 8 + (h >> 4 & 31) - 8, dy + 8 + (h >> 9 & 31) - 8, 17, 17); } } }
           else ctx.drawImage(Ter.im[g >> 4], (g & 3) << 6, ((g >> 2) & 3) << 6, 64, 64, dx, dy, TS, TS); } else { ctx.fillStyle = GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
