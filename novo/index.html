@@ -426,15 +426,15 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n035 · sombra em camada</div>
+<div id="fps">…</div><div id="tver">n036 · 3 qualidades = sombra</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n035';
-const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 1; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
+const T = 64, W = 300, H = 300, VER = 'n036';
+const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
 function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2) * RS; vw = innerWidth / Z; vh = innerHeight / Z; cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); ctx.imageSmoothingEnabled = false; }
@@ -859,16 +859,16 @@ const UI = (() => {
   function open(title, body) { box.innerHTML = '<h3><span>' + title + '</span><button>✕</button></h3>'; box.appendChild(body); box.querySelector('button').onclick = close; pnl.style.display = 'flex'; }
   pnl.addEventListener('pointerdown', e => { if (e.target === pnl) close(); });
   function row(txt, btn, fn) { const r = document.createElement('div'); r.className = 'row'; const s = document.createElement('span'); s.textContent = txt; const b = document.createElement('button'); b.textContent = btn; b.onclick = () => { fn(b); }; r.appendChild(s); r.appendChild(b); return r; }
-  const QN = ['Mínima', 'Média', 'Alta'], QP = [{ sw: 0, sh: 0, an: 0, obj: 1 }, { sw: 1, sh: 1, an: 1, obj: 1 }, { sw: 1, sh: 2, an: 2, obj: 2 }];
-  function qLabel() { const c = { sw: cfg.sw === 0 ? 0 : 1, sh: cfg.sh == null ? 1 : cfg.sh, an: cfg.an == null ? 1 : cfg.an, obj: cfg.obj || NOBJ }; for (let i = 0; i < 3; i++) if (QP[i].sw === c.sw && QP[i].sh === c.sh && QP[i].an === c.an && QP[i].obj === c.obj) return QN[i]; return 'Personalizada'; }
+  const QN = ['Mínima', 'Média', 'Alta'], QP = [{ sw: 1, sh: 0, an: 3, obj: 3 }, { sw: 1, sh: 1, an: 3, obj: 3 }, { sw: 1, sh: 2, an: 3, obj: 3 }];   /* só a sombra muda: sem sombra / círculo / projetada */
+  function qLabel() { const c = { sw: cfg.sw === 0 ? 0 : 1, sh: cfg.sh == null ? 1 : cfg.sh, an: cfg.an == null ? 3 : cfg.an, obj: cfg.obj || NOBJ }; for (let i = 0; i < 3; i++) if (QP[i].sw === c.sw && QP[i].sh === c.sh && QP[i].an === c.an && QP[i].obj === c.obj) return QN[i]; return 'Personalizada'; }
   function settings() {
     const w = document.createElement('div'), RSV = [1, .75, .5], OBJ = [1, 2, 3];
-    w.appendChild(row('Qualidade (sombras, animais, objetos, balanço)', qLabel(), b => { const i = QN.indexOf(qLabel()); Object.assign(cfg, QP[(i + 1) % 3 === -1 ? 1 : (i + 1) % 3]); apply(); save(); Chat.log('info', '⭐ Qualidade: ' + qLabel()); settings(); }));
+    w.appendChild(row('Qualidade (muda só a sombra)', qLabel(), b => { const i = QN.indexOf(qLabel()); Object.assign(cfg, QP[(i + 1) % 3 === -1 ? 1 : (i + 1) % 3]); apply(); save(); Chat.log('info', '⭐ Qualidade: ' + qLabel()); settings(); }));
     w.appendChild(row('FPS na tela', cfg.fps === 0 ? 'Desligado' : 'Ligado', b => { cfg.fps = cfg.fps === 0 ? 1 : 0; b.textContent = cfg.fps === 0 ? 'Desligado' : 'Ligado'; apply(); save(); }));
     w.appendChild(row('Resolução', Math.round((cfg.rs || 1) * 100) + '%', b => { cfg.rs = RSV[(RSV.indexOf(cfg.rs || 1) + 1) % 3]; b.textContent = Math.round(cfg.rs * 100) + '%'; apply(); save(); }));
     w.appendChild(row('Árvores balançando', cfg.sw === 0 ? 'Desligado' : 'Ligado', b => { cfg.sw = cfg.sw === 0 ? 1 : 0; b.textContent = cfg.sw === 0 ? 'Desligado' : 'Ligado'; apply(); save(); }));
     w.appendChild(row('Sombras', ['Desligadas', 'Simples', 'Projetadas', 'Projetadas (camada)'][cfg.sh == null ? 1 : cfg.sh], b => { cfg.sh = ((cfg.sh == null ? 1 : cfg.sh) + 1) % 4; b.textContent = ['Desligadas', 'Simples', 'Projetadas', 'Projetadas (camada)'][cfg.sh]; apply(); save(); Chat.log('info', '🌑 Sombras: ' + b.textContent); }));
-    w.appendChild(row('Animais', cfg.an === 0 ? 'Desligados' : '×' + (cfg.an || 1), b => { const AV = [1, 2, 3, 0]; cfg.an = AV[(AV.indexOf(cfg.an == null ? 1 : cfg.an) + 1) % 4]; b.textContent = cfg.an === 0 ? 'Desligados' : '×' + cfg.an; apply(); save(); Chat.log('info', '🐾 Animais: ' + b.textContent); }));
+    w.appendChild(row('Animais', cfg.an === 0 ? 'Desligados' : '×' + (cfg.an || 3), b => { const AV = [1, 2, 3, 0]; cfg.an = AV[(AV.indexOf(cfg.an == null ? 3 : cfg.an) + 1) % 4]; b.textContent = cfg.an === 0 ? 'Desligados' : '×' + cfg.an; apply(); save(); Chat.log('info', '🐾 Animais: ' + b.textContent); }));
     w.appendChild(row('Zoom', '×' + (cfg.z || Z), b => { const ZV = [.5, .4, .3, .7, 1]; cfg.z = ZV[(ZV.indexOf(cfg.z || Z) + 1) % ZV.length]; b.textContent = '×' + cfg.z; apply(); save(); }));
     w.appendChild(row('Quantidade de objetos', '×' + (cfg.obj || NOBJ), b => { cfg.obj = OBJ[(OBJ.indexOf(cfg.obj || NOBJ) + 1) % 3]; b.textContent = '×' + cfg.obj; apply(); save(); }));
     w.appendChild(row('Equipamento e animações', 'Abrir', () => equipPanel()));
@@ -877,7 +877,7 @@ const UI = (() => {
     w.appendChild(row('Voltar ao início do mapa', 'Voltar', () => { P.x = W * T / 2; P.y = H * T / 2; close(); toast('Você voltou ao centro'); }));
     open('⚙ Configurações', w);
   }
-  function apply() { An.setMult(cfg.an == null ? 1 : cfg.an); SHM = cfg.sh == null ? 1 : cfg.sh; if (SHM >= 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
+  function apply() { An.setMult(cfg.an == null ? 3 : cfg.an); SHM = cfg.sh == null ? 1 : cfg.sh; if (SHM >= 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
   function bag() {
     const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', 3], ['bandage', 2], ['rope', 1], ['leather', 2], ['coal', 4], ['canteen', 1], ['bone', 2]];
     for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || n === 'wood' || n === 'fiber' ? c : ''; d.appendChild(b); w.appendChild(d); }
