@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n158 · vida, sede e ataque</div>
+<div id="fps">…</div><div id="tver">n159 · animações centralizadas</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n158';
+const T = 64, W = 300, H = 300, VER = 'n159';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -534,7 +534,7 @@ const Wat = (() => {
   function lily(name, x, y) { const q = spr(name + '/rot/_/0', LA[name]); if (q) ctx.drawImage(q.im, q.f[0], q.f[1], q.f[2], q.f[3], Math.round(x + q.ox * 1.6), Math.round(y + q.oy * 1.6), Math.round(q.f[2] * 1.6), Math.round(q.f[3] * 1.6)); }
   const FS = [], D8 = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']; let ft = 0, sp0 = 0;
   const okW = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx > 0 && ty > 0 && tx < W - 1 && ty < H - 1 && Ter.gd[ty * W + tx] === 6 && Ter.wl[ty * W + tx] >= 5; };
-  const okF = (x, y) => okW(x, y) && okW(x + 22, y) && okW(x - 22, y) && okW(x, y + 22) && okW(x, y - 22);
+  const okF = (x, y) => okW(x, y) && okW(x + 30, y) && okW(x - 30, y) && okW(x, y + 30) && okW(x, y - 30) && okW(x + 21, y + 21) && okW(x - 21, y - 21) && okW(x + 21, y - 21) && okW(x - 21, y + 21);   /* o peixe inteiro (corpo de ~60 px) fica dentro da água, nunca com a ponta na areia */
   function fish(cx, cy, now) {   /* até 10 peixes nadando por perto, semitransparentes */
     const dt = Math.min(.1, (now - ft) / 1000); ft = now; if (dt <= 0) return;
     for (let i = FS.length - 1; i >= 0; i--) { const q = FS[i]; if (Math.hypot(q.x - P.x, q.y - P.y) > 900) { FS.splice(i, 1); continue; }
@@ -686,6 +686,9 @@ const Ch = (() => {
   (async () => {
     const t0 = performance.now();
     try { M.meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'Personagem: ' + e); return; }
+    /* centralização: o centro do corpo de cada animação medido nos pixels do atlas; só as que fugiam mais de 2 px do ponto do chão são deslocadas (dx, dy) */
+    { const FX = { ft_carvalho_alto: { '*': [2, 0] }, ft_bordo: { '*': [-3, 0] }, ft_outono: { '*': [3, 0] }, woodpecker: { '*': [-3, 0] }, rabbit: { walk: [-6, -6], idle: [-6, -6], run: [-6, -6] }, hm: { eat: [2, 0], bandage: [2, 0], drinkc: [2, 0], workbench: [2, 0], swim: [2, 0] }, hm_mach: { idle: [-2, 0], stand: [-2, 0], walk: [-2, 0], rattack: [-2, 0] } };
+      for (const k in M.meta.frames) { const q = k.split('/'), t = FX[q[0]], d = t && (t[q[1]] || t['*']); if (d) { const f = M.meta.frames[k]; f[4] += d[0]; f[5] += d[1]; } } }
     const L = { hm: ['idle', 'walk', 'run', 'punch', 'rattack', 'fight', 'float', 'swim'], hm_axe: ['idle', 'walk', 'run', 'chop'], hm_pick: ['idle', 'walk', 'run', 'mine'], hm_mach: ['idle', 'walk', 'run', 'slash'], hm_bow: ['idle', 'walk', 'run', 'shoot'], hm_torch: ['idle', 'walk', 'run', 'place'] }, want = new Set();
     for (const s in L) for (const an of L[s]) { const f = frame(s, an, 'south', 0); if (f) want.add(f[6]); }
     for (const nm of ['ft_pinho_alto', 'ft_carvalho_alto', 'ft_betula', 'ft_faia', 'ft_cedro', 'ft_bordo', 'ft_outono', 'ft_salgueiro', 'ft_arbusto1', 'ft_arbusto2']) { const f = M.meta.frames[nm + '/rot/_/0']; if (f) want.add(f[6]); }
