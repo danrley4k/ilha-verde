@@ -430,14 +430,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n146 · marolas leves</div>
+<div id="fps">…</div><div id="tver">n147 · ondas de volta na Média</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n146';
+const T = 64, W = 300, H = 300, VER = 'n147';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1092,6 +1092,7 @@ const HUD = (() => {
 const UI = (() => {
   const $ = id => document.getElementById(id), box = document.querySelector('#npanel .box'), pnl = $('npanel'), inv = { wood: 0, fiber: 0, apple: 3, meat: 0, leather: 0 }, TOOLS = ['axe', 'pickaxe', 'spear']; let eq = 0, auto = false, shield = false, tt = 0;
   const cfg = (() => { try { return JSON.parse(localStorage.getItem('n_cfg') || '{}'); } catch (e) { return {}; } })();
+  if (cfg.fov !== 2) { delete cfg.fo; cfg.fov = 2; try { localStorage.setItem('n_cfg', JSON.stringify(cfg)); } catch (e) {} }   /* n147: ondas e espuma voltam ligadas na Média (quem tinha desligado pela predefinição) */
   const save = () => { try { localStorage.setItem('n_cfg', JSON.stringify(cfg)); } catch (e) {} };
   window.__toast = m => toast(m);
   function toast(m) { const t = $('ntoast'); t.textContent = m; t.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => t.style.opacity = 0, 1600); }
@@ -1100,8 +1101,8 @@ const UI = (() => {
   function open(title, body) { pnl.classList.remove('tr'); box.innerHTML = '<h3><span>' + title + '</span><button>✕</button></h3>'; box.appendChild(body); box.querySelector('button').onclick = close; pnl.style.display = 'flex'; }
   pnl.addEventListener('pointerdown', e => { if (e.target === pnl) close(); });
   function row(txt, btn, fn) { const r = document.createElement('div'); r.className = 'row'; const s = document.createElement('span'); s.textContent = txt; const b = document.createElement('button'); b.textContent = btn; b.onclick = () => { fn(b); }; r.appendChild(s); r.appendChild(b); return r; }
-  const QN = ['Mínima', 'Média', 'Alta'], QP = [{ sw: 1, sh: 0, sa: 0, an: 3, obj: 3, fo: 0 }, { sw: 1, sh: 1, sa: 1, an: 3, obj: 3, fo: 0 }, { sw: 1, sh: 2, sa: 2, an: 3, obj: 3, fo: 1 }];   /* sombra: sem / círculo / projetada; espuma e ondas da água só na Alta */
-  function qLabel() { const c = { sw: cfg.sw === 0 ? 0 : 1, sh: cfg.sh == null ? 1 : cfg.sh, sa: cfg.sa == null ? 1 : cfg.sa, an: cfg.an == null ? 3 : cfg.an, obj: cfg.obj || NOBJ, fo: cfg.fo == null ? (cfg.sh === 2 ? 1 : 0) : cfg.fo }; for (let i = 0; i < 3; i++) if (QP[i].fo === c.fo && QP[i].sw === c.sw && QP[i].sh === c.sh && QP[i].sa === c.sa && QP[i].an === c.an && QP[i].obj === c.obj) return QN[i]; return 'Personalizada'; }
+  const QN = ['Mínima', 'Média', 'Alta'], QP = [{ sw: 1, sh: 0, sa: 0, an: 3, obj: 3, fo: 0 }, { sw: 1, sh: 1, sa: 1, an: 3, obj: 3, fo: 1 }, { sw: 1, sh: 2, sa: 2, an: 3, obj: 3, fo: 1 }];   /* sombra: sem / círculo / projetada; espuma e ondas da água na Média e na Alta */
+  function qLabel() { const c = { sw: cfg.sw === 0 ? 0 : 1, sh: cfg.sh == null ? 1 : cfg.sh, sa: cfg.sa == null ? 1 : cfg.sa, an: cfg.an == null ? 3 : cfg.an, obj: cfg.obj || NOBJ, fo: cfg.fo == null ? (cfg.sh === 0 ? 0 : 1) : cfg.fo }; for (let i = 0; i < 3; i++) if (QP[i].fo === c.fo && QP[i].sw === c.sw && QP[i].sh === c.sh && QP[i].sa === c.sa && QP[i].an === c.an && QP[i].obj === c.obj) return QN[i]; return 'Personalizada'; }
   function settings() {
     const w = document.createElement('div'), RSV = [1, .75, .5], OBJ = [3, 4, 5];
     w.appendChild(row('Qualidade (muda só a sombra)', qLabel(), b => { const i = QN.indexOf(qLabel()); Object.assign(cfg, QP[(i + 1) % 3 === -1 ? 1 : (i + 1) % 3]); apply(); save(); Chat.log('info', '⭐ Qualidade: ' + qLabel()); settings(); }));
@@ -1143,7 +1144,7 @@ const UI = (() => {
     w.appendChild(row('Voltar ao início do mapa', 'Voltar', () => { P.x = W * T / 2; P.y = H * T / 2; close(); toast('Você voltou ao centro'); }));
     open('⚙ Configurações', w);
   }
-  function apply() { window.__fo = cfg.fo == null ? (cfg.sh === 2 ? 1 : 0) : cfg.fo; window.__ps = cfg.ps || 1; window.__as = cfg.as || 1; WAT = cfg.wa == null ? 3 : cfg.wa; if (WAT) Wat.build(); An.setMult(cfg.an == null ? 3 : cfg.an); SHM = cfg.sh == null ? 1 : cfg.sh; SHA = cfg.sa == null ? 1 : cfg.sa; if (SHA === 2) Warm.animalShadows(); if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
+  function apply() { window.__fo = cfg.fo == null ? (cfg.sh === 0 ? 0 : 1) : cfg.fo; window.__ps = cfg.ps || 1; window.__as = cfg.as || 1; WAT = cfg.wa == null ? 3 : cfg.wa; if (WAT) Wat.build(); An.setMult(cfg.an == null ? 3 : cfg.an); SHM = cfg.sh == null ? 1 : cfg.sh; SHA = cfg.sa == null ? 1 : cfg.sa; if (SHA === 2) Warm.animalShadows(); if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; if (cfg.z && cfg.z !== Z) { Z = cfg.z; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.obj) NOBJ = cfg.obj; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
   function bag() {
     const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', inv.apple], ['meat1', inv.meat], ['bandage', 2], ['rope', 1], ['leather', inv.leather], ['coal', 4], ['canteen', 1], ['bone', 2]];
     for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || ['wood', 'fiber', 'apple', 'meat1', 'leather'].includes(n) ? c : ''; d.appendChild(b); w.appendChild(d); }
