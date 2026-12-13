@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n041 · log curto</div>
+<div id="fps">…</div><div id="tver">n042 · log 3 min</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n041';
+const T = 64, W = 300, H = 300, VER = 'n042';
 const Q = new URLSearchParams(location.search); let NOBJ = +Q.get('obj') || 3; const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -787,7 +787,9 @@ const Chat = (() => {
     pan.querySelectorAll('.ct b').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     ch.textContent = '📍 ' + Math.round(P.x) + ', ' + Math.round(P.y) + ' · ' + (window.__fps || 0) + ' FPS';
   }
-  function log(k, m) { E.push({ t: Date.now(), k, m: (k === 'warn' ? '[' + VER + '] ' : '') + String(m) }); if (E.length > 300) E.shift(); paint(); }
+  const prune = () => { const lim = Date.now() - 180000; while (E.length && (E[0].t < lim || E.length > 300)) E.shift(); };   /* logs com mais de 3 minutos são apagados */
+  setInterval(() => { prune(); paint(); }, 15000);
+  function log(k, m) { E.push({ t: Date.now(), k, m: (k === 'warn' ? '[' + VER + '] ' : '') + String(m) }); prune(); paint(); }
   const setOpen = v => { open = v; pan.style.display = v ? 'flex' : 'none'; chat.style.display = v ? 'none' : ''; if (v) { paintP(); cb.scrollTop = cb.scrollHeight; } };
   chat.addEventListener('click', () => setOpen(true)); pan.querySelector('[data-a=x]').addEventListener('click', () => setOpen(false));
   pan.querySelectorAll('.ct b').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; paintP(); }));
@@ -804,6 +806,7 @@ const Chat = (() => {
     return out.slice(-80).join('\n');
   }
   pan.querySelector('[data-a=copy]').addEventListener('click', () => {
+    prune();
     const TK = tab === 'err' ? ['err', 'warn'] : ['info', 'warn', 'err'], txt = compact(E.filter(e => TK.includes(e.k)));
     const done = () => { ch.textContent = '✔ Copiado'; setTimeout(paintP, 1200); };
     try { navigator.clipboard.writeText(txt).then(done, () => { const r = document.createRange(); r.selectNodeContents(cb); getSelection().removeAllRanges(); getSelection().addRange(r); }); } catch (e) {}
