@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n190', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n191', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -727,6 +727,22 @@ const SB = {
     return b[0];
   }
 };
+/* árvore tombando: ao cortar, o tronco gira sobre a base (devagar, acelera, bate no chão e some) */
+const Fall = (() => {
+  const L = [];
+  return {
+    add(tx, ty) { if (obj(tx, ty) !== 1) return; const qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10); if (L.length > 24) L.shift(); L.push({ x: qx, y: qy, t: 0, s: qx >= P.x ? 1 : -1 }); },
+    tick(dt) { for (let i = L.length - 1; i >= 0; i--) { L[i].t += dt; if (L[i].t > 1.5) L.splice(i, 1); } },
+    collect(cx, cy, vw, vh) { for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.x > cx - 200 && o.x < cx + vw + 200 && o.y > cy - 100 && o.y < cy + vh + 300) dpush(50000 + i, o.x, o.y); } },
+    draw(i, x, y) {
+      const o = L[i]; if (!o) return; const u = Math.min(1, o.t / .9), ang = o.s * 1.5708 * (u * u), xi = x | 0, yi = y | 0, hx = (o.x) | 0, hy = (o.y) | 0;
+      const bounce = o.t > .9 ? Math.max(0, Math.sin((o.t - .9) * 18)) * .06 * Math.exp(-(o.t - .9) * 5) : 0;
+      ctx.save(); ctx.translate(xi, yi); ctx.rotate(ang + o.s * bounce); if (o.t > 1.1) ctx.globalAlpha = Math.max(0, 1 - (o.t - 1.1) / .4);
+      try { Ch.prop(treeName(hx, hy), 0, 0, hi(hy, hx) & 7); } catch (e) {}
+      ctx.restore();
+    }
+  };
+})();
 const An = (() => {
   const SP = [   /* nome no atlas, quantidade no mapa todo, velocidades andar/correr (px/s), modo rápido (run ou fly), escala */
     ['wolf', 80, 36.0, 101.2], ['urso', 40, 30.0, 93.8], ['boar', 120, 28.5, 81.0], ['deer', 120, 31.5, 96.0], ['fawn', 80, 33.0, 88.5], ['rabbit', 160, 27.0, 90.0], ['fox', 80, 33.0, 105.0], ['esquilo', 120, 34.5, 93.8], ['lince', 80, 33.0, 96.0],
@@ -781,7 +797,7 @@ const An = (() => {
     }
   };
   R.hit = (px, py, fx, fy, dmg) => {   /* golpe do jogador: acerta o bicho mais perto na frente (até 70 px); devolve { nome, morreu, carne } ou null */
-    let b = -1, bd = 70; for (let i = 0; i < A.length; i++) { const o = A[i], d = Math.hypot(o.x - px, o.y - py); if (d < bd && ((o.x - px) * fx + (o.y - py) * fy) > -12) { bd = d; b = i; } }
+    let b = -1, bd = 70; for (let i = 0; i < A.length; i++) { const o = A[i], d = Math.hypot(o.x - px, o.y - py); if (!o.dead && d < bd && ((o.x - px) * fx + (o.y - py) * fy) > -12) { bd = d; b = i; } }
     if (b < 0) return null; const o = A[b];
     if (R.on) { if (R.out) R.out({ t: 'h', id: o.id, dmg }); return { nome: o.nm, morreu: false, dano: dmg }; }   /* online: o servidor confere e devolve a caça em { t: 'k' } */ o.hp -= dmg; o.fear = PRED[o.nm] ? 0 : 3; if (PRED[o.nm]) o.cd = Math.min(o.cd, .3);
     if (o.hp > 0) return { nome: o.nm, morreu: false, dano: dmg };
@@ -791,7 +807,7 @@ const An = (() => {
     let v = 0; for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.x > cx - 160 && o.x < cx + vw + 160 && o.y > cy - 80 && o.y < cy + vh + 200) { dpush(10 + i, o.x, o.y); v++; } } R.vis = v;
   };
   const SC = new Map();   /* por bicho: quadros prontos por animação e direção (montados uma vez, sem criar textos a cada desenho) */
-  function build(nm) { const sp = M.sprites[nm], S = {}; for (const an of ['walk', 'run', 'fly', 'bite', 'peck']) { const am = sp.anims[an]; if (!am) continue; S[an] = []; for (let d = 0; d < 8; d++) { const k = am.dirs[DN[d]] || 8, L = []; for (let i = 0; i < k; i++) { const f = M.frames[nm + '/' + an + '/' + DN[d] + '/' + i]; if (f) L.push({ f, im: null }); } S[an].push(L); } } SC.set(nm, S); return S; }
+  function build(nm) { const sp = M.sprites[nm], S = {}; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat']) { const am = sp.anims[an]; if (!am) continue; S[an] = []; for (let d = 0; d < 8; d++) { const k = am.dirs[DN[d]] || 8, L = []; for (let i = 0; i < k; i++) { const f = M.frames[nm + '/' + an + '/' + DN[d] + '/' + i]; if (f) L.push({ f, im: null }); } S[an].push(L); } } SC.set(nm, S); return S; }
   /* sombra projetada dos bichos: silhueta preta de cada quadro (andar/correr/voar, 8 direções) num atlas, desenhada esticada pelo sol como a do personagem */
   /* atlas dos bichos: todos os quadros (andar/correr/voar, 8 direções) juntos em poucas imagens grandes, para a GPU não trocar de imagem a cada bicho (eram 19 páginas); as silhuetas das sombras projetadas usam o mesmo desenho */
   let LAY = null;
@@ -814,17 +830,30 @@ const An = (() => {
   R.shadow = (i, x, y) => {
     const o = A[i]; if (!o) return; const S = SC.get(o.nm); if (!S) return;
     if (o.run && o.fast === 'fly' && !o.pk) { if (SHA === 1 || SUN.a > 0) ell(x, y, 8); return; }
-    const bi = o.bt > 0 && S.bite, L = (bi ? S.bite : o.pk && S.peck ? S.peck : (S[o.run ? o.fast : 'walk'] || S.walk))[o.dn]; if (!L || !L.length) return; const q = L[bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CTR(o) + (o.ph | 0)) % L.length], s = q.sil, f = q.f;
+    if (o.dead) { if (SHA === 1 || SUN.a > 0) ell(x, y, 16); return; }
+    const AT = S[ATK[o.nm]], bi = o.bt > 0 && AT, L = (bi ? AT : o.pk && S.peck ? S.peck : (S[o.run ? o.fast : 'walk'] || S.walk))[o.dn]; if (!L || !L.length) return; const q = L[bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CTR(o) + (o.ph | 0)) % L.length], s = q.sil, f = q.f;
     if (SHA === 1 || !s) { ell(x, y, Math.min(40, Math.max(7, (f[2] * .22) | 0))); return; }
     if (SUN.a <= 0) return;
     const K = dpr * Z, ga = ctx.globalAlpha; ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(K, 0, SUN.kx * K, SUN.ky * K, x * K, y * K); const kk = SCL[o.nm] || 1; ctx.drawImage(s.bm, s.x, s.y, f[2], f[3], (f[4] - o.a[0]) * kk, (f[5] - o.a[1]) * kk, f[2] * kk, f[3] * kk); ctx.setTransform(K, 0, 0, K, 0, 0); ctx.globalAlpha = ga;
   };
+  const ATK = { wolf: 'bite', urso: 'attack', boar: 'bite', deer: 'attack', fox: 'pounce', lince: 'pounce', gator: 'bite', gull: 'fight', caranguejo: 'defend' };   /* animação de ataque de cada bicho */
   const SCL = { deer: 1.25, rabbit: .8, gull: .85, woodpecker: 1.1, lion: 1.1, dragon: .8 };   /* tamanho de cada bicho, como no jogo antigo */
   R.draw = (i, x, y) => {
-    const o = A[i]; if (!o) return; const S = SC.get(o.nm) || build(o.nm), bi = o.bt > 0 && S.bite, an = o.run ? o.fast : 'walk', L = (bi ? S.bite : o.pk && S.peck ? S.peck : (S[an] || S.walk))[o.dn]; if (!L || !L.length) return;
-    const q = L[bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CTR(o) + (o.ph | 0)) % L.length], f = q.f; if (!q.col && !q.im) { const im = C.page(f[6]); if (!C.rdy(im)) return; q.im = im; }
+    const o = A[i]; if (!o) return; const S = SC.get(o.nm) || build(o.nm), AT = S[ATK[o.nm]], bi = o.bt > 0 && AT && !o.dead; let L, fi, rot = 0;
+    if (o.dead) {   /* morto: toca a morte uma vez e fica no chão; sem animação de morte, tomba de lado */
+      const ds = Math.max(0, (performance.now() - (o.ds0 || 0)) / 1000), D = S.die;
+      if (D) { L = D[o.dn]; if (!L || !L.length) L = D.find(l => l.length); fi = L ? Math.min(L.length - 1, Math.floor(ds * 10)) : 0; }
+      else { L = (S.walk || [])[o.dn]; fi = 0; rot = Math.min(1, ds * 3) * (o.dn < 4 ? 1.5708 : -1.5708); }
+    } else if (o.eat === 2 && S.eat) { L = S.eat[o.dn]; fi = L && L.length ? (CT0() + (o.ph | 0)) % L.length : 0; }
+    else if (o.eat === 2) { L = (S.walk || [])[o.dn]; fi = 0; }
+    else { L = (bi ? AT : o.pk && S.peck ? S.peck : (S[o.run ? o.fast : 'walk'] || S.walk))[o.dn]; if (L && L.length) fi = bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CTR(o) + (o.ph | 0)) % L.length; }
+    if (!L || !L.length) return;
+    const q = L[fi], f = q.f; if (!q.col && !q.im) { const im = C.page(f[6]); if (!C.rdy(im)) return; q.im = im; }
     const fly = o.pk ? o.lift : o.run && o.fast === 'fly' ? 22 : 0, k = SCL[o.nm] || 1, dw = Math.round(f[2] * k), dh = Math.round(f[3] * k);
-    const c = q.col; if (c) ctx.drawImage(c.bm, c.x, c.y, f[2], f[3], Math.round(x + (f[4] - o.a[0]) * k), Math.round(y + (f[5] - o.a[1]) * k - fly), dw, dh); else ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + (f[4] - o.a[0]) * k), Math.round(y + (f[5] - o.a[1]) * k - fly), dw, dh);
+    const ox = Math.round((f[4] - o.a[0]) * k), oy = Math.round((f[5] - o.a[1]) * k - fly), c = q.col;
+    if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.translate(-x, -y); }
+    if (c) ctx.drawImage(c.bm, c.x, c.y, f[2], f[3], Math.round(x + ox), Math.round(y + oy), dw, dh); else ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + ox), Math.round(y + oy), dw, dh);
+    if (rot) ctx.restore();
   };
   let ct = 0, cr = 0; const CT0 = () => ct, CTR = o => o.run ? cr : ct; R.clock = dt => { ct = Math.floor(Ch.at * 9); cr = Math.floor(Ch.at * 13); };
   R.ready = () => ok; R.warm = () => { for (const [nm] of SP) if (M.sprites[nm] && !SC.has(nm)) build(nm); };
@@ -835,7 +864,7 @@ const An = (() => {
     for (const q of list) {
       let o = NA.get(q[0]);
       if (!o) { const row = SPM.get(q[1]), sp = M.sprites[q[1]]; if (!row || !sp) continue; o = { id: q[0], nm: q[1], w: row[2], r: row[3], fast: row[4] || 'run', x: q[2], y: q[3], tx: q[2], ty: q[3], dn: q[4], run: false, bt: 0, ph: q[0] % 8, a: sp.anchor, tm: 1, hp: 1, mhp: 1, cd: 0, fear: 0 }; NA.set(q[0], o); }
-      SB.push(o, q[2], q[3], ts); o.tx = q[2]; o.ty = q[3]; o.dn = q[4]; o.run = !!q[5]; o.bt = q[6]; o.pk = q[7] | 0; o.lift = q[8] | 0; seen.add(q[0]); A.push(o);
+      SB.push(o, q[2], q[3], ts); o.tx = q[2]; o.ty = q[3]; o.dn = q[4]; o.run = !!q[5]; o.bt = q[6]; o.pk = q[7] | 0; o.lift = q[8] | 0; { const st = q[9] | 0; o.dead = st === 1; o.eat = st; if (o.dead) { if (!o.ds0) o.ds0 = performance.now() - (q[10] || 0) * 1000; } else o.ds0 = 0; } seen.add(q[0]); A.push(o);
     }
     for (const id of NA.keys()) if (!seen.has(id)) NA.delete(id);
     R.n = A.length;
@@ -846,7 +875,7 @@ const An = (() => {
   /* carrega só as páginas dos animais, depois dos arredores */
   (async () => {
     for (let k = 0; k < 200 && !Ch.M.meta; k++) await new Promise(r => setTimeout(r, 50)); M = Ch.M.meta; if (!M) return;
-    const t0 = performance.now(), pgs = new Set(); for (const [nm] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (const an of ['walk', 'run', 'fly', 'bite', 'peck']) { const f = M.frames[nm + '/' + an + '/south/0']; if (f) pgs.add(f[6]); } }
+    const t0 = performance.now(), pgs = new Set(); for (const [nm] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat']) { const f = M.frames[nm + '/' + an + '/south/0']; if (f) pgs.add(f[6]); } }
     await Promise.all([...pgs].map(i => new Promise(r => { const im = Ch.page(i); if (Ch.rdy(im)) r(); else im.onload = im.onerror = r; })));
     ok = true; spawn(); Chat.log('info', 'Animais carregados (' + R.n + ' bichos, ' + pgs.size + ' páginas, ' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
   })();
@@ -890,7 +919,7 @@ function update(dt) {
   let x = kx, y = ky; { const kl = Math.hypot(x, y); if (kl > 1) { x /= kl; y /= kl; } }
   if (CTL.eng) { x = jx; y = jy; const l = Math.hypot(x, y); if (l < .7) { x *= .7 / l; y *= .7 / l; } }
   const sprint = !!keys.shift || sl > .85, k = 1 - Math.exp(-dt / .035); CTL.sx += (x - CTL.sx) * k; CTL.sy += (y - CTL.sy) * k; if (!x && !y && Math.hypot(CTL.sx, CTL.sy) < .08) CTL.sx = CTL.sy = 0;
-  const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); Net.tick(dt); An.tick(dt); An.clock(dt);
+  const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); Net.tick(dt); An.tick(dt); Fall.tick(dt); An.clock(dt);
   if (P.act) { P.mv = false; P.run = false; return; }
   P.mv = len > (P.mv ? .04 : .1); P.run = P.mv && sprint && !P.inW;
   if (P.mv) { P.fx = CTL.sx / len; P.fy = CTL.sy / len; P.dn = (Math.round(Math.atan2(CTL.sy, CTL.sx) / .7854) + 8) % 8; }
@@ -935,7 +964,7 @@ function draw(smp) {
   }
   if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
   const PW = !!P.inW; window.__inW = PW;   /* personagem na água (flutuando): vale para beber */
-  An.collect(cx, cy); dpush(3, P.x, P.y); Net.collect(cx, cy, vw, vh); const m1 = performance.now();
+  An.collect(cx, cy); Fall.collect(cx, cy, vw, vh); dpush(3, P.x, P.y); Net.collect(cx, cy, vw, vh); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dn; for (let i = 0; i < n; i++) ord[i] = i;
   for (let a = 1; a < n; a++) { const v = ord[a], key = dl[v * 3 + 2]; let b = a - 1; while (b >= 0 && dl[ord[b] * 3 + 2] > key) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = v; }   /* ordenação por inserção: quase pronta (lista já vem por linhas), sem criar vetores */ const m2 = performance.now();
@@ -949,6 +978,7 @@ function draw(smp) {
     const i = ord[k];
     const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy, q0 = smp ? performance.now() : 0;
     if (t >= 100000) Net.draw(t - 100000, x, y);
+    else if (t >= 50000) Fall.draw(t - 50000, x, y);
     else if (t >= 10) An.draw(t - 10, x, y);
     else if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
@@ -1032,7 +1062,7 @@ const Net = (() => {
       else if (m.t === 'p') { seq++; SB.sync(m.ts); for (const q of m.p) { let r = R.get(q[0]); if (!r) { r = { id: q[0], name: '?', x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }; R.set(q[0], r); } if (!r.seen) { r.x = q[1]; r.y = q[2]; r.seen = 1; r.tx = q[1]; r.ty = q[2]; } SB.push(r, q[1], q[2], q[9] == null ? m.ts : q[9]); r.tx = q[1]; r.ty = q[2]; r.dn = q[3]; r.mv = q[4]; r.run = q[5]; r.inW = q[6]; r.wp = +q[7] || 0; r.act = q[8] ? { set: q[8].set, an: q[8].an, t: q[8].t, n: q[8].n, f: q[8].f, loop: q[8].loop, then: null } : null; r.n = seq; } }
       else if (m.t === 'a') { SB.sync(m.ts); An.netSnap(m.a, m.ts); }
       else if (m.t === 'trees') { gone.clear(); for (const k of m.g) gone.add(k); }
-      else if (m.t === 'tg') { if (m.g) gone.add(m.k); else gone.delete(m.k); }
+      else if (m.t === 'tg') { if (m.g) { if (!gone.has(m.k)) Fall.add(Math.floor(m.k / 100000), m.k % 100000); gone.add(m.k); } else gone.delete(m.k); }
       else if (m.t === 'st') { const S = HUD.S; S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
       else if (m.t === 'inv') { try { window.__setInv(m); } catch (e) {} }
       else if (m.t === 'pg') { ping = Math.round(performance.now() - m.n); }
@@ -1240,7 +1270,7 @@ const UI = (() => {
     const tg = w.id === 'axe' ? nearest(1) : w.id === 'facao' ? nearest(2) : null;
     if (w.id === 'pickaxe') return toast('Nenhuma pedra por aqui');
     if (!tg) return;
-    gone.add(tg[0] * 100000 + tg[1]); Net.cut(tg[0] * 100000 + tg[1]);
+    gone.add(tg[0] * 100000 + tg[1]); Fall.add(tg[0], tg[1]); Net.cut(tg[0] * 100000 + tg[1]);
     if (tg[2] === 1) { inv.wood += 2; Chat.log('info', '🪵 +2 madeira'); toast('+2 madeira'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); }
   }
   window.__inv = () => inv; window.__setInv = m => { for (const k of ['wood', 'fiber', 'apple', 'meat', 'leather']) if (isFinite(m[k])) inv[k] = m[k] | 0; };   /* online: a mochila é a do servidor */
