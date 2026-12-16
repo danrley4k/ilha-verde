@@ -2,6 +2,7 @@
    O servidor é quem manda: limita a velocidade, confere o tamanho do mapa e só manda a cada jogador quem está por perto. */
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
+import { initFish, stepFish, nearFish } from './fish.js';
 import { W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
 
@@ -121,11 +122,12 @@ wss.on('connection', ws => {
   ws.on('error', () => {});
 });
 
+console.log(`Peixes: ${initFish()}`);
 console.log(`Animais: ${initAnimals(sameMap ? store.animals : null)}${sameMap && store.animals && store.animals.a ? ' (do salvamento)' : ''}`);
 let lastA = Date.now(), tk = 0;
 setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogadores e bichos que estão perto
   const tm0 = performance.now(); tk++; const list = [...players.values()], nowA = Date.now(), dtA = Math.min(.5, (nowA - lastA) / 1000); lastA = nowA;
-  stepAnimals(dtA, list, send);
+  stepAnimals(dtA, list, send); stepFish(dtA, list);
   for (const me of list) {
     const out = [];
     for (const p of list) {
@@ -134,7 +136,8 @@ setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogado
       out.push([p.id, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.dn, p.mv, p.run, p.inW, p.wp, p.act, Math.round((p.at || nowA) - SRV0)]);
     }
     send(me, { t: 'p', ts: nowA - SRV0, p: out });
-    if (tk % 2 === 0) send(me, { t: 'a', ts: nowA - SRV0, a: nearAnimals(me) });   // bichos andam devagar: 5 envios por segundo bastam e economizam internet
+    if (tk % 2 === 0) send(me, { t: 'a', ts: nowA - SRV0, a: nearAnimals(me) });
+    if (tk % 2 === 1) send(me, { t: 'f', ts: nowA - SRV0, f: nearFish(me) });   // peixes: também 5 por segundo, alternando com os bichos   // bichos andam devagar: 5 envios por segundo bastam e economizam internet
   }
   const d = performance.now() - tm0; metr.sum += d; metr.n++; if (d > metr.max) metr.max = d;
 }, TICK);
