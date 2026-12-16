@@ -38,7 +38,7 @@ const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.max(lo,
 const send = (p, o) => { if (p.ws.readyState === 1) { const s = JSON.stringify(o); metr.bytes += s.length; p.ws.send(s); } };
 const all = o => { for (const p of players.values()) send(p, o); };
 const stat = (p, extra) => send(p, { t: 'st', hp: Math.round(p.hp * 10) / 10, food: Math.round(p.food * 10) / 10, wat: Math.round(p.wat * 10) / 10, ...extra });
-const SPAWN = [W * T / 2, H * T / 2];
+const SPAWN = [1037, 1658];   // praia do oeste, perto da jangada
 function hurt(p, d, by) {   // tira vida; se zerar, quem morreu volta ao centro e todos veem no chat
   p.hp -= d;
   if (p.hp > 0) { stat(p); return; }
@@ -63,10 +63,10 @@ wss.on('connection', ws => {
       if (tok) for (const p of players.values()) if (p.tok === tok) { p.tok = ''; send(p, { t: 'kick' }); p.ws.close(); players.delete(p.id); for (const q of players.values()) send(q, { t: 'l', id: p.id }); }   // mesmo aparelho entrando de novo: derruba a conexão antiga
       let name = clean(m.name, 16) || 'Sobrevivente'; const base = name; let k = 2;
       while ([...players.values()].some(p => p.name.toLowerCase() === name.toLowerCase())) name = base + k++;
-      me = { id: nextId++, ws, name, x: num(m.x, T * 2, (W - 2) * T, W * T / 2), y: num(m.y, T * 2, (H - 2) * T, H * T / 2), dn: 2, mv: 0, run: 0, inW: 0, wp: 'hm', act: null, last: Date.now(), msgs: [], grace: Date.now() + 20000, hitT: 0, useAt: {}, hp: num(m.hp, 1, 100, 100), food: num(m.food, 0, 100, 100), wat: num(m.wat, 0, 100, 100), warn: 0, tok, inv: cleanInv(m.inv) };
+      me = { id: nextId++, ws, name, x: num(m.x, T * 2, (W - 2) * T, SPAWN[0]), y: num(m.y, T * 2, (H - 2) * T, SPAWN[1]), dn: 2, mv: 0, run: 0, inW: 0, wp: 'hm', act: null, last: Date.now(), msgs: [], grace: Date.now() + 20000, hitT: 0, useAt: {}, hp: num(m.hp, 1, 100, 100), food: num(m.food, 0, 100, 100), wat: num(m.wat, 0, 100, 100), warn: 0, tok, inv: cleanInv(m.inv) };
       const pr = tok && profiles[tok];
       if (pr) {   // aparelho conhecido: volta do jeito que saiu
-        me.x = num(pr.x, T * 2, (W - 2) * T, W * T / 2); me.y = num(pr.y, T * 2, (H - 2) * T, H * T / 2); if (blocked(me.x, me.y)) { me.x = W * T / 2; me.y = H * T / 2; }
+        me.x = num(pr.x, T * 2, (W - 2) * T, SPAWN[0]); me.y = num(pr.y, T * 2, (H - 2) * T, SPAWN[1]); if (blocked(me.x, me.y)) { me.x = SPAWN[0]; me.y = SPAWN[1]; }
         me.hp = pr.hp > 0 ? num(pr.hp, 1, 100, 100) : 40; me.food = num(pr.food, 0, 100, 100); me.wat = num(pr.wat, 0, 100, 100); me.inv = cleanInv(pr.inv);
       }
       players.set(me.id, me);

@@ -2,8 +2,8 @@
    Terreno: lv.bin = grade 161x161 (0 água, 1 areia, 2 grama) gerada pelo próprio jogo. Se o relevo do jogo mudar, gere de novo. */
 import fs from 'node:fs';
 
-export const T = 64, W = 160, H = 100;
-export const MAPID = 'ilha-antiga-2x';   // muda quando o mapa muda: o salvamento de árvores e bichos de outro mapa é ignorado
+export const T = 64, W = 80, H = 50;
+export const MAPID = 'ilha-antiga-80x50';   // muda quando o mapa muda: o salvamento de árvores e bichos de outro mapa é ignorado
 const VW = W + 1;
 const lv = new Uint8Array(fs.readFileSync(new URL('./lv.bin', import.meta.url)));
 
@@ -17,7 +17,7 @@ export function blocked(x, y) {   // mesma conta do jogo: água = bloqueado
 }
 const gm = new Uint8Array(fs.readFileSync(new URL('./gm.bin', import.meta.url)));   // 1 = grama (onde nascem árvores e moitas)
 const hi = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 22; };   // mesmo sorteio do jogo
-export const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 306 ? 1 : h < 459 ? 2 : 0; };   // 1 árvore, 2 moita
+export const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 470 ? 1 : h < 590 ? 2 : 0; };   // 1 árvore, 2 moita
 const trunk = (tx, ty) => [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10)];
 export const cut = new Map();   // árvores/moitas cortadas: chave -> hora do corte (rebrotam depois de REGROW)
 const REGROW = 10 * 60 * 1000;
@@ -67,11 +67,14 @@ const A = new Map();           // id -> bicho
 const respawn = [];            // { nm, t }
 let nextId = 1;
 
+const BEACH = new Set(['rabbit', 'deer', 'fawn', 'caranguejo', 'esquilo', 'fox', 'gull', 'boar']);
+const sand = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx >= 0 && ty >= 0 && tx < W && ty < H && lv[ty * VW + tx] === 1; };
 function place(nm, players, minPlayer) {
   let x = 0, y = 0;
   for (let t = 0; t < 40; t++) {
     x = rnd(T * 3, (W - 3) * T); y = rnd(T * 3, (H - 3) * T);
     if (nm !== 'gator' && ROW.get(nm)[4] !== 'fly' && (nm === 'caranguejo' ? !nearLand(x, y) : blocked(x, y))) continue;
+    if (BEACH.has(nm) && t < 39 && Math.random() < .6 && !sand(x, y)) continue;   // boa parte nasce na areia da praia
     if (nm === 'gator' && !blocked(x, y) && t < 39) continue;   // jacaré começa na água quando dá
     let ok = true; for (const p of players) if (Math.hypot(p.x - x, p.y - y) < minPlayer) { ok = false; break; }
     if (ok) break;
@@ -96,8 +99,8 @@ export function initAnimals(saved) {
     for (const [nm, t] of saved.r || []) if (ROW.has(nm)) respawn.push({ nm, t });
     return A.size;
   }
-  const start = [{ x: W * T / 2, y: H * T / 2 }];   // ninguém nasce em cima do ponto de início
-  for (const [nm, c0] of SP) { const c = Math.max(1, Math.round(c0 * W * H / 90000)); for (let k = 0; k < c; k++) make(nm, start, PRED[nm] ? 900 : 250); }
+  const start = [{ x: 1037, y: 1658 }];   // ninguém nasce em cima do ponto de início
+  for (const [nm, c0] of SP) { const c = Math.max(1, Math.round(c0 * W * H / 45000)); for (let k = 0; k < c; k++) make(nm, start, PRED[nm] ? 900 : 250); }
   return A.size;
 }
 
