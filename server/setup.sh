@@ -27,7 +27,7 @@ WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload && systemctl enable --now uc
 # HTTPS automático (Caddy) usando IP.sslip.io
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy.gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy.list
 apt-get update -y && apt-get install -y caddy
 IP=$(curl -4 -fsS https://api.ipify.org)
