@@ -86,6 +86,8 @@ wss.on('connection', ws => {
     } else if (m.t === 'h') {   // golpe num bicho (confere distância e ritmo)
       const now = Date.now(); if (now - me.hitT < 250) return; me.hitT = now;
       const r = hitAnimal(me, m.id | 0, dmgOf(me)); if (r && r.morreu) { me.inv.meat = Math.min(999, me.inv.meat + r.carne); me.inv.leather = Math.min(999, me.inv.leather + r.couro); send(me, { t: 'k', nm: r.nm, carne: r.carne, couro: r.couro }); send(me, { t: 'inv', ...me.inv }); }
+    } else if (m.t === 'pg') {   // medidor de ping: devolve na hora
+      send(me, { t: 'pg', n: m.n });
     } else if (m.t === 'x') {   // cortou árvore/moita
       const nowX = Date.now(); if (nowX - (me.cutT || 0) < 400) return; me.cutT = nowX;   // um corte a cada 0,4 s
       const k = m.k | 0, r = cutTree(me, k);

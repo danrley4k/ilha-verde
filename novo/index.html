@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 160, H = 160, VER = 'n182';
+const T = 64, W = 160, H = 160, VER = 'n183';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -995,9 +995,9 @@ const Chat = (() => {
 })();
 /* ===== online (etapa 1): vê os outros jogadores e conversa. O servidor manda; aqui só se manda o próprio estado e se desenha o que chega ===== */
 const Net = (() => {
-  const R = new Map(), vis = []; let posOk = false, ws = null, okc = false, want = false, url = '', nick = '', back = 2000, seq = 0, acc = 0, me = 0, retry = 0;
+  const R = new Map(), vis = []; let ping = 0, fps = 60, pgT = 0, lgT = 0, posOk = false, ws = null, okc = false, want = false, url = '', nick = '', back = 2000, seq = 0, acc = 0, me = 0, retry = 0;
   const token = () => { try { let t = localStorage.getItem('uc_tok'); if (!t || !/^[a-zA-Z0-9]{16,64}$/.test(t)) { const a = new Uint8Array(20); crypto.getRandomValues(a); t = [...a].map(v => (v % 36).toString(36)).join(''); localStorage.setItem('uc_tok', t); } return t; } catch (e) { return ''; } };   /* código secreto do aparelho: o servidor guarda o personagem nele */
-  const st = () => okc ? 'online (' + (R.size + 1) + ' jogando)' : want ? 'conectando...' : 'desligado';
+  const st = () => okc ? 'online (' + (R.size + 1) + ' jogando) · ping ' + ping + ' ms · ' + Math.round(fps) + ' fps' : want ? 'conectando...' : 'desligado';
   function chatBox() {
     if (document.getElementById('cin')) return; const cm = document.querySelector('#chatp .cm'); if (!cm) return;
     const d = document.createElement('div'); d.id = 'cin'; d.style.cssText = 'display:flex;gap:6px;padding:6px;border-top:1px solid #fff3'; const inp = document.createElement('input'), b = document.createElement('button');
@@ -1021,6 +1021,7 @@ const Net = (() => {
       else if (m.t === 'tg') { if (m.g) gone.add(m.k); else gone.delete(m.k); }
       else if (m.t === 'st') { const S = HUD.S; S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
       else if (m.t === 'inv') { try { window.__setInv(m); } catch (e) {} }
+      else if (m.t === 'pg') { ping = Math.round(performance.now() - m.n); }
       else if (m.t === 'kick') { want = false; try { window.__toast('Seu personagem entrou em outra aba ou aparelho. Online desligado aqui.'); Chat.log('warn', 'Online desligado: outra aba/aparelho entrou com o mesmo personagem'); } catch (e) {} }
       else if (m.t === 'pos') { if (!posOk) { posOk = true; P.x = m.x; P.y = m.y; } }
       else if (m.t === 'rs') { P.x = m.x; P.y = m.y; try { window.__toast('Você foi derrotado e voltou ao centro'); } catch (e) {} }
@@ -1037,7 +1038,7 @@ const Net = (() => {
     status: st, on: () => want,
     connect(u, name) { if (ws) { want = false; try { ws.close(); } catch (e) {} } url = u; nick = String(name || '').slice(0, 16); want = true; back = 2000; try { localStorage.setItem('uc_srv', u); localStorage.setItem('uc_nome', nick); } catch (e) {} open(); },
     stop() { want = false; okc = false; An.out = null; An.netOff(); try { localStorage.removeItem('uc_srv'); } catch (e) {} if (ws) try { ws.close(); } catch (e) {} R.clear(); const c = document.getElementById('cin'); if (c) c.remove(); },
-    on() { return okc; },
+    live() { return okc; },
     cut(k) { if (okc && ws.readyState === 1) ws.send(JSON.stringify({ t: 'x', k })); },
     use(k) { if (okc && ws.readyState === 1) ws.send(JSON.stringify({ t: 'u', k })); },
     hitPlayer(px, py, fx, fy, dmg) {   /* golpe em outro jogador: o mais perto na frente (até 70 px) */
@@ -1046,7 +1047,11 @@ const Net = (() => {
       if (!b) return false; ws.send(JSON.stringify({ t: 'pp', id: b.id, dmg })); return true;
     },
     tick(dt) {
-      if (!okc) return; HUD.S.t = (Date.now() / 500) % 1440;   /* online: hora do dia igual para todos (1 dia = 12 min reais, pelo relógio) */
+      if (dt > 0) fps += (Math.min(120, 1 / dt) - fps) * .05;
+      if (!okc) return;
+      const nowp = performance.now();
+      if (nowp - pgT > 3000 && ws && ws.readyState === 1) { pgT = nowp; ws.send(JSON.stringify({ t: 'pg', n: nowp })); }
+      if (nowp - lgT > 30000 && ping) { lgT = nowp; Chat.log('info', '📶 Online: ping ' + ping + ' ms · ' + Math.round(fps) + ' fps · ' + (R.size + 1) + ' jogando'); } HUD.S.t = (Date.now() / 500) % 1440;   /* online: hora do dia igual para todos (1 dia = 12 min reais, pelo relógio) */
       for (const r of R.values()) { const k = Math.min(1, dt * 12); r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; if (r.act) r.act.t += dt; }
       acc += dt; if (acc < .1) return; acc = 0;
       if (ws && ws.readyState === 1) { const a = P.act; ws.send(JSON.stringify({ t: 's', x: Math.round(P.x), y: Math.round(P.y), dn: P.dn == null ? 2 : P.dn, mv: P.mv ? 1 : 0, run: P.run ? 1 : 0, inW: P.inW ? 1 : 0, wp: Ch.weap, a: a ? { set: a.set, an: a.an, t: +a.t.toFixed(3), n: a.n, f: a.f, loop: a.loop ? 1 : 0 } : null })); }
@@ -1123,7 +1128,7 @@ const HUD = (() => {
     T.forEach((n, i) => { const d = document.createElement('div'); d.className = 'sl' + (i < 3 ? ' tl' : '') + (i === 0 ? ' eq' : ''); d.appendChild(icon(n)); if (i >= 3) { const b = document.createElement('b'); b.textContent = String(3 + i * 4); d.appendChild(b); } d.onclick = () => { if (i < 3) { tl.querySelectorAll('.eq').forEach(x => x.classList.remove('eq')); d.classList.add('eq'); } }; tl.appendChild(d); });
     $('sk0').textContent = '🗡'; $('swapb').appendChild(icon('axe')); $('ctxb').appendChild(icon('apple')); paint(); window.__hudT = (performance.now() - th0) / 1000;
   }
-  setInterval(() => { S.t = (S.t + 2) % 1440; const off = !Net.on(); if (off) { S.food = Math.max(0, S.food - .07); S.wat = Math.max(0, S.wat - .11); }   /* fome e sede de verdade: ~24 min e ~15 min do cheio ao vazio; zerada tira vida, em dia regenera devagar */
+  setInterval(() => { S.t = (S.t + 2) % 1440; const off = !Net.live(); if (off) { S.food = Math.max(0, S.food - .07); S.wat = Math.max(0, S.wat - .11); }   /* fome e sede de verdade: ~24 min e ~15 min do cheio ao vazio; zerada tira vida, em dia regenera devagar */
     if (!off) { }   /* online: vida, fome e sede vêm do servidor */
     else if (S.food <= 0 || S.wat <= 0) { S.hp = Math.max(0, S.hp - (S.food <= 0 && S.wat <= 0 ? 1.2 : .6)); if (!S.warn || performance.now() - S.warn > 20000) { S.warn = performance.now(); try { window.__toast(S.wat <= 0 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); } catch (e) {} } }
     else if (S.food > 30 && S.wat > 30 && S.hp < 100) S.hp = Math.min(100, S.hp + .25);
