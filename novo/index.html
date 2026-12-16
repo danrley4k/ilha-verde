@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n174';
+const T = 64, W = 300, H = 300, VER = 'n175';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1018,7 +1018,7 @@ const Net = (() => {
     collect(cx, cy, vw, vh) { vis.length = 0; if (!okc) return; for (const r of R.values()) { if (r.n !== seq || !r.seen) continue; if (r.x < cx - 120 || r.x > cx + vw + 120 || r.y < cy - 60 || r.y > cy + vh + 160) continue; vis.push(r); dpush(100000 + vis.length - 1, r.x, r.y); } },
     draw(i, x, y) { const r = vis[i]; if (!r) return; ell(x | 0, y | 0, 10); Ch.drawAs(x, y, r); ctx.save(); ctx.font = '700 13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = '#fff'; ctx.strokeText(r.name, x, y - 84); ctx.fillText(r.name, x, y - 84); ctx.restore(); },
   };
-  setTimeout(() => { try { const q = new URLSearchParams(location.search), u = q.get('online') || localStorage.getItem('uc_srv'), n = q.get('nome') || localStorage.getItem('uc_nome'); if (u) API.connect(u, n || 'Sobrevivente'); } catch (e) {} }, 3000);
+  setTimeout(() => { try { const q = new URLSearchParams(location.search), u = q.get('online') || localStorage.getItem('uc_srv') || 'wss://216.128.172.185.sslip.io', n = q.get('nome') || localStorage.getItem('uc_nome'); if (u) API.connect(u, n || 'Sobrevivente'); } catch (e) {} }, 3000);
   return API;
 })();
 
@@ -1128,7 +1128,7 @@ const UI = (() => {
     w.appendChild(row('Hora do dia', 'Mudar', b => { hi2 = (hi2 + 1) % HV.length; HUD.S.t = HV[hi2][1]; b.textContent = HV[hi2][0]; toast('Hora: ' + HV[hi2][0]); }));
     w.appendChild(row('Apagar progresso', 'Apagar', b => { if (!b.__c) { b.__c = 1; b.textContent = 'Toque de novo'; setTimeout(() => { b.__c = 0; b.textContent = 'Apagar'; }, 4000); return; } window.__noSave = 1; try { localStorage.removeItem('n_save'); } catch (e) {} toast('Progresso apagado'); setTimeout(() => location.replace(location.pathname + '?u=' + Date.now()), 600); }));
     { const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid #fff3'; const t = document.createElement('div'); t.style.cssText = 'font:600 14px system-ui'; const uI = document.createElement('input'), nI = document.createElement('input'), bt = document.createElement('button'), bs = document.createElement('button');
-      for (const e of [uI, nI]) e.style.cssText = 'font:14px system-ui;padding:7px 9px;border-radius:8px;border:0;min-width:0;width:100%;box-sizing:border-box'; uI.placeholder = 'Servidor (wss://...)'; nI.placeholder = 'Seu nome'; try { uI.value = localStorage.getItem('uc_srv') || ''; nI.value = localStorage.getItem('uc_nome') || ''; } catch (e) {}
+      for (const e of [uI, nI]) e.style.cssText = 'font:14px system-ui;padding:7px 9px;border-radius:8px;border:0;min-width:0;width:100%;box-sizing:border-box'; uI.placeholder = 'Servidor (wss://...)'; nI.placeholder = 'Seu nome'; try { uI.value = localStorage.getItem('uc_srv') || 'wss://216.128.172.185.sslip.io'; nI.value = localStorage.getItem('uc_nome') || ''; } catch (e) {}
       for (const b of [bt, bs]) b.style.cssText = 'font:600 14px system-ui;padding:8px;border-radius:8px;border:0'; bt.textContent = 'Conectar'; bs.textContent = 'Desligar online';
       const up = () => { t.textContent = '🌐 Online: ' + Net.status(); }; up(); const iv = setInterval(() => { if (!t.isConnected) clearInterval(iv); else up(); }, 800);
       bt.onclick = () => { if (uI.value.trim()) { Net.connect(uI.value.trim(), nI.value.trim() || 'Sobrevivente'); up(); } }; bs.onclick = () => { Net.stop(); up(); };
