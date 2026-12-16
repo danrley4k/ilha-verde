@@ -12,6 +12,7 @@ const SPEED_MAX = 260;                      // px/s (correndo ~130; folga para l
 const TICK = 100;                           // ms: 10 envios por segundo
 const NEAR = 2600;                          // px: só vê quem está até aqui
 
+const SRV0 = Date.now();                    // hora de partida do servidor: os carimbos de tempo são relativos a ela
 const players = new Map();                  // id -> jogador
 const metr = { sum: 0, n: 0, max: 0, bytes: 0, t0: Date.now() };   // medidor: tempo de cada ciclo e bytes enviados (zera a cada leitura do health)
 const store = load(), profiles = store.players;   // código do aparelho -> perfil salvo
@@ -80,7 +81,7 @@ wss.on('connection', ws => {
       let x = num(m.x, T * 2, (W - 2) * T, me.x), y = num(m.y, T * 2, (H - 2) * T, me.y);
       const d = Math.hypot(x - me.x, y - me.y), lim = SPEED_MAX * dt + 8;
       if (d > lim) { x = me.x + (x - me.x) / d * lim; y = me.y + (y - me.y) / d * lim; }   // não deixa teleportar
-      me.x = x; me.y = y; me.dn = num(m.dn, 0, 7, me.dn) | 0; me.mv = m.mv ? 1 : 0; me.run = m.run ? 1 : 0; me.inW = m.inW ? 1 : 0;
+      me.at = now; me.x = x; me.y = y; me.dn = num(m.dn, 0, 7, me.dn) | 0; me.mv = m.mv ? 1 : 0; me.run = m.run ? 1 : 0; me.inW = m.inW ? 1 : 0;
       me.wp = clean(m.wp, 20) || 'hm';
       const a = m.a; me.act = a && typeof a === 'object' ? { set: clean(a.set, 20), an: clean(a.an, 20), t: num(a.t, 0, 60, 0), n: num(a.n, 1, 64, 8) | 0, f: num(a.f, 1, 60, 12), loop: a.loop ? 1 : 0 } : null;
     } else if (m.t === 'h') {   // golpe num bicho (confere distância e ritmo)
@@ -129,10 +130,10 @@ setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogado
     for (const p of list) {
       if (p === me) continue;
       if (Math.abs(p.x - me.x) > NEAR || Math.abs(p.y - me.y) > NEAR) continue;
-      out.push([p.id, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.dn, p.mv, p.run, p.inW, p.wp, p.act]);
+      out.push([p.id, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.dn, p.mv, p.run, p.inW, p.wp, p.act, Math.round((p.at || nowA) - SRV0)]);
     }
-    send(me, { t: 'p', p: out });
-    if (tk % 2 === 0) send(me, { t: 'a', a: nearAnimals(me) });   // bichos andam devagar: 5 envios por segundo bastam e economizam internet
+    send(me, { t: 'p', ts: nowA - SRV0, p: out });
+    if (tk % 2 === 0) send(me, { t: 'a', ts: nowA - SRV0, a: nearAnimals(me) });   // bichos andam devagar: 5 envios por segundo bastam e economizam internet
   }
   const d = performance.now() - tm0; metr.sum += d; metr.n++; if (d > metr.max) metr.max = d;
 }, TICK);

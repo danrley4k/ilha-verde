@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 160, H = 160, VER = 'n185';
+const T = 64, W = 160, H = 160, VER = 'n188';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -714,6 +714,25 @@ const Ch = (() => {
   return C;
 })();
 /* ===== animais da floresta: só andar e correr (sem comportamento), quadros do atlas ===== */
+/* suavização de quem vem do servidor: guarda as últimas posições recebidas e desenha um pouquinho no passado, entre duas delas (movimento contínuo, sem degraus) */
+const SB = {
+  off: null,   /* diferença entre o relógio deste aparelho e o do servidor (suavizada) */
+  sync(ts) { const d = performance.now() - ts; SB.off = SB.off == null || Math.abs(d - SB.off) > 1500 ? d : SB.off + (d - SB.off) * .05; },
+  push(o, x, y, ts) {   /* ts = hora do servidor em que a posição valeu: o movimento sai igual ao original, mesmo com a rede irregular */
+    const b = o.buf || (o.buf = []), t = ts + SB.off;
+    if (b.length) { const l = b[b.length - 1]; if (ts === l[3]) return; if (Math.hypot(x - l[1], y - l[2]) > 400) b.length = 0; else if (t <= l[0]) return; }
+    b.push([t, x, y, ts]); if (b.length > 10) b.shift();
+  },
+  at(o, rt) {
+    const b = o.buf, n = b.length; if (!n) return null; if (n === 1 || rt <= b[0][0]) return b[0];
+    for (let i = n - 1; i > 0; i--) if (b[i - 1][0] <= rt) {
+      const a = b[i - 1], d = b[i];
+      if (rt > d[0]) { const dt = (d[0] - a[0]) / 1000 || .1, e = Math.min(.12, (rt - d[0]) / 1000); return [0, d[1] + (d[1] - a[1]) / dt * e, d[2] + (d[2] - a[2]) / dt * e]; }
+      const u = (rt - a[0]) / (d[0] - a[0] || 1); return [0, a[1] + (d[1] - a[1]) * u, a[2] + (d[2] - a[2]) * u];
+    }
+    return b[0];
+  }
+};
 const An = (() => {
   const SP = [   /* nome no atlas, quantidade no mapa todo, velocidades andar/correr (px/s), modo rápido (run ou fly), escala */
     ['wolf', 80, 36.0, 101.2], ['urso', 40, 30.0, 93.8], ['boar', 120, 28.5, 81.0], ['deer', 120, 31.5, 96.0], ['fawn', 80, 33.0, 88.5], ['rabbit', 160, 27.0, 90.0], ['fox', 80, 33.0, 105.0], ['esquilo', 120, 34.5, 93.8], ['lince', 80, 33.0, 96.0],
@@ -744,7 +763,7 @@ const An = (() => {
   const C = Ch;
   R.A = A;
   R.tick = dt => {
-    if (R.on) { const k = Math.min(1, dt * 10); for (const o of A) { o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; if (o.bt > 0) o.bt -= dt; } return; }   /* online: o servidor manda onde cada bicho está */
+    if (R.on) { const rta = performance.now() - 260; for (const o of A) { const s = SB.at(o, rta); if (s) { o.x = s[1]; o.y = s[2]; } if (o.bt > 0) o.bt -= dt; } return; }   /* online: o servidor manda onde cada bicho está */
     for (let k = R.respawnQ.length - 1; k >= 0; k--) { const q = R.respawnQ[k]; q.t -= dt; if (q.t <= 0) { R.respawnQ.splice(k, 1); const sp = M && M.sprites[q.nm], row = SP.find(r => r[0] === q.nm); if (sp && row) { let ax = 0, ay = 0; for (let t = 0; t < 30; t++) { ax = rnd(T * 3, (W - 3) * T); ay = rnd(T * 3, (H - 3) * T); if (!Ter.blocked(ax, ay) && Math.hypot(ax - P.x, ay - P.y) > 1800) break; } const o = { nm: q.nm, w: row[2], r: row[3], fast: row[4] || 'run', x: ax, y: ay, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }; o.mhp = o.hp = HPT[o.nm] || 20; o.cd = 0; o.fear = 0; A.push(o); R.n = A.length; } } }
     for (let i = 0; i < A.length; i++) {
       const o = A[i]; if (Math.abs(P.x - o.x) > 2400 || Math.abs(P.y - o.y) > 2400) continue; o.tm -= dt;
@@ -816,13 +835,13 @@ const An = (() => {
   let ct = 0, cr = 0; const CT0 = () => ct, CTR = o => o.run ? cr : ct; R.clock = dt => { ct = Math.floor(Ch.at * 9); cr = Math.floor(Ch.at * 13); };
   R.ready = () => ok; R.warm = () => { for (const [nm] of SP) if (M.sprites[nm] && !SC.has(nm)) build(nm); };
   const SPM = new Map(SP.map(r => [r[0], r])), NA = new Map(); R.on = false; R.out = null;
-  R.netSnap = list => {   /* online: lista de bichos vinda do servidor [id, nome, x, y, dir, correndo, mordida] */
+  R.netSnap = (list, ts) => {   /* online: lista de bichos vinda do servidor [id, nome, x, y, dir, correndo, mordida] */
     if (!ok) return; clearTimeout(R.offT); if (!R.on) { R.on = true; A.length = 0; NA.clear(); }
     const seen = new Set(); A.length = 0;
     for (const q of list) {
       let o = NA.get(q[0]);
       if (!o) { const row = SPM.get(q[1]), sp = M.sprites[q[1]]; if (!row || !sp) continue; o = { id: q[0], nm: q[1], w: row[2], r: row[3], fast: row[4] || 'run', x: q[2], y: q[3], tx: q[2], ty: q[3], dn: q[4], run: false, bt: 0, ph: q[0] % 8, a: sp.anchor, tm: 1, hp: 1, mhp: 1, cd: 0, fear: 0 }; NA.set(q[0], o); }
-      o.tx = q[2]; o.ty = q[3]; o.dn = q[4]; o.run = !!q[5]; o.bt = q[6]; o.pk = q[7] | 0; o.lift = q[8] | 0; seen.add(q[0]); A.push(o);
+      SB.push(o, q[2], q[3], ts); o.tx = q[2]; o.ty = q[3]; o.dn = q[4]; o.run = !!q[5]; o.bt = q[6]; o.pk = q[7] | 0; o.lift = q[8] | 0; seen.add(q[0]); A.push(o);
     }
     for (const id of NA.keys()) if (!seen.has(id)) NA.delete(id);
     R.n = A.length;
@@ -1013,11 +1032,11 @@ const Net = (() => {
     w.onopen = () => { back = 2000; w.send(JSON.stringify({ t: 'join', name: nick, x: Math.round(P.x), y: Math.round(P.y), hp: HUD.S.hp, food: HUD.S.food, wat: HUD.S.wat, tok: token(), inv: window.__inv ? window.__inv() : null })); };
     w.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.t === 'welcome') { okc = true; me = m.id; An.out = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }; Chat.log('info', '🌐 Online como ' + m.name + ' (' + m.online + ' jogando)'); chatBox(); }
+      if (m.t === 'welcome') { okc = true; SB.off = null; me = m.id; An.out = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }; Chat.log('info', '🌐 Online como ' + m.name + ' (' + m.online + ' jogando)'); chatBox(); }
       else if (m.t === 'j') { if (!R.has(m.id)) R.set(m.id, { id: m.id, name: m.name, x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }); else R.get(m.id).name = m.name; Chat.log('info', '🌐 ' + m.name + ' entrou'); }
       else if (m.t === 'l') { const r = R.get(m.id); if (r) Chat.log('info', '🌐 ' + r.name + ' saiu'); R.delete(m.id); }
-      else if (m.t === 'p') { seq++; for (const q of m.p) { let r = R.get(q[0]); if (!r) { r = { id: q[0], name: '?', x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }; R.set(q[0], r); } if (!r.seen) { r.x = q[1]; r.y = q[2]; r.seen = 1; } r.tx = q[1]; r.ty = q[2]; r.dn = q[3]; r.mv = q[4]; r.run = q[5]; r.inW = q[6]; r.wp = +q[7] || 0; r.act = q[8] ? { set: q[8].set, an: q[8].an, t: q[8].t, n: q[8].n, f: q[8].f, loop: q[8].loop, then: null } : null; r.n = seq; } }
-      else if (m.t === 'a') An.netSnap(m.a);
+      else if (m.t === 'p') { seq++; SB.sync(m.ts); for (const q of m.p) { let r = R.get(q[0]); if (!r) { r = { id: q[0], name: '?', x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }; R.set(q[0], r); } if (!r.seen) { r.x = q[1]; r.y = q[2]; r.seen = 1; r.tx = q[1]; r.ty = q[2]; } SB.push(r, q[1], q[2], q[9] == null ? m.ts : q[9]); r.tx = q[1]; r.ty = q[2]; r.dn = q[3]; r.mv = q[4]; r.run = q[5]; r.inW = q[6]; r.wp = +q[7] || 0; r.act = q[8] ? { set: q[8].set, an: q[8].an, t: q[8].t, n: q[8].n, f: q[8].f, loop: q[8].loop, then: null } : null; r.n = seq; } }
+      else if (m.t === 'a') { SB.sync(m.ts); An.netSnap(m.a, m.ts); }
       else if (m.t === 'trees') { gone.clear(); for (const k of m.g) gone.add(k); }
       else if (m.t === 'tg') { if (m.g) gone.add(m.k); else gone.delete(m.k); }
       else if (m.t === 'st') { const S = HUD.S; S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
@@ -1036,7 +1055,7 @@ const Net = (() => {
     w.onerror = () => {};
   }
   const API = {
-    status: st, on: () => want,
+    peers: () => [...R.values()], status: st, on: () => want,
     connect(u, name) { if (ws) { want = false; try { ws.close(); } catch (e) {} } url = u; nick = String(name || '').slice(0, 16); want = true; back = 2000; try { localStorage.setItem('uc_srv', u); localStorage.setItem('uc_nome', nick); } catch (e) {} open(); },
     stop() { want = false; okc = false; An.out = null; An.netOff(); try { localStorage.removeItem('uc_srv'); } catch (e) {} if (ws) try { ws.close(); } catch (e) {} R.clear(); const c = document.getElementById('cin'); if (c) c.remove(); },
     live() { return okc; },
@@ -1053,8 +1072,8 @@ const Net = (() => {
       const nowp = performance.now();
       if (nowp - pgT > 3000 && ws && ws.readyState === 1) { pgT = nowp; ws.send(JSON.stringify({ t: 'pg', n: nowp })); }
       if (nowp - lgT > 30000 && ping) { lgT = nowp; Chat.log('info', '📶 Online: ping ' + ping + ' ms · ' + Math.round(fps) + ' fps · ' + (R.size + 1) + ' jogando'); } HUD.S.t = (Math.floor(Date.now() / 1000) * 2) % 1440;   /* online: hora do dia igual para todos (1 dia = 12 min reais, pelo relógio) */
-      for (const r of R.values()) { const k = Math.min(1, dt * 12); r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; if (r.act) r.act.t += dt; }
-      acc += dt; if (acc < .1) return; acc = 0;
+      const rtp = performance.now() - 150; for (const r of R.values()) { const s = SB.at(r, rtp); if (s) { r.x = s[1]; r.y = s[2]; } if (r.act) r.act.t += dt; }   /* outro jogador: desenhado 0,15 s no passado, entre duas posições recebidas */
+      acc += dt; if (acc < .095) return; acc = acc > .2 ? 0 : acc - .1;
       if (ws && ws.readyState === 1) { const a = P.act; ws.send(JSON.stringify({ t: 's', x: Math.round(P.x), y: Math.round(P.y), dn: P.dn == null ? 2 : P.dn, mv: P.mv ? 1 : 0, run: P.run ? 1 : 0, inW: P.inW ? 1 : 0, wp: Ch.weap, a: a ? { set: a.set, an: a.an, t: +a.t.toFixed(3), n: a.n, f: a.f, loop: a.loop ? 1 : 0 } : null })); }
     },
     collect(cx, cy, vw, vh) { vis.length = 0; if (!okc) return; for (const r of R.values()) { if (r.n !== seq || !r.seen) continue; if (r.x < cx - 120 || r.x > cx + vw + 120 || r.y < cy - 60 || r.y > cy + vh + 160) continue; vis.push(r); dpush(100000 + vis.length - 1, r.x, r.y); } },
