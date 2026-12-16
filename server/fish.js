@@ -20,6 +20,16 @@ function landSpot(o) {   // areia perto, na direção de algum lado: onde o peix
   const ds = []; for (let d = 0; d < 8; d++) { const a = d * .7854; for (const r of [90, 130, 170, 210, 250]) { const x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r; if (!blocked(x, y) && x > T * 2 && y > T * 2 && x < (W - 2) * T && y < (H - 2) * T) { ds.push({ x, y, a }); break; } } }
   return ds.length ? ds[(Math.random() * ds.length) | 0] : null;
 }
+function startJump(o) {   // pulo em arco de A até B (B certo, conhecido pelo cliente): quase sempre volta para a água; raramente cai na areia
+  let ls = Math.random() < .05 ? landSpot(o) : null, bx, by;
+  if (ls) { bx = ls.x; by = ls.y; o.a = ls.a; }
+  else {
+    const base = Math.round(o.a / .7854), D = rnd(95, 125); let found = false;
+    for (const k of [0, 1, -1, 2, -2]) { const a = (base + k) * .7854; bx = o.x + Math.cos(a) * D; by = o.y + Math.sin(a) * D; if (okF(bx, by) && okF((o.x + bx) / 2, (o.y + by) / 2)) { o.a = a; found = true; break; } }
+    if (!found) { o.t = rnd(1, 2); return; }   // sem espaço para pular: segue nadando
+  }
+  o.j = { ax: o.x, ay: o.y, bx, by, land: !!ls }; set(o, 2, JUMP);
+}
 export function stepFish(dt, players) {
   for (let k = respawn.length - 1; k >= 0; k--) { respawn[k] -= dt; if (respawn[k] <= 0) { respawn.splice(k, 1); make(); } }
   if (!players.length) return;
@@ -29,25 +39,24 @@ export function stepFish(dt, players) {
       if (o.t <= 0) {
         const r = Math.random();
         if (r < .16) set(o, 1, EAT * (Math.random() < .4 ? 2 : 1));   // come (parado, perto da superfície)
-        else if (r < .20) { const ls = Math.random() < .05 ? landSpot(o) : null; o.land = ls; if (ls) o.a = ls.a; set(o, 2, JUMP); }   // pula; raramente cai na areia
+        else if (r < .20) startJump(o);   // pula; raramente cai na areia
         else { o.a += (Math.random() - .5) * 2; o.t = rnd(1.5, 4.5); }
       }
       const nx = o.x + Math.cos(o.a) * o.sp * dt, ny = o.y + Math.sin(o.a) * o.sp * dt;
       if (okF(nx, ny)) { o.x = nx; o.y = ny; } else { o.a += 2.2 + Math.random(); o.t = Math.min(o.t, .6); }
     } else if (o.st === 1) { if (o.t <= 0) set(o, 0, rnd(1.5, 4)); }
     else if (o.st === 2) {
-      if (o.land) { const k = Math.min(1, dt / Math.max(.05, o.t)); o.x += (o.land.x - o.x) * k; o.y += (o.land.y - o.y) * k; }
-      else { const nx = o.x + Math.cos(o.a) * o.sp * 1.4 * dt, ny = o.y + Math.sin(o.a) * o.sp * 1.4 * dt; if (okF(nx, ny)) { o.x = nx; o.y = ny; } }
-      if (o.t <= 0) { if (o.land) { o.x = o.land.x; o.y = o.land.y; o.land = null; set(o, 3, FLOP); } else set(o, 0, rnd(1.5, 4)); }
+      const u = Math.min(1, 1 - o.t / JUMP); o.x = o.j.ax + (o.j.bx - o.j.ax) * u; o.y = o.j.ay + (o.j.by - o.j.ay) * u;
+      if (o.t <= 0) { o.x = o.j.bx; o.y = o.j.by; if (o.j.land) set(o, 3, FLOP); else set(o, 0, rnd(1.5, 4)); o.j = null; }
     }
     else if (o.st === 3) { if (o.t <= 0) set(o, 4, DIE); }
     else if (o.st === 4) { if (o.t <= 0) set(o, 5, BODY); }
     else if (o.st === 5) { if (o.t <= 0) { F.delete(id); respawn.push(BACK); } }
   }
 }
-/* peixes perto do jogador: [id, x, y, direção 0–7, estado, segundos no estado] */
+/* peixes perto do jogador: [id, x, y, direção 0–7, estado, segundos no estado, destino x e y do pulo] */
 export function nearFish(p, rx = 1400, ry = 1100) {
   const out = [], now = Date.now();
-  for (const o of F.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, Math.round(o.x), Math.round(o.y), ((Math.round(o.a / .7854) % 8) + 8) % 8, o.st, Math.round((now - o.ac0) / 100) / 10]); }
+  for (const o of F.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, Math.round(o.x), Math.round(o.y), ((Math.round(o.a / .7854) % 8) + 8) % 8, o.st, Math.round((now - o.ac0) / 100) / 10, o.st === 2 && o.j ? Math.round(o.j.bx) : 0, o.st === 2 && o.j ? Math.round(o.j.by) : 0]); }
   return out;
 }

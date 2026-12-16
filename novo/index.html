@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n193', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n194', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -531,19 +531,40 @@ const Wat = (() => {
   const okW = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx > 0 && ty > 0 && tx < W - 1 && ty < H - 1 && Ter.gd[ty * W + tx] === 6 && Ter.wl[ty * W + tx] >= 5; };
   const okF = (x, y) => okW(x, y) && okW(x + 30, y) && okW(x - 30, y) && okW(x, y + 30) && okW(x, y - 30) && okW(x + 21, y + 21) && okW(x - 21, y - 21) && okW(x + 21, y - 21) && okW(x - 21, y + 21);   /* o peixe inteiro (corpo de ~60 px) fica dentro da água, nunca com a ponta na areia */
   const NF = new Map(); let nfT = 0;   /* peixes do servidor (únicos, em número limitado): id -> peixe */
-  function netFish(list, ts) { nfT = performance.now(); const seen = new Set(); for (const q of list) { let o = NF.get(q[0]); if (!o) { o = { id: q[0], x: q[1], y: q[2] }; NF.set(q[0], o); } SB.push(o, q[1], q[2], ts); o.dn = q[3]; if (q[4] !== o.st) { o.st = q[4]; o.ds0 = performance.now() - q[5] * 1000; } seen.add(q[0]); } for (const id of NF.keys()) if (!seen.has(id)) NF.delete(id); }
-  const FA = { 0: ['nad', 17, true], 1: ['com', 17, true], 2: ['pul', 17, false], 3: ['deb', 17, true], 4: ['mor', 17, false], 5: ['mor', 17, false] };
-  function drawNetFish(cx, cy, now) {
-    const rta = performance.now() - 260;
-    for (const o of NF.values()) {
-      const sm = SB.at(o, rta); if (sm) { o.x = sm[1]; o.y = sm[2]; }
-      const X = o.x - cx, Y = o.y - cy; if (X < -60 || Y < -80 || X > vw + 60 || Y > vh + 60) continue;
-      const [an, n, lp] = FA[o.st] || FA[0], el = Math.max(0, (performance.now() - (o.ds0 || 0)) / 1000), i = o.st === 5 ? n - 1 : lp ? Math.floor(el * 10) % n : Math.min(n - 1, Math.floor(el * 10));
-      const w = spr('fv/' + an + '/' + D8[o.dn & 7] + '/' + i, [48, 48]); if (!w) continue;
-      const sc = .7, f = w.f, up = o.st === 2 ? Math.sin(Math.PI * Math.min(1, el / 1.7)) * 24 : 0;
-      ctx.globalAlpha = o.st >= 2 ? 1 : .7; ctx.drawImage(w.im, f[0], f[1], f[2], f[3], Math.round(X + w.ox * sc), Math.round(Y + 2 + w.oy * sc - up), Math.round(f[2] * sc), Math.round(f[3] * sc));
+  function netFish(list, ts) {
+    nfT = performance.now(); const seen = new Set(), now = performance.now();
+    for (const q of list) {
+      let o = NF.get(q[0]); if (!o) { o = { id: q[0], x: q[1], y: q[2] }; NF.set(q[0], o); }
+      SB.push(o, q[1], q[2], ts); o.dn = q[3];
+      if (q[4] === 2) { const u = Math.min(.9, q[5] / 1.7), bx = q[6], by = q[7]; o.jb = [bx, by]; if (o.st !== 2) o.ja = [(q[1] - u * bx) / (1 - u), (q[2] - u * by) / (1 - u)]; }   /* pulo: de A (saída) até B (queda), conhecidos pelo cliente */
+      if (q[4] !== o.st) { if (o.st === 2 && o.jb) { o.land = { x: o.jb[0], y: o.jb[1], t: now, sand: q[4] === 3 }; o.hold = now + 700; } o.st = q[4]; o.ds0 = now - q[5] * 1000; }
+      seen.add(q[0]);
     }
-    ctx.globalAlpha = 1;
+    for (const id of NF.keys()) if (!seen.has(id)) NF.delete(id);
+  }
+  const FA = { 0: ['nad', 17, true], 1: ['com', 17, true], 2: ['pul', 17, false], 3: ['deb', 17, true], 4: ['mor', 17, false], 5: ['mor', 17, false] };
+  /* ondas e respingos na água: anel que se abre (achatado pela perspectiva) e gotas que sobem e caem */
+  function ring(X, Y, age, life, R, a0) { if (age < 0 || age > life) return; const k = age / life, r = R * Math.pow(k, .6); ctx.strokeStyle = 'rgba(235,250,255,' + ((1 - k) * a0).toFixed(3) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(X, Y, r, r * .42, 0, 0, 6.2832); ctx.stroke(); }
+  function splash(X, Y, age, seed) { if (age < 0 || age > .55) return; const k = age / .55; ctx.fillStyle = 'rgba(240,252,255,' + (1 - k).toFixed(3) + ')'; for (let n = 0; n < 8; n++) { const a = n * .785 + seed, v = 26 + (n % 3) * 10, h = 24 + (n % 4) * 7; ctx.fillRect(Math.round(X + Math.cos(a) * v * k), Math.round(Y + Math.sin(a) * v * k * .45 - Math.sin(Math.PI * k) * h), 2, 2); } }
+  function drawNetFish(cx, cy, now) {
+    const pn = performance.now(), rta = pn - 260;
+    for (const o of NF.values()) {
+      const el = Math.max(0, (pn - (o.ds0 || 0)) / 1000), jump = o.st === 2 && o.ja && o.jb, u = jump ? Math.min(1, el / 1.7) : 0;
+      if (jump) { o.x = o.ja[0] + (o.jb[0] - o.ja[0]) * u; o.y = o.ja[1] + (o.jb[1] - o.ja[1]) * u; }
+      else if (o.land && pn < (o.hold || 0)) { o.x = o.land.x; o.y = o.land.y; }
+      else { const sm = SB.at(o, rta); if (sm) { o.x = sm[1]; o.y = sm[2]; } }
+      const X = o.x - cx, Y = o.y - cy; if (X < -140 || Y < -140 || X > vw + 140 || Y > vh + 140) continue;
+      /* ondas: saída (A), queda (B) e fisgada na superfície */
+      if (jump) { const AX = o.ja[0] - cx, AY = o.ja[1] - cy + 2; ring(AX, AY, el, 1.5, 34, .7); ring(AX, AY, el - .22, 1.3, 24, .5); splash(AX, AY, el, 0); }
+      if (o.land && !o.land.sand) { const age = (pn - o.land.t) / 1000, BX = o.land.x - cx, BY = o.land.y - cy + 2; if (age < 2) { ring(BX, BY, age, 1.8, 40, .75); ring(BX, BY, age - .25, 1.5, 28, .55); ring(BX, BY, age - .5, 1.2, 18, .4); splash(BX, BY, age, 1.2); } }
+      if (jump && el > 1.55) { const BX = o.jb[0] - cx, BY = o.jb[1] - cy + 2, age = el - 1.7; ring(BX, BY, age, 1.8, 40, .75); splash(BX, BY, age, 1.2); }
+      if (o.st === 1) { ring(X, Y + 2, el % .85, .85, 15, .55); }
+      const [an, n, lp] = FA[o.st] || FA[0], i = o.st === 5 ? n - 1 : lp ? Math.floor(el * 10) % n : Math.min(n - 1, Math.floor(el * 10));
+      const w = spr('fv/' + an + '/' + D8[o.dn & 7] + '/' + i, [48, 48]); if (!w) continue;
+      const sc = .7, f = w.f, h = jump ? Math.sin(Math.PI * u) * 28 : 0;
+      if (jump) { const sh = 1 - h / 60; ctx.fillStyle = 'rgba(0,25,55,' + (.3 * sh).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(X, Y + 6, 15 * sh, 6 * sh, 0, 0, 6.2832); ctx.fill(); }   /* sombra do peixe na água, some conforme ele sobe */
+      ctx.globalAlpha = o.st >= 2 ? 1 : .7; ctx.drawImage(w.im, f[0], f[1], f[2], f[3], Math.round(X + w.ox * sc), Math.round(Y + 2 + w.oy * sc - h), Math.round(f[2] * sc), Math.round(f[3] * sc)); ctx.globalAlpha = 1;
+    }
   }
   function fish(cx, cy, now) {
     if (performance.now() - nfT < 3000) { drawNetFish(cx, cy, now); return; }   /* online: peixes do servidor; offline: peixes soltos locais */   /* até 10 peixes nadando por perto, semitransparentes */

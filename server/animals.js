@@ -116,7 +116,7 @@ const DEAD_MS = 45000;   // o corpo fica no chão por 45 s
 export const STATS = { hunts: 0, kills: 0, giveups: 0 };
 function kill(o) { o.dead = Date.now(); o.hp = 0; o.run = false; o.bt = 0; o.eat = 0; o.prey = 0; o.flT = 0; o.fear = 0; o.ac = ''; respawn.push({ nm: o.nm, t: 150 }); }
 const angDiff = (a, b) => Math.abs(((a - b + 9.4248) % 6.2832) - 3.1416);
-const bad = (o, x, y) => x < EDGE || x > (W - 3) * T || y < EDGE || y > (H - 3) * T || (o.nm === 'gator' ? safe(x, y, 150) : o.fast !== 'fly' ? (o.nm === 'caranguejo' ? !safe(x, y, 14) || safe(x, y, 130) : !safe(x, y, 30)) : (o.nm === 'gull' && !o.run && !o.ac && blocked(x, y)));   // gaivota andando fica em terra; só voando passa pela água   // jacaré vive na água e na beirada (nunca longe dela)
+const bad = (o, x, y) => x < EDGE || x > (W - 3) * T || y < EDGE || y > (H - 3) * T || (o.nm === 'gator' ? safe(x, y, 150) : o.fast !== 'fly' ? (o.nm === 'caranguejo' ? !safe(x, y, 14) || safe(x, y, 130) : !safe(x, y, o.ac === 'drinkgo' ? 12 : 30)) : (o.nm === 'gull' && !o.run && !o.ac && blocked(x, y)));   // gaivota andando fica em terra; só voando passa pela água   // jacaré vive na água e na beirada (nunca longe dela)
 
 /* hábitos: o que cada bicho sabe fazer (só o que tem animação) e quanto dura [mín, máx] em segundos; down/wake = tempo de deitar/levantar */
 const HAB = {
@@ -191,7 +191,8 @@ function move(o, want, step, wander) {
   for (const k of [0, 1, -1, 2, -2, 3, -3]) order.push((base + k + 16) & 7);
   for (const d of order) {
     const a = d * .7854, c = Math.cos(a), s = Math.sin(a), nx = o.x + c * step, ny = o.y + s * step;
-    if (bad(o, o.x + c * 30, o.y + s * 30) || bad(o, nx, ny)) continue;
+    const la = o.ac === 'drinkgo' ? 10 : 30;
+    if (bad(o, o.x + c * la, o.y + s * la) || bad(o, nx, ny)) continue;
     o.dn = d; o.x = nx; o.y = ny; return true;
   }
   return false;
@@ -236,7 +237,7 @@ export function stepAnimals(dt, players, send) {
     if (o.ac === 'sleep' && nd < 100) interrupt(o);   // jogador chegou perto: acorda
     if (o.ac && o.ac !== 'drinkgo' && o.ac !== 'watergo' && o.ac !== 'landgo' && o.ac !== 'wake') { if ((o.acT -= dt) <= 0) endAct(o); continue; }   // comendo, bebendo, parado, se limpando, dormindo
     if (o.ac === 'wake') { continue; }
-    let want = null, wander = false, hold = false;
+    let want = null, wander = false, hold = false; o.hold = false;
     if (o.ac === 'watergo' || o.ac === 'landgo') {   // gaivota voa até a água (para boiar/pescar) ou de volta para a areia
       o.acT -= dt; const a = o.dd * .7854; o.run = true;
       const arrived = o.ac === 'watergo' ? blocked(o.x, o.y) : safe(o.x, o.y, 20);
@@ -246,14 +247,14 @@ export function stepAnimals(dt, players, send) {
     }
     if (o.ac === 'drinkgo') {   // anda até a beira da água
       o.acT -= dt; const a = o.dd * .7854, c = Math.cos(a), sn = Math.sin(a);
-      if (blocked(o.x + c * 70, o.y + sn * 70)) { setAc(o, 'drink', rnd(...HAB[o.nm].drink)); o.dn = o.dd; continue; }
+      if (blocked(o.x + c * 36, o.y + sn * 36)) { setAc(o, 'drink', rnd(...HAB[o.nm].drink)); o.dn = o.dd; continue; }
       if (o.acT <= 0) { o.ac = ''; o.tm = rnd(2, 5); continue; }
       o.run = false; if (!move(o, a, o.w * dt, false)) { o.ac = ''; o.tm = rnd(2, 5); } continue;
     }
     if (o.fear > 0) { o.fear -= dt; want = Math.atan2(o.y - np.y, o.x - np.x); o.run = true; }   // machucado pelo jogador: foge
     else if (onPlayer) {
       want = Math.atan2(np.y - o.y, np.x - o.x); o.run = true;
-      if (nd < 40) { hold = true; if (o.cd <= 0) { o.cd = pr[1]; o.bt = .7; send(np, { t: 'd', d: pr[0], nm: o.nm }); } }
+      if (nd < 40) { hold = true; o.dn = ((Math.round(want / .7854) % 8) + 8) & 7; if (o.cd <= 0) { o.cd = pr[1]; o.bt = .7; send(np, { t: 'd', d: pr[0], nm: o.nm }); } }
     }
     else if (o.flT > 0) { o.flT -= dt; if (o.react > 0) { o.react -= dt; hold = true; } else { want = Math.atan2(o.y - o.fl.y, o.x - o.fl.x); o.run = true; } }   // percebeu o predador: pára um instante e foge (mantém a fuga por um tempo mínimo)
     else if (o.prey) {
@@ -262,6 +263,7 @@ export function stepAnimals(dt, players, send) {
       else {
         o.huntT -= dt; const d = Math.hypot(q.x - o.x, q.y - o.y); want = Math.atan2(q.y - o.y, q.x - o.x);
         o.run = d < 190; o.burst = d < 190;   // chega de mansinho (sem ser notado) e dispara no final
+        if (d < 48 && o.cd > 0 && !(o.bt > 0)) { hold = true; o.dn = ((Math.round(want / .7854) % 8) + 8) & 7; }   // colado na presa esperando o próximo bote: fica parado (não corre no lugar)
         if (d < 48 && o.cd <= 0) {   // bote
           o.cd = ACD[o.nm]; o.bt = .7; q.hp -= ADMG[o.nm]; q.flT = 3; q.fl = { x: o.x, y: o.y }; q.stun = .45;
           if (q.hp <= 0) { kill(q); STATS.kills++; o.prey = 0; o.eat = 15; o.sat = 240; o.run = false; hold = true; }
@@ -269,8 +271,8 @@ export function stepAnimals(dt, players, send) {
         if (o.prey && o.huntT <= 0) { o.prey = 0; o.sat = 20; STATS.giveups++; }   // desistiu: a presa escapou
       }
     }
-    if (o.bt > 0) { o.bt -= dt; continue; }
-    if (hold) continue;
+    if (o.bt > 0) { o.bt -= dt; o.run = false; continue; }
+    if (hold) { o.run = false; o.hold = true; continue; }
     if (want === null) {   // sem pressa: caminha devagar, de vez em quando para, come, bebe, se limpa ou dorme
       o.run = false; o.burst = false;
       if (o.tm <= 0) { chooseAct(o); if (o.ac) continue; o.tm = rnd(3, 8); o.dn = (o.dn + [0, 0, 1, -1, 2, -2][(Math.random() * 6) | 0] + 8) & 7; }
@@ -285,7 +287,7 @@ export function stepAnimals(dt, players, send) {
 /* bichos perto do jogador: [id, nome, x, y, direção, correndo, tempo de mordida, pousado, altura, estado (0 normal, 1 morto, 2 comendo), segundos desde a morte] */
 export function nearAnimals(p, rx = 1700, ry = 1400) {
   const out = [], now = Date.now();
-  for (const o of A.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, o.nm, Math.round(o.x), Math.round(o.y), o.dn, o.run ? 1 : 0, o.bt > 0 ? Math.round(o.bt * 100) / 100 : 0, o.pk ? 1 : 0, o.pk ? o.lift : 0, o.dead ? 1 : o.eat > 0 ? 2 : o.ac && ACODE[o.ac] ? ACODE[o.ac] : 0, o.dead ? Math.round((now - o.dead) / 100) / 10 : o.ac0 && o.ac && ACODE[o.ac] ? Math.round((now - o.ac0) / 100) / 10 : 0]); }
+  for (const o of A.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, o.nm, Math.round(o.x), Math.round(o.y), o.dn, o.run ? 1 : 0, o.bt > 0 ? Math.round(o.bt * 100) / 100 : 0, o.pk ? 1 : 0, o.pk ? o.lift : 0, o.dead ? 1 : o.eat > 0 ? 2 : o.ac && ACODE[o.ac] ? ACODE[o.ac] : o.hold ? 3 : 0, o.dead ? Math.round((now - o.dead) / 100) / 10 : o.ac0 && o.ac && ACODE[o.ac] ? Math.round((now - o.ac0) / 100) / 10 : 0]); }
   return out;
 }
 
