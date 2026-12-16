@@ -116,11 +116,11 @@ const DEAD_MS = 45000;   // o corpo fica no chão por 45 s
 export const STATS = { hunts: 0, kills: 0, giveups: 0 };
 function kill(o) { o.dead = Date.now(); o.hp = 0; o.run = false; o.bt = 0; o.eat = 0; o.prey = 0; o.flT = 0; o.fear = 0; o.ac = ''; respawn.push({ nm: o.nm, t: 150 }); }
 const angDiff = (a, b) => Math.abs(((a - b + 9.4248) % 6.2832) - 3.1416);
-const bad = (o, x, y) => x < EDGE || x > (W - 3) * T || y < EDGE || y > (H - 3) * T || (o.nm === 'gator' ? safe(x, y, 150) : o.fast !== 'fly' && !safe(x, y, o.nm === 'caranguejo' ? 14 : 30));   // jacaré vive na água e na beirada (nunca longe dela)
+const bad = (o, x, y) => x < EDGE || x > (W - 3) * T || y < EDGE || y > (H - 3) * T || (o.nm === 'gator' ? safe(x, y, 150) : o.fast !== 'fly' ? (o.nm === 'caranguejo' ? !safe(x, y, 14) || safe(x, y, 130) : !safe(x, y, 30)) : (o.nm === 'gull' && !o.run && !o.ac && blocked(x, y)));   // gaivota andando fica em terra; só voando passa pela água   // jacaré vive na água e na beirada (nunca longe dela)
 
 /* hábitos: o que cada bicho sabe fazer (só o que tem animação) e quanto dura [mín, máx] em segundos; down/wake = tempo de deitar/levantar */
 const HAB = {
-  wolf: { idle: [3, 8] },
+  wolf: { idle: [3, 8], drink: [6, 10], groom: [3, 5], sleep: [25, 50], down: 1.5, wake: 1 },   // groom do lobo = uivar
   urso: { eat: [8, 16], drink: [6, 10], idle: [3, 8], sleep: [25, 50], wake: 1 },
   boar: { eat: [8, 16], idle: [3, 8], sleep: [25, 50], down: 1.4, wake: 1.3 },
   deer: { eat: [8, 16], idle: [3, 8], sleep: [25, 50], down: .7, wake: .6 },
@@ -130,8 +130,8 @@ const HAB = {
   esquilo: { eat: [5, 10], groom: [3, 6], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
   lince: { groom: [3, 6], idle: [3, 8], sleep: [25, 50], down: 1, wake: 1 },
   gator: { idle: [4, 10], sleep: [30, 60], wake: 1 },
-  caranguejo: { eat: [4, 8], groom: [3, 5], idle: [2, 5] },
-  gull: { eat: [4, 8], groom: [3, 6], idle: [3, 8], sleep: [20, 40] },
+  caranguejo: { eat: [4, 8], groom: [3, 6], idle: [2, 5] },   // groom do caranguejo = cavar; hide = se esconder (defender) quando alguém chega perto
+  gull: { eat: [6, 12], groom: [3, 6], idle: [3, 8], sleep: [20, 40], float: [8, 16], fish: [3, 4] },   // gaivota: bica na areia, boia na água, pesca
   urubu: { idle: [4, 10] },
   fox_cria: { eat: [4, 8], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
   rabbit_cria: { eat: [4, 8], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
@@ -139,13 +139,17 @@ const HAB = {
   esquilo_cria: { eat: [4, 8], groom: [3, 5], idle: [2, 6], sleep: [20, 40] },
 };
 const GRAZER = new Set(['urso', 'boar', 'deer', 'fawn', 'rabbit', 'esquilo', 'rabbit_cria', 'fox_cria', 'esquilo_cria']);   // só comem em terreno de grama
-const NOCT = new Set(['fox', 'lince', 'fox_cria', 'lince_cria', 'urso']);   // dormem mais de dia
-export const ACODE = { eat: 2, idle: 3, drink: 4, sleep: 5, groom: 6, down: 7, wake: 8 };   // estado enviado ao cliente (0 andando, 1 morto)
+const NOCT = new Set(['fox', 'lince', 'fox_cria', 'lince_cria', 'urso', 'wolf']);   // dormem mais de dia
+export const ACODE = { eat: 2, idle: 3, drink: 4, sleep: 5, groom: 6, down: 7, wake: 8, float: 9, dive: 10, fish: 11, hide: 12 };   // estado enviado ao cliente (0 andando, 1 morto)
 const isNight = () => { const m = (Math.floor(Date.now() / 1000) * 2) % 1440; return m < 300 || m > 1140; };   // mesma hora do jogo
 const grass = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx >= 0 && ty >= 0 && tx < W && ty < H && gm[ty * W + tx] === 1; };
 const setAc = (o, ac, t) => { o.ac = ac; o.acT = t; o.ac0 = Date.now(); o.run = false; };
 function waterDir(o) {   // direção (0–7) onde há água por perto, ou -1
   const ds = []; for (let d = 0; d < 8; d++) { const a = d * .7854, c = Math.cos(a), s = Math.sin(a); for (const r of [90, 150, 230, 330, 420]) if (blocked(o.x + c * r, o.y + s * r)) { ds.push([r, d]); break; } }
+  if (!ds.length) return -1; ds.sort((p, q) => p[0] - q[0]); return ds[0][1];
+}
+function landDir(o) {   // direção (0–7) da terra firme mais perto, ou -1
+  const ds = []; for (let d = 0; d < 8; d++) { const a = d * .7854, c = Math.cos(a), sn = Math.sin(a); for (const r of [60, 120, 200, 300, 420]) if (safe(o.x + c * r, o.y + sn * r, 20)) { ds.push([r, d]); break; } }
   if (!ds.length) return -1; ds.sort((p, q) => p[0] - q[0]); return ds[0][1];
 }
 function chooseAct(o) {   // fim de uma caminhada: decide o que fazer em seguida (caminhar mais, parar, comer, beber, se limpar, dormir)
@@ -156,9 +160,12 @@ function chooseAct(o) {   // fim de uma caminhada: decide o que fazer em seguida
   if (h.eat && (!GRAZER.has(o.nm) || grass(o.x, o.y))) opts.push(['eat', 3]);
   if (h.groom) opts.push(['groom', 1.5]);
   if (h.drink) opts.push(['drink', 1.5]);
+  if (h.float && !(o.nm === 'gull' && wet)) { opts.push(['float', 1.2]); opts.push(['fish', 1.2]); }
+  if (o.nm === 'gull') { for (const q of opts) if (q[0] === 'eat') q[1] = 6; }   // gaivota passa mais tempo bicando na areia
   if (h.sleep && !wet) opts.push(['sleep', sleepy]);   // jacaré só dorme/descansa em terra
   let r = Math.random() * opts.reduce((a, q) => a + q[1], 0), pick = 'walk'; for (const q of opts) { if ((r -= q[1]) < 0) { pick = q[0]; break; } }
   if (pick === 'walk') return;
+  if (pick === 'float' || pick === 'fish') { const d = waterDir(o); if (d < 0) return; o.dd = d; o.then = pick; setAc(o, 'watergo', 14); return; }
   if (pick === 'drink') { const d = waterDir(o); if (d < 0) return; o.dd = d; setAc(o, 'drinkgo', 16); return; }
   if (pick === 'sleep' && h.down) { o.slT = rnd(...h.sleep); setAc(o, 'down', h.down); return; }
   setAc(o, pick, rnd(...h[pick]));
@@ -167,6 +174,9 @@ function endAct(o) {   // acabou o tempo da atividade (ou foi interrompida): pas
   const h = HAB[o.nm] || {};
   if (o.ac === 'down') { setAc(o, 'sleep', o.slT || 30); return; }
   if (o.ac === 'sleep' && h.wake) { setAc(o, 'wake', h.wake); return; }
+  if (o.ac === 'dive') { setAc(o, 'fish', 2.2); return; }
+  if (o.ac === 'fish') { if (Math.random() < .55) setAc(o, 'eat', rnd(3, 5)); else setAc(o, 'float', rnd(4, 8)); return; }
+  if ((o.ac === 'float' || (o.ac === 'eat' && blocked(o.x, o.y))) && o.nm === 'gull') { const d = landDir(o); if (d >= 0) { o.dd = d; setAc(o, 'landgo', 14); return; } }
   o.ac = ''; o.tm = rnd(3, 8);
 }
 function interrupt(o) {   // assustou: larga o que fazia (dormindo, levanta primeiro quando sabe)
@@ -220,12 +230,20 @@ export function stepAnimals(dt, players, send) {
     o.eat = 0;
     if ((o.sn = (o.sn || 0) - dt) <= 0) { o.sn = .25 + Math.random() * .1; sense(o); }
     if (o.ac === 'down' || o.ac === 'wake') { if ((o.acT -= dt) <= 0) endAct(o); continue; }   // deitando / levantando: termina antes de qualquer coisa
+    if (o.nm === 'caranguejo' && nd < 140 && o.ac !== 'hide' && o.ac !== 'dive') setAc(o, 'hide', rnd(2.5, 4));   // caranguejo se esconde/defende quando alguém chega perto
     const urgent = o.fear > 0 || onPlayer || o.flT > 0 || o.prey;
     if (urgent && o.ac) interrupt(o);
     if (o.ac === 'sleep' && nd < 100) interrupt(o);   // jogador chegou perto: acorda
-    if (o.ac && o.ac !== 'drinkgo' && !(o.ac === 'wake')) { if ((o.acT -= dt) <= 0) endAct(o); continue; }   // comendo, bebendo, parado, se limpando, dormindo
+    if (o.ac && o.ac !== 'drinkgo' && o.ac !== 'watergo' && o.ac !== 'landgo' && o.ac !== 'wake') { if ((o.acT -= dt) <= 0) endAct(o); continue; }   // comendo, bebendo, parado, se limpando, dormindo
     if (o.ac === 'wake') { continue; }
     let want = null, wander = false, hold = false;
+    if (o.ac === 'watergo' || o.ac === 'landgo') {   // gaivota voa até a água (para boiar/pescar) ou de volta para a areia
+      o.acT -= dt; const a = o.dd * .7854; o.run = true;
+      const arrived = o.ac === 'watergo' ? blocked(o.x, o.y) : safe(o.x, o.y, 20);
+      if (arrived) { if (o.ac === 'watergo') { o.run = false; setAc(o, o.then === 'fish' ? 'dive' : 'float', o.then === 'fish' ? 1 : rnd(...HAB.gull.float)); } else { o.ac = ''; o.run = false; o.tm = rnd(2, 5); } continue; }
+      if (o.acT <= 0) { o.ac = ''; o.run = false; o.tm = rnd(2, 4); continue; }
+      move(o, a, o.r * .7 * dt, false); continue;
+    }
     if (o.ac === 'drinkgo') {   // anda até a beira da água
       o.acT -= dt; const a = o.dd * .7854, c = Math.cos(a), sn = Math.sin(a);
       if (blocked(o.x + c * 70, o.y + sn * 70)) { setAc(o, 'drink', rnd(...HAB[o.nm].drink)); o.dn = o.dd; continue; }
@@ -267,7 +285,7 @@ export function stepAnimals(dt, players, send) {
 /* bichos perto do jogador: [id, nome, x, y, direção, correndo, tempo de mordida, pousado, altura, estado (0 normal, 1 morto, 2 comendo), segundos desde a morte] */
 export function nearAnimals(p, rx = 1700, ry = 1400) {
   const out = [], now = Date.now();
-  for (const o of A.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, o.nm, Math.round(o.x), Math.round(o.y), o.dn, o.run ? 1 : 0, o.bt > 0 ? Math.round(o.bt * 100) / 100 : 0, o.pk ? 1 : 0, o.pk ? o.lift : 0, o.dead ? 1 : o.eat > 0 ? 2 : o.ac && o.ac !== 'drinkgo' ? ACODE[o.ac] : 0, o.dead ? Math.round((now - o.dead) / 100) / 10 : o.ac0 && o.ac && o.ac !== 'drinkgo' ? Math.round((now - o.ac0) / 100) / 10 : 0]); }
+  for (const o of A.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, o.nm, Math.round(o.x), Math.round(o.y), o.dn, o.run ? 1 : 0, o.bt > 0 ? Math.round(o.bt * 100) / 100 : 0, o.pk ? 1 : 0, o.pk ? o.lift : 0, o.dead ? 1 : o.eat > 0 ? 2 : o.ac && ACODE[o.ac] ? ACODE[o.ac] : 0, o.dead ? Math.round((now - o.dead) / 100) / 10 : o.ac0 && o.ac && ACODE[o.ac] ? Math.round((now - o.ac0) / 100) / 10 : 0]); }
   return out;
 }
 

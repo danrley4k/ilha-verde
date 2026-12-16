@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n192', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n193', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -823,7 +823,9 @@ const An = (() => {
     let v = 0; for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.x > cx - 160 && o.x < cx + vw + 160 && o.y > cy - 80 && o.y < cy + vh + 200) { dpush(10 + i, o.x, o.y); v++; } } R.vis = v;
   };
   const SC = new Map();   /* por bicho: quadros prontos por animação e direção (montados uma vez, sem criar textos a cada desenho) */
-  function build(nm) { const sp = M.sprites[nm], S = {}; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat', 'idle', 'drink', 'sleep', 'sleep_start', 'sleep_in', 'sleepdown', 'lie', 'wake', 'stand', 'groom', 'lick', 'preen', 'dig', 'sniff', 'bask', 'rest', 'swim', 'swim2']) { const am = sp.anims[an]; if (!am) continue; S[an] = []; for (let d = 0; d < 8; d++) { const k = am.dirs[DN[d]] || 8, L = []; for (let i = 0; i < k; i++) { const f = M.frames[nm + '/' + an + '/' + DN[d] + '/' + i]; if (f) L.push({ f, im: null }); } S[an].push(L); } } SC.set(nm, S); return S; }
+  const AL = { wolf: { eat: 'wolf_c', drink: 'wolf_c', rest: 'wolf_c', die: 'wolf_d', sleep: 'wolf_sleep', wake: 'wolf_sleep', sleep_start: 'wolf_sit', howl: 'wolf_howl' } };   /* animações que ficam em outros conjuntos do atlas (o lobo tem vários) */
+  const setOf = (nm, an) => (AL[nm] && AL[nm][an]) || nm;
+  function build(nm) { const sp = M.sprites[nm], S = {}; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat', 'idle', 'drink', 'sleep', 'sleep_start', 'sleep_in', 'sleepdown', 'lie', 'wake', 'stand', 'groom', 'lick', 'preen', 'dig', 'sniff', 'bask', 'rest', 'swim', 'swim2', 'howl', 'float', 'dive', 'fish', 'flee']) { const sn = setOf(nm, an), sq = M.sprites[sn], am = sq && sq.anims[an]; if (!am) continue; S[an] = []; S[an].anc = sq.anchor; for (let d = 0; d < 8; d++) { const k = am.dirs[DN[d]] || 8, L = []; for (let i = 0; i < k; i++) { const f = M.frames[sn + '/' + an + '/' + DN[d] + '/' + i]; if (f) L.push({ f, im: null }); } S[an].push(L); } } SC.set(nm, S); return S; }
   /* sombra projetada dos bichos: silhueta preta de cada quadro (andar/correr/voar, 8 direções) num atlas, desenhada esticada pelo sol como a do personagem */
   /* atlas dos bichos: todos os quadros (andar/correr/voar, 8 direções) juntos em poucas imagens grandes, para a GPU não trocar de imagem a cada bicho (eram 19 páginas); as silhuetas das sombras projetadas usam o mesmo desenho */
   let LAY = null;
@@ -853,11 +855,11 @@ const An = (() => {
     const K = dpr * Z, ga = ctx.globalAlpha; ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(K, 0, SUN.kx * K, SUN.ky * K, x * K, y * K); const kk = SCL[o.nm] || 1; ctx.drawImage(s.bm, s.x, s.y, f[2], f[3], (f[4] - o.a[0]) * kk, (f[5] - o.a[1]) * kk, f[2] * kk, f[3] * kk); ctx.setTransform(K, 0, 0, K, 0, 0); ctx.globalAlpha = ga;
   };
   const ATK = { wolf: 'bite', urso: 'attack', boar: 'bite', deer: 'attack', fox: 'pounce', lince: 'pounce', gator: 'bite', gull: 'fight', caranguejo: 'defend' };   /* animação de ataque de cada bicho */
-  const ANM = { 2: ['eat', 'idle'], 3: ['idle'], 4: ['drink', 'idle'], 5: ['sleep', 'lie', 'bask', 'rest', 'idle'], 6: ['groom', 'lick', 'preen', 'dig', 'idle'], 7: ['sleep_in', 'sleepdown', 'sleep_start', 'lie', 'sleep'], 8: ['wake', 'stand', 'idle'] };   /* estado vindo do servidor → animações (a primeira que o bicho tiver) */
+  const ANM = { 2: ['eat', 'peck', 'idle'], 3: ['idle'], 4: ['drink', 'idle'], 5: ['sleep', 'lie', 'bask', 'rest', 'idle'], 6: ['groom', 'lick', 'preen', 'dig', 'howl', 'idle'], 7: ['sleep_in', 'sleepdown', 'sleep_start', 'lie', 'sleep'], 8: ['wake', 'stand', 'idle'], 9: ['float', 'swim', 'idle'], 10: ['dive', 'fish'], 11: ['fish', 'eat'], 12: ['defend', 'dig', 'idle'] };   /* estado vindo do servidor → animações (a primeira que o bicho tiver) */
   const SCL = { deer: 1.25, rabbit: .8, gull: .85, woodpecker: 1.1, lion: 1.1, dragon: .8 };   /* tamanho de cada bicho, como no jogo antigo */
   R.draw = (i, x, y) => {
-    const o = A[i]; if (!o) return; const S = SC.get(o.nm) || build(o.nm), AT = S[ATK[o.nm]], bi = o.bt > 0 && AT && !o.dead; let L, fi, rot = 0;
-    const clip = (an) => { const am = M.sprites[o.nm].anims[an], l = S[an] && (S[an][o.dn] && S[an][o.dn].length ? S[an][o.dn] : S[an].find(z => z.length)); if (!l) return false; L = l; const t = Math.max(0, (performance.now() - (o.ds0 || 0)) / 1000) * (am.fps || 8); fi = am.loop ? Math.floor(t) % l.length : Math.min(l.length - 1, Math.floor(t)); return true; };
+    const o = A[i]; if (!o) return; const S = SC.get(o.nm) || build(o.nm), AT = S[ATK[o.nm]], bi = o.bt > 0 && AT && !o.dead; let L, fi, rot = 0, anc = o.a;
+    const clip = (an) => { const am = (M.sprites[setOf(o.nm, an)] || M.sprites[o.nm]).anims[an], l = S[an] && (S[an][o.dn] && S[an][o.dn].length ? S[an][o.dn] : S[an].find(z => z.length)); if (!l) return false; L = l; anc = S[an].anc || o.a; const t = Math.max(0, (performance.now() - (o.ds0 || 0)) / 1000) * (am.fps || 8); fi = am.loop ? Math.floor(t) % l.length : Math.min(l.length - 1, Math.floor(t)); return true; };
     if (o.dead) {   /* morto: toca a morte uma vez e fica no chão; sem animação de morte, tomba de lado */
       if (!clip('die')) { L = (S.walk || [])[o.dn]; fi = 0; rot = Math.min(1, Math.max(0, (performance.now() - (o.ds0 || 0)) / 1000) * 3) * (o.dn < 4 ? 1.5708 : -1.5708); }
     } else if (o.st >= 2 && ANM[o.st] && ANM[o.st].some(an => S[an] && clip(an))) { /* comendo, bebendo, dormindo... */ }
@@ -866,7 +868,7 @@ const An = (() => {
     if (!L || !L.length) return;
     const q = L[fi], f = q.f; if (!q.col && !q.im) { const im = C.page(f[6]); if (!C.rdy(im)) return; q.im = im; }
     const fly = o.pk ? o.lift : o.run && o.fast === 'fly' ? 22 : 0, k = SCL[o.nm] || 1, dw = Math.round(f[2] * k), dh = Math.round(f[3] * k);
-    const ox = Math.round((f[4] - o.a[0]) * k), oy = Math.round((f[5] - o.a[1]) * k - fly), c = q.col;
+    const ox = Math.round((f[4] - anc[0]) * k), oy = Math.round((f[5] - anc[1]) * k - fly), c = q.col;
     if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.translate(-x, -y); }
     if (c) ctx.drawImage(c.bm, c.x, c.y, f[2], f[3], Math.round(x + ox), Math.round(y + oy), dw, dh); else ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + ox), Math.round(y + oy), dw, dh);
     if (rot) ctx.restore();
@@ -891,7 +893,7 @@ const An = (() => {
   /* carrega só as páginas dos animais, depois dos arredores */
   (async () => {
     for (let k = 0; k < 200 && !Ch.M.meta; k++) await new Promise(r => setTimeout(r, 50)); M = Ch.M.meta; if (!M) return;
-    const t0 = performance.now(), pgs = new Set(); for (const [nm] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat', 'idle', 'drink', 'sleep', 'sleep_start', 'sleep_in', 'sleepdown', 'lie', 'wake', 'stand', 'groom', 'lick', 'preen', 'dig', 'sniff', 'bask', 'rest', 'swim', 'swim2']) { const f = M.frames[nm + '/' + an + '/south/0']; if (f) pgs.add(f[6]); } }
+    const t0 = performance.now(), pgs = new Set(); for (const [nm] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat', 'idle', 'drink', 'sleep', 'sleep_start', 'sleep_in', 'sleepdown', 'lie', 'wake', 'stand', 'groom', 'lick', 'preen', 'dig', 'sniff', 'bask', 'rest', 'swim', 'swim2', 'howl', 'float', 'dive', 'fish', 'flee']) { const f = M.frames[(AL[nm] && AL[nm][an] || nm) + '/' + an + '/south/0']; if (f) pgs.add(f[6]); } }
     await Promise.all([...pgs].map(i => new Promise(r => { const im = Ch.page(i); if (Ch.rdy(im)) r(); else im.onload = im.onerror = r; })));
     ok = true; spawn(); Chat.log('info', 'Animais carregados (' + R.n + ' bichos, ' + pgs.size + ' páginas, ' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
   })();
