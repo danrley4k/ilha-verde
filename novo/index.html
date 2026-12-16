@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n194', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n195', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -876,7 +876,7 @@ const An = (() => {
     const K = dpr * Z, ga = ctx.globalAlpha; ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(K, 0, SUN.kx * K, SUN.ky * K, x * K, y * K); const kk = SCL[o.nm] || 1; ctx.drawImage(s.bm, s.x, s.y, f[2], f[3], (f[4] - o.a[0]) * kk, (f[5] - o.a[1]) * kk, f[2] * kk, f[3] * kk); ctx.setTransform(K, 0, 0, K, 0, 0); ctx.globalAlpha = ga;
   };
   const ATK = { wolf: 'bite', urso: 'attack', boar: 'bite', deer: 'attack', fox: 'pounce', lince: 'pounce', gator: 'bite', gull: 'fight', caranguejo: 'defend' };   /* animação de ataque de cada bicho */
-  const ANM = { 2: ['eat', 'peck', 'idle'], 3: ['idle'], 4: ['drink', 'idle'], 5: ['sleep', 'lie', 'bask', 'rest', 'idle'], 6: ['groom', 'lick', 'preen', 'dig', 'howl', 'idle'], 7: ['sleep_in', 'sleepdown', 'sleep_start', 'lie', 'sleep'], 8: ['wake', 'stand', 'idle'], 9: ['float', 'swim', 'idle'], 10: ['dive', 'fish'], 11: ['fish', 'eat'], 12: ['defend', 'dig', 'idle'] };   /* estado vindo do servidor → animações (a primeira que o bicho tiver) */
+  const ANM = { 2: ['eat', 'peck', 'rest', 'idle'], 3: ['idle'], 4: ['drink', 'eat', 'peck', 'rest', 'idle'], 5: ['sleep', 'lie', 'bask', 'rest', 'idle'], 6: ['groom', 'lick', 'preen', 'dig', 'howl', 'idle'], 7: ['sleep_in', 'sleepdown', 'sleep_start', 'lie', 'sleep'], 8: ['wake', 'stand', 'idle'], 9: ['float', 'swim', 'idle'], 10: ['dive', 'fish'], 11: ['fish', 'eat'], 12: ['defend', 'dig', 'idle'] };   /* estado vindo do servidor → animações (a primeira que o bicho tiver) */
   const SCL = { deer: 1.25, rabbit: .8, gull: .85, woodpecker: 1.1, lion: 1.1, dragon: .8 };   /* tamanho de cada bicho, como no jogo antigo */
   R.draw = (i, x, y) => {
     const o = A[i]; if (!o) return; const S = SC.get(o.nm) || build(o.nm), AT = S[ATK[o.nm]], bi = o.bt > 0 && AT && !o.dead; let L, fi, rot = 0, anc = o.a;

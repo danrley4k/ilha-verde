@@ -120,23 +120,23 @@ const bad = (o, x, y) => x < EDGE || x > (W - 3) * T || y < EDGE || y > (H - 3) 
 
 /* hábitos: o que cada bicho sabe fazer (só o que tem animação) e quanto dura [mín, máx] em segundos; down/wake = tempo de deitar/levantar */
 const HAB = {
-  wolf: { idle: [3, 8], drink: [6, 10], groom: [3, 5], sleep: [25, 50], down: 1.5, wake: 1 },   // groom do lobo = uivar
+  wolf: { eat: [6, 10], drink: [6, 10], idle: [3, 8], groom: [3, 5], sleep: [25, 50], down: 1.5, wake: 1 },   // groom do lobo = uivar
   urso: { eat: [8, 16], drink: [6, 10], idle: [3, 8], sleep: [25, 50], wake: 1 },
-  boar: { eat: [8, 16], idle: [3, 8], sleep: [25, 50], down: 1.4, wake: 1.3 },
-  deer: { eat: [8, 16], idle: [3, 8], sleep: [25, 50], down: .7, wake: .6 },
-  fawn: { eat: [6, 12], idle: [3, 8], sleep: [25, 50], down: .7, wake: .7 },
+  boar: { eat: [8, 16], drink: [5, 9], idle: [3, 8], sleep: [25, 50], down: 1.4, wake: 1.3 },
+  deer: { eat: [8, 16], drink: [5, 9], idle: [3, 8], sleep: [25, 50], down: .7, wake: .6 },
+  fawn: { eat: [6, 12], drink: [5, 8], idle: [3, 8], sleep: [25, 50], down: .7, wake: .7 },
   rabbit: { eat: [5, 10], drink: [4, 7], groom: [3, 6], idle: [2, 6], sleep: [20, 40] },
-  fox: { idle: [3, 8], groom: [3, 6], sleep: [25, 50], down: 1, wake: 1 },
-  esquilo: { eat: [5, 10], groom: [3, 6], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
-  lince: { groom: [3, 6], idle: [3, 8], sleep: [25, 50], down: 1, wake: 1 },
-  gator: { idle: [4, 10], sleep: [30, 60], wake: 1 },
-  caranguejo: { eat: [4, 8], groom: [3, 6], idle: [2, 5] },   // groom do caranguejo = cavar; hide = se esconder (defender) quando alguém chega perto
-  gull: { eat: [6, 12], groom: [3, 6], idle: [3, 8], sleep: [20, 40], float: [8, 16], fish: [3, 4] },   // gaivota: bica na areia, boia na água, pesca
-  urubu: { idle: [4, 10] },
-  fox_cria: { eat: [4, 8], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
-  rabbit_cria: { eat: [4, 8], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
-  lince_cria: { groom: [3, 5], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
-  esquilo_cria: { eat: [4, 8], groom: [3, 5], idle: [2, 6], sleep: [20, 40] },
+  fox: { eat: [5, 9], drink: [5, 8], idle: [3, 8], groom: [3, 6], sleep: [25, 50], down: 1, wake: 1 },
+  esquilo: { eat: [5, 10], drink: [4, 7], groom: [3, 6], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
+  lince: { eat: [6, 10], drink: [5, 8], groom: [3, 6], idle: [3, 8], sleep: [25, 50], down: 1, wake: 1 },
+  gator: { eat: [5, 8], drink: [5, 8], idle: [4, 10], sleep: [30, 60], wake: 1 },
+  caranguejo: { eat: [4, 8], drink: [3, 5], groom: [3, 6], idle: [2, 5] },   // groom do caranguejo = cavar; hide = se esconder (defender) quando alguém chega perto
+  gull: { eat: [6, 12], drink: [3, 6], groom: [3, 6], idle: [3, 8], sleep: [20, 40], float: [8, 16], fish: [3, 4] },   // gaivota: bica na areia, boia na água, pesca
+  urubu: { eat: [5, 9], drink: [4, 7], idle: [4, 10] },
+  fox_cria: { eat: [4, 8], drink: [3, 6], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
+  rabbit_cria: { eat: [4, 8], drink: [3, 6], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
+  lince_cria: { eat: [4, 8], drink: [3, 6], groom: [3, 5], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
+  esquilo_cria: { eat: [4, 8], drink: [3, 6], groom: [3, 5], idle: [2, 6], sleep: [20, 40] },
 };
 const GRAZER = new Set(['urso', 'boar', 'deer', 'fawn', 'rabbit', 'esquilo', 'rabbit_cria', 'fox_cria', 'esquilo_cria']);   // só comem em terreno de grama
 const NOCT = new Set(['fox', 'lince', 'fox_cria', 'lince_cria', 'urso', 'wolf']);   // dormem mais de dia
@@ -157,9 +157,9 @@ function chooseAct(o) {   // fim de uma caminhada: decide o que fazer em seguida
   const wet = blocked(o.x, o.y), night = isNight(), sleepy = NOCT.has(o.nm) ? (night ? .3 : 2) : (night ? 3 : .4);
   const opts = [['walk', 5]];
   if (h.idle) opts.push(['idle', 2]);
-  if (h.eat && (!GRAZER.has(o.nm) || grass(o.x, o.y))) opts.push(['eat', 3]);
+  if (h.eat && !wet && (!GRAZER.has(o.nm) || grass(o.x, o.y))) opts.push(['eat', 3]);
   if (h.groom) opts.push(['groom', 1.5]);
-  if (h.drink) opts.push(['drink', 1.5]);
+  if (h.drink && !wet) opts.push(['drink', 1.5]);
   if (h.float && !(o.nm === 'gull' && wet)) { opts.push(['float', 1.2]); opts.push(['fish', 1.2]); }
   if (o.nm === 'gull') { for (const q of opts) if (q[0] === 'eat') q[1] = 6; }   // gaivota passa mais tempo bicando na areia
   if (h.sleep && !wet) opts.push(['sleep', sleepy]);   // jacaré só dorme/descansa em terra
