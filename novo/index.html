@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 160, H = 160, VER = 'n176';
+const T = 64, W = 160, H = 160, VER = 'n177';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1206,6 +1206,7 @@ const UI = (() => {
   /* save automático: posição, status, hora do dia, arma, mochila, árvores cortadas e pisos; grava a cada 4 s e ao sair da página */
   const SK = 'n_save';
   try { const d = JSON.parse(localStorage.getItem(SK) || 'null'); if (d) { if (isFinite(d.x) && isFinite(d.y)) { P.x = d.x; P.y = d.y; P.dir = d.dir == null ? P.dir : d.dir; } if (d.S) for (const k of ['hp', 'food', 'wat', 'xp', 't']) if (isFinite(d.S[k])) HUD.S[k] = d.S[k]; if (d.inv) { inv.wood = d.inv.wood | 0; inv.fiber = d.inv.fiber | 0; } for (const g of d.gone || []) gone.add(g); for (const f of d.floors || []) floors.add(f); if (d.weap != null && Ch.WEAP && Ch.WEAP[d.weap]) { Ch.weap = d.weap; try { equip(d.weap); } catch (e) {} } Chat.log('info', '💾 Save carregado'); } } catch (e) {}
+  if (P.x < T * 2 || P.y < T * 2 || P.x > (W - 2) * T || P.y > (H - 2) * T) { P.x = W * T / 2; P.y = H * T / 2; }   /* save antigo de mundo maior: volta ao centro */
   const saveGame = () => { if (window.__noSave) return; try { localStorage.setItem(SK, JSON.stringify({ x: Math.round(P.x), y: Math.round(P.y), dir: P.dir, S: { hp: HUD.S.hp, food: HUD.S.food, wat: HUD.S.wat, xp: HUD.S.xp, t: HUD.S.t }, inv, gone: [...gone], floors: [...floors], weap: Ch.weap })); } catch (e) {} };
   setInterval(saveGame, 4000); addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   window.__save = saveGame;
