@@ -2,7 +2,8 @@
    O servidor é quem manda: limita a velocidade, confere o tamanho do mapa e só manda a cada jogador quem está por perto. */
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
-import { W, H, initAnimals, stepAnimals, nearAnimals, hitAnimal, cut, cutTree, regrow } from './animals.js';
+import { W, H, initAnimals, stepAnimals, nearAnimals, hitAnimal, cut, cutTree, regrow, obj, blocked } from './animals.js';
+import { load, save, where } from './store.js';
 
 const PORT = +process.env.PORT || 8787;
 const MAX = +process.env.MAX_PLAYERS || 60;
@@ -12,6 +13,14 @@ const TICK = 100;                           // ms: 10 envios por segundo
 const NEAR = 2600;                          // px: só vê quem está até aqui
 
 const players = new Map();                  // id -> jogador
+const store = load(), profiles = store.players;   // código do aparelho -> perfil salvo
+for (const [k, t] of store.cut) cut.set(k, t);
+const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather'];
+const cleanInv = i => { const o = {}; for (const k of ITEMS) o[k] = Math.floor(num(i && i[k], 0, 999, k === 'apple' ? 3 : 0)); return o; };
+function flush() {   // grava árvores cortadas e todos os perfis (os de quem está online vêm do estado atual)
+  for (const p of players.values()) if (p.tok) profiles[p.tok] = { name: p.name, x: Math.round(p.x), y: Math.round(p.y), hp: p.hp, food: p.food, wat: p.wat, inv: p.inv, ts: Date.now() };
+  try { save({ cut: [...cut.entries()], players: profiles }); } catch (e) { console.log('erro ao salvar', e.message); }
+}
 let nextId = 1;
 
 const http_ = http.createServer((req, res) => {   // o hospedeiro usa isto para saber que está vivo
@@ -43,12 +52,19 @@ wss.on('connection', ws => {
     if (!me) {
       if (m.t !== 'join') return;
       if (players.size >= MAX) { ws.send(JSON.stringify({ t: 'full' })); ws.close(); return; }
+      const tok = /^[a-zA-Z0-9]{16,64}$/.test(String(m.tok || '')) ? String(m.tok) : '';
+      if (tok) for (const p of players.values()) if (p.tok === tok) { p.tok = ''; p.ws.close(); players.delete(p.id); for (const q of players.values()) send(q, { t: 'l', id: p.id }); }   // mesmo aparelho entrando de novo: derruba a conexão antiga
       let name = clean(m.name, 16) || 'Sobrevivente'; const base = name; let k = 2;
       while ([...players.values()].some(p => p.name.toLowerCase() === name.toLowerCase())) name = base + k++;
-      me = { id: nextId++, ws, name, x: num(m.x, T * 2, (W - 2) * T, W * T / 2), y: num(m.y, T * 2, (H - 2) * T, H * T / 2), dn: 2, mv: 0, run: 0, inW: 0, wp: 'hm', act: null, last: Date.now(), msgs: [], grace: Date.now() + 20000, hitT: 0, useT: 0, hp: num(m.hp, 1, 100, 100), food: num(m.food, 0, 100, 100), wat: num(m.wat, 0, 100, 100), warn: 0 };
+      me = { id: nextId++, ws, name, x: num(m.x, T * 2, (W - 2) * T, W * T / 2), y: num(m.y, T * 2, (H - 2) * T, H * T / 2), dn: 2, mv: 0, run: 0, inW: 0, wp: 'hm', act: null, last: Date.now(), msgs: [], grace: Date.now() + 20000, hitT: 0, useT: 0, hp: num(m.hp, 1, 100, 100), food: num(m.food, 0, 100, 100), wat: num(m.wat, 0, 100, 100), warn: 0, tok, inv: cleanInv(m.inv) };
+      const pr = tok && profiles[tok];
+      if (pr) {   // aparelho conhecido: volta do jeito que saiu
+        me.x = num(pr.x, T * 2, (W - 2) * T, W * T / 2); me.y = num(pr.y, T * 2, (H - 2) * T, H * T / 2); if (blocked(me.x, me.y)) { me.x = W * T / 2; me.y = H * T / 2; }
+        me.hp = pr.hp > 0 ? num(pr.hp, 1, 100, 100) : 40; me.food = num(pr.food, 0, 100, 100); me.wat = num(pr.wat, 0, 100, 100); me.inv = cleanInv(pr.inv);
+      }
       players.set(me.id, me);
       send(me, { t: 'welcome', id: me.id, name, online: players.size });
-      send(me, { t: 'trees', g: [...cut.keys()] }); stat(me);
+      send(me, { t: 'trees', g: [...cut.keys()] }); stat(me); send(me, { t: 'inv', ...me.inv }); if (pr) send(me, { t: 'pos', x: me.x, y: me.y });
       for (const p of players.values()) if (p !== me) send(p, { t: 'j', id: me.id, name: me.name });
       for (const p of players.values()) if (p !== me) send(me, { t: 'j', id: p.id, name: p.name });
       console.log(`+ ${name} (${players.size} online)`);
@@ -64,10 +80,11 @@ wss.on('connection', ws => {
       const a = m.a; me.act = a && typeof a === 'object' ? { set: clean(a.set, 20), an: clean(a.an, 20), t: num(a.t, 0, 60, 0), n: num(a.n, 1, 64, 8) | 0, f: num(a.f, 1, 60, 12), loop: a.loop ? 1 : 0 } : null;
     } else if (m.t === 'h') {   // golpe num bicho (confere distância e ritmo)
       const now = Date.now(); if (now - me.hitT < 250) return; me.hitT = now;
-      const r = hitAnimal(me, m.id | 0, m.dmg); if (r && r.morreu) send(me, { t: 'k', nm: r.nm, carne: r.carne, couro: r.couro });
+      const r = hitAnimal(me, m.id | 0, m.dmg); if (r && r.morreu) { me.inv.meat = Math.min(999, me.inv.meat + r.carne); me.inv.leather = Math.min(999, me.inv.leather + r.couro); send(me, { t: 'k', nm: r.nm, carne: r.carne, couro: r.couro }); send(me, { t: 'inv', ...me.inv }); }
     } else if (m.t === 'x') {   // cortou árvore/moita
       const k = m.k | 0, r = cutTree(me, k);
-      if (r === 1) all({ t: 'tg', k, g: 1 }); else send(me, { t: 'tg', k, g: r === 2 ? 1 : 0 });
+      if (r === 1) { all({ t: 'tg', k, g: 1 }); if (obj(Math.floor(k / 100000), k % 100000) === 1) me.inv.wood = Math.min(999, me.inv.wood + 2); else me.inv.fiber = Math.min(999, me.inv.fiber + 1); } else send(me, { t: 'tg', k, g: r === 2 ? 1 : 0 });
+      send(me, { t: 'inv', ...me.inv });
     } else if (m.t === 'pp') {   // golpe em outro jogador
       const now = Date.now(); if (now - me.hitT < 250) return; me.hitT = now;
       const v = players.get(m.id | 0); if (!v || v === me || now < v.grace) return;
@@ -75,6 +92,8 @@ wss.on('connection', ws => {
       const d = num(m.dmg, 1, 30, 6); send(v, { t: 'pd', d, n: me.name }); hurt(v, d, me);
     } else if (m.t === 'u') {   // comer, beber, curar
       const now = Date.now(), u = USE[m.k]; if (!u || now - me.useT < 700) return; me.useT = now;
+      if ((m.k === 'meat' || m.k === 'apple') && me.inv[m.k] <= 0) { send(me, { t: 'inv', ...me.inv }); stat(me); return; }   // sem o item: recusa e corrige o celular
+      if (m.k === 'meat' || m.k === 'apple') { me.inv[m.k]--; send(me, { t: 'inv', ...me.inv }); }
       me[u[0]] = Math.min(100, me[u[0]] + u[1]); stat(me);
     } else if (m.t === 'c') {   // chat (no máximo 4 mensagens a cada 5 s)
       const now = Date.now(); me.msgs = me.msgs.filter(t => now - t < 5000); if (me.msgs.length >= 4) return; me.msgs.push(now);
@@ -83,7 +102,7 @@ wss.on('connection', ws => {
     }
   });
   ws.on('close', () => {
-    if (!me) return; players.delete(me.id);
+    if (!me) return; players.delete(me.id); if (me.tok) { profiles[me.tok] = { name: me.name, x: Math.round(me.x), y: Math.round(me.y), hp: me.hp, food: me.food, wat: me.wat, inv: me.inv, ts: Date.now() }; }
     for (const p of players.values()) send(p, { t: 'l', id: me.id });
     console.log(`- ${me.name} (${players.size} online)`);
   });
@@ -125,4 +144,7 @@ setInterval(() => {   // derruba quem sumiu (sem resposta por 20 s)
   for (const p of players.values()) { if (!p.ws.isAlive) { p.ws.terminate(); continue; } p.ws.isAlive = false; try { p.ws.ping(); } catch {} }
 }, 10000);
 
+setInterval(flush, 10000);
+for (const sg of ['SIGTERM', 'SIGINT']) process.on(sg, () => { flush(); process.exit(0); });
+console.log(`Salvamento em ${where} (${Object.keys(profiles).length} perfis, ${cut.size} árvores cortadas)`);
 http_.listen(PORT, () => console.log(`Servidor da Última Caçada na porta ${PORT}`));
