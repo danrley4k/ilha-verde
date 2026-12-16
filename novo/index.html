@@ -423,6 +423,24 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 #load .lb{width:min(78vw,380px);height:14px;border-radius:9px;background:#ffffff1f;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff26}
 #load .lb i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#6fc97a,#c7e86a);transition:width .25s}
 #load .lp{font-size:clamp(13px,3vmin,17px);font-variant-numeric:tabular-nums}
+/* v196: analógico flutuante (só uma bolinha onde toca) + botões organizados numa fileira embaixo à esquerda */
+#stick{display:none!important;position:fixed!important;left:var(--sx,0px)!important;top:var(--sy,0px)!important;right:auto!important;bottom:auto!important;width:0!important;height:0!important;background:none!important;border:0!important;opacity:1!important;transform:none!important;pointer-events:none!important;z-index:4}
+#stick.on{display:block!important}
+#stick::before{content:'';position:absolute;left:-8px;top:-8px;width:16px;height:16px;inset:auto;border-radius:50%;background:#ffffff40;box-shadow:none}
+#stick::after{display:none!important}
+#knob{position:absolute!important;left:-27px!important;top:-27px!important;width:54px!important;height:54px!important;border-radius:50%;background:radial-gradient(#ffffffcc 0 45%,#ffffff88 46%)!important;box-shadow:0 2px 8px #0007!important;z-index:2}
+:root{--rb:calc(max(8px,env(safe-area-inset-bottom)) + 4px);--rl:max(10px,env(safe-area-inset-left))}
+#bagbtn,#buildbtn,#autob,#craftbtn,#raftbtn{position:fixed!important;top:auto!important;right:auto!important;transform:none!important;zoom:1!important;width:50px!important;height:50px!important;border-radius:50%!important;background:#1c242acc!important;border:2px solid #ffffff2e!important;box-shadow:0 2px 8px #0006!important;font-size:25px!important;line-height:1;padding:0!important;display:flex;align-items:center;justify-content:center;bottom:var(--rb)!important;z-index:8;text-shadow:none!important;opacity:1!important}
+#bagbtn{left:var(--rl)!important}
+#buildbtn{left:calc(var(--rl) + 58px)!important}
+#autob{left:calc(var(--rl) + 116px)!important;flex-direction:column;font-size:22px!important}#autob small{font-size:9px!important;line-height:1;margin-top:-2px}
+#craftbtn{left:calc(var(--rl) + 174px)!important}
+#raftbtn{left:calc(var(--rl) + 232px)!important}
+#buildbtn.on{background:#2f7a3ae6!important}#autob.on{background:#1f5a2ee6!important}
+#dial{display:none!important}
+#clk{width:auto!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;background:#0008!important;padding:3px 10px!important;border-radius:10px!important;border:2px solid #1e1409}
+#dayp{position:static!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;color:#ffe9b0;font:bold 11px system-ui,sans-serif!important}
+#dialt{position:static!important;transform:none!important;background:none!important;padding:0!important;font:bold 14px system-ui,sans-serif!important;color:#fff}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
@@ -433,7 +451,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n195', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n196', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -584,10 +602,12 @@ const treeHit = (x, y, r) => { const cx = Math.floor(x / T), cy = Math.floor(y /
 const P = { x: SX, y: SY, dir: 1 };
 let keys = {}, jx = 0, jy = 0, KH = 0;   /* KH: há quantos segundos o teclado (WASD/setas) está pressionado */ const CTL = { eng: false, sx: 0, sy: 0 };
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
-const stick = document.getElementById('stick'), knob = document.getElementById('knob'); let sid = null;
-function sv(e) { const r = stick.getBoundingClientRect(), dx = e.clientX - (r.left + 60), dy = e.clientY - (r.top + 60), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 50); jx = dx / d * k; jy = dy / d * k; knob.style.transform = `translate(${jx * 35}px,${jy * 35}px)`; }
-stick.addEventListener('pointerdown', e => { sid = e.pointerId; stick.setPointerCapture(sid); sv(e); }); stick.addEventListener('pointermove', e => { if (e.pointerId === sid) sv(e); });
-const se = e => { if (e.pointerId === sid) { sid = null; jx = jy = 0; knob.style.transform = ''; } }; stick.addEventListener('pointerup', se); stick.addEventListener('pointercancel', se);
+const stick = document.getElementById('stick'), knob = document.getElementById('knob'), gcv = document.getElementById('game'); let sid = null, jox = 0, joy = 0;
+/* analógico flutuante: toca em qualquer lugar da tela do jogo e aparece só uma bolinha ali; arrasta para andar */
+function sv(e) { const dx = e.clientX - jox, dy = e.clientY - joy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 50); jx = dx / d * k; jy = dy / d * k; knob.style.transform = `translate(${jx * 50}px,${jy * 50}px)`; }
+gcv.addEventListener('pointerdown', e => { if (sid !== null) return; sid = e.pointerId; try { gcv.setPointerCapture(sid); } catch (_) { } jox = e.clientX; joy = e.clientY; stick.style.setProperty('--sx', jox + 'px'); stick.style.setProperty('--sy', joy + 'px'); stick.classList.add('on'); sv(e); });
+gcv.addEventListener('pointermove', e => { if (e.pointerId === sid) sv(e); });
+const se = e => { if (e.pointerId === sid) { sid = null; jx = jy = 0; knob.style.transform = ''; stick.classList.remove('on'); } }; gcv.addEventListener('pointerup', se); gcv.addEventListener('pointercancel', se);
 
 /* ===== personagem completo: animações, armas na mão e armadura (quadros do atlas, 8 direções já existem) ===== */
 const DN = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -1136,7 +1156,7 @@ const Net = (() => {
       if (!okc) return;
       const nowp = performance.now();
       if (nowp - pgT > 3000 && ws && ws.readyState === 1) { pgT = nowp; ws.send(JSON.stringify({ t: 'pg', n: nowp })); }
-      if (nowp - lgT > 30000 && ping) { lgT = nowp; Chat.log('info', '📶 Online: ping ' + ping + ' ms · ' + Math.round(fps) + ' fps · ' + (R.size + 1) + ' jogando'); } HUD.S.t = (Math.floor(Date.now() / 1000) * 2) % 1440;   /* online: hora do dia igual para todos (1 dia = 12 min reais, pelo relógio) */
+      if (nowp - lgT > 30000 && ping) { lgT = nowp; Chat.log('info', '📶 Online: ping ' + ping + ' ms · ' + Math.round(fps) + ' fps · ' + (R.size + 1) + ' jogando'); } HUD.S.t = Math.floor(Date.now() / 1000) % 1440;   /* online: hora do dia igual para todos (1 dia = 12 min reais, pelo relógio) */
       const rtp = performance.now() - 150; for (const r of R.values()) { const s = SB.at(r, rtp); if (s) { r.x = s[1]; r.y = s[2]; } if (r.act) r.act.t += dt; }   /* outro jogador: desenhado 0,15 s no passado, entre duas posições recebidas */
       acc += dt; if (acc < .095) return; acc = acc > .2 ? 0 : acc - .1;
       if (ws && ws.readyState === 1) { const a = P.act; ws.send(JSON.stringify({ t: 's', x: Math.round(P.x), y: Math.round(P.y), dn: P.dn == null ? 2 : P.dn, mv: P.mv ? 1 : 0, run: P.run ? 1 : 0, inW: P.inW ? 1 : 0, wp: Ch.weap, a: a ? { set: a.set, an: a.an, t: +a.t.toFixed(3), n: a.n, f: a.f, loop: a.loop ? 1 : 0 } : null })); }
@@ -1205,7 +1225,7 @@ const HUD = (() => {
   }
   const S = { hp: 100, food: 100, wat: 100, xp: 35, t: 8 * 60 };
   function dial() { const c = $('dial'), g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.fillStyle = '#1b2a44'; g.beginPath(); g.arc(32, 32, 28, 0, 6.283); g.fill(); const a = (S.t / 1440) * 6.283 - 1.5708; g.fillStyle = S.t > 360 && S.t < 1080 ? '#ffd24a' : '#dfe8ff'; g.beginPath(); g.arc(32 + Math.cos(a) * 18, 32 + Math.sin(a) * 18, 6, 0, 6.283); g.fill(); g.strokeStyle = '#5a3f26'; g.lineWidth = 4; g.beginPath(); g.arc(32, 32, 28, 0, 6.283); g.stroke(); }
-  function paint() { $('php').textContent = Math.round(S.hp); $('pbar').style.width = S.hp + '%'; $('pxp').style.width = S.xp + '%'; $('pfood').textContent = Math.round(S.food); $('pwat').textContent = Math.round(S.wat); const t = Math.floor(S.t) % 1440; $('dialt').textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); dial(); }
+  function paint() { $('php').textContent = Math.round(S.hp); $('pbar').style.width = S.hp + '%'; $('pxp').style.width = S.xp + '%'; $('pfood').textContent = Math.round(S.food); $('pwat').textContent = Math.round(S.wat); const t = Math.floor(S.t) % 1440; { const h = Math.floor(t / 60); $('dialt').textContent = ((h % 12) || 12) + ':' + String(t % 60).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); } }
   async function init() {
     const th0 = performance.now(); try { meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'HUD: não achei assets/atlas.json'); return; }
     face(); $('ifood').appendChild(icon('hunger')); $('iwat').appendChild(icon('thirst'));
@@ -1213,7 +1233,7 @@ const HUD = (() => {
     T.forEach((n, i) => { const d = document.createElement('div'); d.className = 'sl' + (i < 3 ? ' tl' : '') + (i === 0 ? ' eq' : ''); d.appendChild(icon(n)); if (i >= 3) { const b = document.createElement('b'); b.textContent = String(3 + i * 4); d.appendChild(b); } d.onclick = () => { if (i < 3) { tl.querySelectorAll('.eq').forEach(x => x.classList.remove('eq')); d.classList.add('eq'); } }; tl.appendChild(d); });
     $('sk0').textContent = '🗡'; $('swapb').appendChild(icon('axe')); $('ctxb').appendChild(icon('apple')); paint(); window.__hudT = (performance.now() - th0) / 1000;
   }
-  setInterval(() => { S.t = (S.t + 2) % 1440; const off = !Net.live(); if (off) { S.food = Math.max(0, S.food - .07); S.wat = Math.max(0, S.wat - .11); }   /* fome e sede de verdade: ~24 min e ~15 min do cheio ao vazio; zerada tira vida, em dia regenera devagar */
+  setInterval(() => { S.t = (S.t + 1) % 1440; const off = !Net.live(); if (off) { S.food = Math.max(0, S.food - .07); S.wat = Math.max(0, S.wat - .11); }   /* fome e sede de verdade: ~24 min e ~15 min do cheio ao vazio; zerada tira vida, em dia regenera devagar */
     if (!off) { }   /* online: vida, fome e sede vêm do servidor */
     else if (S.food <= 0 || S.wat <= 0) { S.hp = Math.max(0, S.hp - (S.food <= 0 && S.wat <= 0 ? 1.2 : .6)); if (!S.warn || performance.now() - S.warn > 20000) { S.warn = performance.now(); try { window.__toast(S.wat <= 0 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); } catch (e) {} } }
     else if (S.food > 30 && S.wat > 30 && S.hp < 100) S.hp = Math.min(100, S.hp + .25);
