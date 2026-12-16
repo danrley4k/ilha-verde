@@ -452,7 +452,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n197', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n198', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1215,7 +1215,15 @@ const HUD = (() => {
   function icon(name, cb) {   /* ícone 32x32 do atlas (mesmos sprites do jogo antigo) */
     const c = document.createElement('canvas'); c.width = c.height = 32; c.className = 'ic';
     const k = [name + '/rot/_/0', 'ic_' + name + '/rot/_/0'].find(x => meta && meta.frames[x]); if (!k) return c;
-    const f = meta.frames[k], im = page(f[6]), draw = () => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const s = Math.min(32 / f[2], 32 / f[3], 1.5); const w = Math.round(f[2] * s), h = Math.round(f[3] * s); g.clearRect(0, 0, 32, 32); if (name === 'axe') { const s2 = s * .86, w2 = f[2] * s2, h2 = f[3] * s2; g.save(); g.translate(16, 16); g.rotate(-Math.PI / 4); g.drawImage(im, f[0], f[1], f[2], f[3], -w2 / 2, -h2 / 2, w2, h2); g.restore(); return; } g.drawImage(im, f[0], f[1], f[2], f[3], Math.round((32 - w) / 2), Math.round((32 - h) / 2), w, h); };
+    const f = meta.frames[k], im = page(f[6]), draw = () => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const s = Math.min(32 / f[2], 32 / f[3], 1.5); const w = Math.round(f[2] * s), h = Math.round(f[3] * s); g.clearRect(0, 0, 32, 32); if (name === 'axe') { const sc = 2, t0 = document.createElement('canvas'); t0.width = f[2] * sc; t0.height = f[3] * sc; const g0 = t0.getContext('2d'); g0.imageSmoothingEnabled = false; g0.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, t0.width, t0.height);
+      /* acha o eixo do cabo (eixo principal dos pixels) e gira para ficar em pé, com a cabeça (lado mais pesado) para cima; depois centraliza pelo contorno */
+      const d0 = g0.getImageData(0, 0, t0.width, t0.height).data; let n = 0, mx = 0, my = 0; for (let y = 0; y < t0.height; y++) for (let x = 0; x < t0.width; x++) if (d0[(y * t0.width + x) * 4 + 3] > 20) { n++; mx += x; my += y; }
+      if (n) { mx /= n; my /= n; let sxx = 0, syy = 0, sxy = 0; for (let y = 0; y < t0.height; y++) for (let x = 0; x < t0.width; x++) if (d0[(y * t0.width + x) * 4 + 3] > 20) { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); }
+        const th = .5 * Math.atan2(2 * sxy, sxx - syy); let ux = Math.cos(th), uy = Math.sin(th), m3 = 0; for (let y = 0; y < t0.height; y++) for (let x = 0; x < t0.width; x++) if (d0[(y * t0.width + x) * 4 + 3] > 20) m3 += ((x - mx) * ux + (y - my) * uy) ** 3;
+        if (m3 > 0) { ux = -ux; uy = -uy; }   /* (cauda longa fica no sentido contrário ao da cabeça) */
+        const t = document.createElement('canvas'); t.width = t.height = 128; const tg = t.getContext('2d'); tg.imageSmoothingEnabled = false; tg.translate(64, 64); tg.rotate(Math.atan2(uy, ux) * -1 - Math.PI / 2); tg.drawImage(t0, -mx, -my);
+        const d = tg.getImageData(0, 0, 128, 128).data; let x0 = 128, y0 = 128, x1 = -1, y1 = -1; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) if (d[(y * 128 + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (x1 >= 0) { const bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min(26 / bw, 26 / bh), dw = Math.round(bw * k), dh = Math.round(bh * k); g.drawImage(t, x0, y0, bw, bh, Math.round((32 - dw) / 2), Math.round((32 - dh) / 2), dw, dh); } } return; } g.drawImage(im, f[0], f[1], f[2], f[3], Math.round((32 - w) / 2), Math.round((32 - h) / 2), w, h); };
     if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw); return c;
   }
   function face() {
