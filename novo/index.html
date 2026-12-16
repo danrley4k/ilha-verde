@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 160, H = 160, VER = 'n184';
+const T = 64, W = 160, H = 160, VER = 'n185';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -817,7 +817,7 @@ const An = (() => {
   R.ready = () => ok; R.warm = () => { for (const [nm] of SP) if (M.sprites[nm] && !SC.has(nm)) build(nm); };
   const SPM = new Map(SP.map(r => [r[0], r])), NA = new Map(); R.on = false; R.out = null;
   R.netSnap = list => {   /* online: lista de bichos vinda do servidor [id, nome, x, y, dir, correndo, mordida] */
-    if (!ok) return; if (!R.on) { R.on = true; A.length = 0; NA.clear(); }
+    if (!ok) return; clearTimeout(R.offT); if (!R.on) { R.on = true; A.length = 0; NA.clear(); }
     const seen = new Set(); A.length = 0;
     for (const q of list) {
       let o = NA.get(q[0]);
@@ -827,7 +827,8 @@ const An = (() => {
     for (const id of NA.keys()) if (!seen.has(id)) NA.delete(id);
     R.n = A.length;
   };
-  R.netOff = () => { if (!R.on) return; R.on = false; NA.clear(); if (ok) spawn(); };   /* caiu a conexão: volta aos bichos locais */
+  R.netOff = () => { clearTimeout(R.offT); if (!R.on) return; R.on = false; NA.clear(); if (ok) spawn(); };
+  R.netLost = () => { if (!R.on) return; clearTimeout(R.offT); R.offT = setTimeout(R.netOff, 25000); };   /* caiu a conexão: os bichos ficam onde estão por até 25 s (o servidor volta logo); só depois voltam os locais */   /* caiu a conexão: volta aos bichos locais */
   R.setMult = m => { if (m === R.mult && A.length) return; R.mult = m; if (ok) spawn(); };
   /* carrega só as páginas dos animais, depois dos arredores */
   (async () => {
@@ -1031,7 +1032,7 @@ const Net = (() => {
       else if (m.t === 'c') Chat.log('info', '💬 ' + m.n + ': ' + m.m);
       else if (m.t === 'full') { Chat.log('warn', 'Servidor cheio'); want = false; }
     };
-    w.onclose = () => { if (ws !== w) return; okc = false; R.clear(); An.out = null; An.netOff(); if (want && my === retry) setTimeout(open, back = Math.min(10000, back * 1.6)); };
+    w.onclose = () => { if (ws !== w) return; okc = false; R.clear(); An.out = null; An.netLost(); if (want && my === retry) setTimeout(open, back = Math.min(10000, back * 1.6)); };
     w.onerror = () => {};
   }
   const API = {
