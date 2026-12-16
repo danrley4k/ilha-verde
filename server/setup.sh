@@ -40,3 +40,4 @@ CADDY
 systemctl restart caddy
 ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable
 echo; echo "PRONTO. Endereço para o jogo:  wss://$HOST"
+bash /opt/uc/server/autoupdate.sh

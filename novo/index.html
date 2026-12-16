@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 160, H = 160, VER = 'n178';
+const T = 64, W = 160, H = 160, VER = 'n179';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -721,7 +721,7 @@ const An = (() => {
   const A = [], R = { n: 0, vis: 0, mult: 1 }; let M = null, ok = false;
   const rnd = (a, b) => a + Math.random() * (b - a);
   function spawn() {
-    A.length = 0; if (!R.mult) return;
+    if (R.on) return; A.length = 0; if (!R.mult) return;
     for (const [nm, c0, w, r, fast] of SP) { const sp = M.sprites[nm]; if (!sp) continue; const c = Math.max(1, Math.round(c0 * W * H / 90000)); for (let k = 0; k < c; k++) { let ax = 0, ay = 0; for (let t = 0; t < 40; t++) { ax = rnd(T * 3, (W - 3) * T); ay = rnd(T * 3, (H - 3) * T); const dc = Math.hypot(ax - P.x, ay - P.y); if (!Ter.blocked(ax, ay) && dc > (PRED[nm] ? 900 : 250)) break; } { const o = { nm, w, r, fast: fast || 'run', x: ax, y: ay, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }; if (nm === 'woodpecker') { const t = findTree(ax, ay, 6); if (t) perch(o, t[0], t[1]); } A.push(o); } } }   /* espalhados pelo mapa inteiro; longe do jogador só ficam parados (não gastam nada) */
     resetHp(); R.n = A.length;
   }
@@ -744,6 +744,7 @@ const An = (() => {
   const C = Ch;
   R.A = A;
   R.tick = dt => {
+    if (R.on) { const k = Math.min(1, dt * 10); for (const o of A) { o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; if (o.bt > 0) o.bt -= dt; } return; }   /* online: o servidor manda onde cada bicho está */
     for (let k = R.respawnQ.length - 1; k >= 0; k--) { const q = R.respawnQ[k]; q.t -= dt; if (q.t <= 0) { R.respawnQ.splice(k, 1); const sp = M && M.sprites[q.nm], row = SP.find(r => r[0] === q.nm); if (sp && row) { let ax = 0, ay = 0; for (let t = 0; t < 30; t++) { ax = rnd(T * 3, (W - 3) * T); ay = rnd(T * 3, (H - 3) * T); if (!Ter.blocked(ax, ay) && Math.hypot(ax - P.x, ay - P.y) > 1800) break; } const o = { nm: q.nm, w: row[2], r: row[3], fast: row[4] || 'run', x: ax, y: ay, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }; o.mhp = o.hp = HPT[o.nm] || 20; o.cd = 0; o.fear = 0; A.push(o); R.n = A.length; } } }
     for (let i = 0; i < A.length; i++) {
       const o = A[i]; if (Math.abs(P.x - o.x) > 2400 || Math.abs(P.y - o.y) > 2400) continue; o.tm -= dt;
@@ -768,7 +769,8 @@ const An = (() => {
   };
   R.hit = (px, py, fx, fy, dmg) => {   /* golpe do jogador: acerta o bicho mais perto na frente (até 70 px); devolve { nome, morreu, carne } ou null */
     let b = -1, bd = 70; for (let i = 0; i < A.length; i++) { const o = A[i], d = Math.hypot(o.x - px, o.y - py); if (d < bd && ((o.x - px) * fx + (o.y - py) * fy) > -12) { bd = d; b = i; } }
-    if (b < 0) return null; const o = A[b]; o.hp -= dmg; o.fear = PRED[o.nm] ? 0 : 3; if (PRED[o.nm]) o.cd = Math.min(o.cd, .3);
+    if (b < 0) return null; const o = A[b];
+    if (R.on) { if (R.out) R.out({ t: 'h', id: o.id, dmg }); return { nome: o.nm, morreu: false, dano: dmg }; }   /* online: o servidor confere e devolve a caça em { t: 'k' } */ o.hp -= dmg; o.fear = PRED[o.nm] ? 0 : 3; if (PRED[o.nm]) o.cd = Math.min(o.cd, .3);
     if (o.hp > 0) return { nome: o.nm, morreu: false, dano: dmg };
     A.splice(b, 1); R.n = A.length; R.respawnQ.push({ nm: o.nm, t: 150 }); return { nome: o.nm, morreu: true, dano: dmg, carne: Math.max(1, Math.round((o.mhp || 20) / 30)), couro: o.mhp >= 45 ? 1 : 0 };
   };
@@ -813,6 +815,19 @@ const An = (() => {
   };
   let ct = 0, cr = 0; const CT0 = () => ct, CTR = o => o.run ? cr : ct; R.clock = dt => { ct = Math.floor(Ch.at * 9); cr = Math.floor(Ch.at * 13); };
   R.ready = () => ok; R.warm = () => { for (const [nm] of SP) if (M.sprites[nm] && !SC.has(nm)) build(nm); };
+  const SPM = new Map(SP.map(r => [r[0], r])), NA = new Map(); R.on = false; R.out = null;
+  R.netSnap = list => {   /* online: lista de bichos vinda do servidor [id, nome, x, y, dir, correndo, mordida] */
+    if (!ok) return; if (!R.on) { R.on = true; A.length = 0; NA.clear(); }
+    const seen = new Set(); A.length = 0;
+    for (const q of list) {
+      let o = NA.get(q[0]);
+      if (!o) { const row = SPM.get(q[1]), sp = M.sprites[q[1]]; if (!row || !sp) continue; o = { id: q[0], nm: q[1], w: row[2], r: row[3], fast: row[4] || 'run', x: q[2], y: q[3], tx: q[2], ty: q[3], dn: q[4], run: false, bt: 0, ph: q[0] % 8, a: sp.anchor, tm: 1, hp: 1, mhp: 1, cd: 0, fear: 0 }; NA.set(q[0], o); }
+      o.tx = q[2]; o.ty = q[3]; o.dn = q[4]; o.run = !!q[5]; o.bt = q[6]; seen.add(q[0]); A.push(o);
+    }
+    for (const id of NA.keys()) if (!seen.has(id)) NA.delete(id);
+    R.n = A.length;
+  };
+  R.netOff = () => { if (!R.on) return; R.on = false; NA.clear(); if (ok) spawn(); };   /* caiu a conexão: volta aos bichos locais */
   R.setMult = m => { if (m === R.mult && A.length) return; R.mult = m; if (ok) spawn(); };
   /* carrega só as páginas dos animais, depois dos arredores */
   (async () => {
@@ -996,20 +1011,23 @@ const Net = (() => {
     w.onopen = () => { back = 2000; w.send(JSON.stringify({ t: 'join', name: nick, x: Math.round(P.x), y: Math.round(P.y) })); };
     w.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.t === 'welcome') { okc = true; me = m.id; Chat.log('info', '🌐 Online como ' + m.name + ' (' + m.online + ' jogando)'); chatBox(); }
+      if (m.t === 'welcome') { okc = true; me = m.id; An.out = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }; Chat.log('info', '🌐 Online como ' + m.name + ' (' + m.online + ' jogando)'); chatBox(); }
       else if (m.t === 'j') { if (!R.has(m.id)) R.set(m.id, { id: m.id, name: m.name, x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }); else R.get(m.id).name = m.name; Chat.log('info', '🌐 ' + m.name + ' entrou'); }
       else if (m.t === 'l') { const r = R.get(m.id); if (r) Chat.log('info', '🌐 ' + r.name + ' saiu'); R.delete(m.id); }
       else if (m.t === 'p') { seq++; for (const q of m.p) { let r = R.get(q[0]); if (!r) { r = { id: q[0], name: '?', x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }; R.set(q[0], r); } if (!r.seen) { r.x = q[1]; r.y = q[2]; r.seen = 1; } r.tx = q[1]; r.ty = q[2]; r.dn = q[3]; r.mv = q[4]; r.run = q[5]; r.inW = q[6]; r.wp = +q[7] || 0; r.act = q[8] ? { set: q[8].set, an: q[8].an, t: q[8].t, n: q[8].n, f: q[8].f, loop: q[8].loop, then: null } : null; r.n = seq; } }
+      else if (m.t === 'a') An.netSnap(m.a);
+      else if (m.t === 'k') { try { window.__kill(m); } catch (e) {} }
+      else if (m.t === 'd') { try { window.__dmgIn(m); } catch (e) {} }
       else if (m.t === 'c') Chat.log('info', '💬 ' + m.n + ': ' + m.m);
       else if (m.t === 'full') { Chat.log('warn', 'Servidor cheio'); want = false; }
     };
-    w.onclose = () => { if (ws !== w) return; okc = false; R.clear(); if (want && my === retry) setTimeout(open, back = Math.min(10000, back * 1.6)); };
+    w.onclose = () => { if (ws !== w) return; okc = false; R.clear(); An.out = null; An.netOff(); if (want && my === retry) setTimeout(open, back = Math.min(10000, back * 1.6)); };
     w.onerror = () => {};
   }
   const API = {
     status: st, on: () => want,
     connect(u, name) { if (ws) { want = false; try { ws.close(); } catch (e) {} } url = u; nick = String(name || '').slice(0, 16); want = true; back = 2000; try { localStorage.setItem('uc_srv', u); localStorage.setItem('uc_nome', nick); } catch (e) {} open(); },
-    stop() { want = false; okc = false; try { localStorage.removeItem('uc_srv'); } catch (e) {} if (ws) try { ws.close(); } catch (e) {} R.clear(); const c = document.getElementById('cin'); if (c) c.remove(); },
+    stop() { want = false; okc = false; An.out = null; An.netOff(); try { localStorage.removeItem('uc_srv'); } catch (e) {} if (ws) try { ws.close(); } catch (e) {} R.clear(); const c = document.getElementById('cin'); if (c) c.remove(); },
     tick(dt) {
       if (!okc) return; HUD.S.t = (Date.now() / 500) % 1440;   /* online: hora do dia igual para todos (1 dia = 12 min reais, pelo relógio) */
       for (const r of R.values()) { const k = Math.min(1, dt * 12); r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; if (r.act) r.act.t += dt; }
@@ -1187,6 +1205,8 @@ const UI = (() => {
     gone.add(tg[0] * 100000 + tg[1]);
     if (tg[2] === 1) { inv.wood += 2; Chat.log('info', '🪵 +2 madeira'); toast('+2 madeira'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); }
   }
+  window.__kill = m => { inv.meat += m.carne; inv.leather += m.couro; const t = '🥩 +' + m.carne + ' carne' + (m.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + m.nm + ' → ' + t); toast(t); };   /* online: caça confirmada pelo servidor */
+  window.__dmgIn = m => { HUD.S.hp = Math.max(0, HUD.S.hp - m.d); toast('Ataque! -' + m.d + ' vida'); };   /* online: mordida de bicho */
   function attack() { if (P.act) return; const w = Ch.WEAP[Ch.weap]; Ch.act(w.set, w.an, { hit: strike, at: .5 }); }
   const floors = new Set(); window.__floors = floors;
   tap($('gear'), settings); tap($('bagbtn'), bag); tap($('buildbtn'), build); tap($('atk'), attack); tap($('sk0'), attack);
