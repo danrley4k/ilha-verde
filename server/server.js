@@ -19,11 +19,22 @@ const metr = { sum: 0, n: 0, max: 0, bytes: 0, t0: Date.now() };   // medidor: t
 const store = load(), profiles = store.players;   // código do aparelho -> perfil salvo
 const sameMap = store.map === MAPID;   // mapa mudou: árvores cortadas e bichos antigos não valem
 if (sameMap) for (const [k, t] of store.cut) cut.set(k, t);
-const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather'];
-const cleanInv = i => { const o = {}; for (const k of ITEMS) o[k] = Math.floor(num(i && i[k], 0, 999, k === 'apple' ? 3 : 0)); return o; };
+const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft'];
+const cleanInv = i => { const o = {}; for (const k of ITEMS) o[k] = Math.floor(num(i && i[k], k === 'raft' ? 1 : 0, k === 'raft' ? 3 : 999, k === 'apple' ? 3 : k === 'raft' ? 1 : 0)); return o; };
+// estruturas colocadas (fogueira e mesa de criação): ficam no mundo para todos, guardadas no arquivo de salvamento
+const structs = new Map(); let nextSid = 1;
+if (sameMap) for (const q of store.structs || []) { structs.set(q.id, q); const n = +String(q.id).slice(1); if (n >= nextSid) nextSid = n + 1; }
+const FIRE_MS = 300000, FUEL_MS = 120000, FIRE_MAX = 600000, SMAX = 400;
+const RECIPES = {
+  campfire: { n: 'Fogueira', c: { wood: 5, fiber: 2 }, give: 'campfire' }, bench: { n: 'Mesa de criação', c: { wood: 10, fiber: 6 }, give: 'bench' },
+  rope: { n: 'Corda', c: { fiber: 3 }, give: 'rope' }, plank: { n: 'Tábua', c: { wood: 1 }, give: 'plank', bench: 1 },
+  raft2: { n: 'Jangada com vela', c: { wood: 8, fiber: 10 }, need: p => p.inv.raft === 1, set: 2 }, raft3: { n: 'Barco', c: { plank: 8, rope: 4, fiber: 6 }, bench: 1, need: p => p.inv.raft === 2, set: 3 } };
+const sList = () => [...structs.values()].map(q => [q.id, q.k, q.x, q.y, q.k === 'fire' ? Math.max(0, Math.round((q.ex - Date.now()) / 1000)) : 0]);
+const sendS = p => send(p, { t: 'S', s: sList() }), allS = () => { for (const p of players.values()) sendS(p); };
+const nearS = (p, k, r) => { for (const q of structs.values()) if ((!k || q.k === k) && Math.hypot(q.x - p.x, q.y - p.y) <= r) return q; return null; };
 function flush() {   // grava árvores cortadas e todos os perfis (os de quem está online vêm do estado atual)
   for (const p of players.values()) if (p.tok) profiles[p.tok] = { name: p.name, x: Math.round(p.x), y: Math.round(p.y), hp: p.hp, food: p.food, wat: p.wat, inv: p.inv, ts: Date.now() };
-  try { save({ map: MAPID, cut: [...cut.entries()], players: profiles, animals: dumpAnimals() }); } catch (e) { console.log('erro ao salvar', e.message); }
+  try { save({ map: MAPID, cut: [...cut.entries()], players: profiles, animals: dumpAnimals(), structs: [...structs.values()] }); } catch (e) { console.log('erro ao salvar', e.message); }
 }
 let nextId = 1;
 
@@ -49,7 +60,7 @@ function hurt(p, d, by) {   // tira vida; se zerar, quem morreu volta ao centro 
 }
 const DMG = [14, 12, 24, 18, 16, 5, 6];   // dano por arma, na ordem do jogo: machado, picareta, lança, facão, arco, tocha, mãos
 const dmgOf = p => DMG[+p.wp] ?? 6;
-const USE = { meat: ['food', 28], apple: ['food', 10], drink: ['wat', 15], heal: ['hp', 10] };
+const USE = { meat: ['food', 28], apple: ['food', 10], drink: ['wat', 15], heal: ['hp', 10], cook: ['food', 40] };
 
 wss.on('connection', ws => {
   let me = null;
@@ -72,7 +83,7 @@ wss.on('connection', ws => {
       }
       players.set(me.id, me);
       send(me, { t: 'welcome', id: me.id, name, online: players.size });
-      send(me, { t: 'trees', g: [...cut.keys()] }); stat(me); send(me, { t: 'inv', ...me.inv }); if (pr) send(me, { t: 'pos', x: me.x, y: me.y });
+      send(me, { t: 'trees', g: [...cut.keys()] }); stat(me); send(me, { t: 'inv', ...me.inv }); sendS(me); if (pr) send(me, { t: 'pos', x: me.x, y: me.y });
       for (const p of players.values()) if (p !== me) send(p, { t: 'j', id: me.id, name: me.name });
       for (const p of players.values()) if (p !== me) send(me, { t: 'j', id: p.id, name: p.name });
       console.log(`+ ${name} (${players.size} online)`);
@@ -83,7 +94,7 @@ wss.on('connection', ws => {
       let x = num(m.x, T * 2, (W - 2) * T, me.x), y = num(m.y, T * 2, (H - 2) * T, me.y);
       const d = Math.hypot(x - me.x, y - me.y), lim = SPEED_MAX * dt + 8;
       if (d > lim) { x = me.x + (x - me.x) / d * lim; y = me.y + (y - me.y) / d * lim; }   // não deixa teleportar
-      me.at = now; me.x = x; me.y = y; me.dn = num(m.dn, 0, 7, me.dn) | 0; me.mv = m.mv ? 1 : 0; me.run = m.run ? 1 : 0; me.inW = m.inW ? 1 : 0;
+      me.at = now; me.x = x; me.y = y; me.dn = num(m.dn, 0, 7, me.dn) | 0; me.mv = m.mv ? 1 : 0; me.run = m.run ? 1 : 0; me.inW = m.inW ? 1 : 0; me.rf = num(m.rf, 0, 3, 0) | 0;
       me.wp = clean(m.wp, 20) || 'hm';
       const a = m.a; me.act = a && typeof a === 'object' ? { set: clean(a.set, 20), an: clean(a.an, 20), t: num(a.t, 0, 60, 0), n: num(a.n, 1, 64, 8) | 0, f: num(a.f, 1, 60, 12), loop: a.loop ? 1 : 0 } : null;
     } else if (m.t === 'h') {   // golpe num bicho (confere distância e ritmo)
@@ -105,9 +116,32 @@ wss.on('connection', ws => {
       const now = Date.now(), u = USE[m.k]; if (!u) return;
       const wait = m.k === 'heal' ? 20000 : m.k === 'drink' && !me.inW ? 20000 : 700;   // bandagem e cantil têm espera; beber na água é livre
       if (now - (me.useAt[m.k] || 0) < wait) { stat(me); return; } me.useAt[m.k] = now;
+      if (m.k === 'cook') { const f = nearS(me, 'fire', 170); if (!f || f.ex <= now || me.inv.meat <= 0) { send(me, { t: 'inv', ...me.inv }); stat(me); return; } me.inv.meat--; send(me, { t: 'inv', ...me.inv }); }
       if ((m.k === 'meat' || m.k === 'apple') && me.inv[m.k] <= 0) { send(me, { t: 'inv', ...me.inv }); stat(me); return; }   // sem o item: recusa e corrige o celular
       if (m.k === 'meat' || m.k === 'apple') { me.inv[m.k]--; send(me, { t: 'inv', ...me.inv }); }
       me[u[0]] = Math.min(100, me[u[0]] + u[1]); stat(me);
+    } else if (m.t === 'craft') {   // criar item (só perto da mesa, quando a receita pede)
+      const r = RECIPES[String(m.r)], now = Date.now(); if (!r || now - (me.crT || 0) < 250) return; me.crT = now;
+      const fail = msg => { send(me, { t: 'cr', m: msg }); send(me, { t: 'inv', ...me.inv }); };
+      if (r.bench && !nearS(me, 'bench', 240)) return fail('Fique perto de uma mesa de criação');
+      if (r.need && !r.need(me)) return fail('Já feito');
+      for (const k in r.c) if ((me.inv[k] | 0) < r.c[k]) return fail('Faltam materiais');
+      if (r.give && me.inv[r.give] >= 999) return fail('Mochila cheia');
+      for (const k in r.c) me.inv[k] -= r.c[k]; if (r.give) me.inv[r.give]++; if (r.set) me.inv.raft = r.set;
+      send(me, { t: 'inv', ...me.inv }); send(me, { t: 'cr', m: '✔ ' + r.n });
+    } else if (m.t === 'place') {   // colocar fogueira ou mesa (gasta 1 do item)
+      const k = m.k === 'campfire' ? 'campfire' : m.k === 'bench' ? 'bench' : null; if (!k || me.inv[k] <= 0 || structs.size >= SMAX) return;
+      const x = Math.round(num(m.x, T * 2, (W - 2) * T, me.x)), y = Math.round(num(m.y, T * 2, (H - 2) * T, me.y));
+      if (Math.hypot(x - me.x, y - me.y) > 170 || blocked(x, y)) { send(me, { t: 'inv', ...me.inv }); return; }
+      for (const q of structs.values()) if (Math.hypot(q.x - x, q.y - y) < 50) { send(me, { t: 'inv', ...me.inv }); return; }
+      me.inv[k]--; const id = 's' + nextSid++; structs.set(id, { id, k: k === 'campfire' ? 'fire' : 'bench', x, y, ex: k === 'campfire' ? Date.now() + FIRE_MS : 0 });
+      send(me, { t: 'inv', ...me.inv }); allS();
+    } else if (m.t === 'fuel') {   // pôr lenha na fogueira (1 madeira = +2 min)
+      const q = structs.get(String(m.id)); if (!q || q.k !== 'fire' || me.inv.wood < 1 || Math.hypot(q.x - me.x, q.y - me.y) > 170) return;
+      const now = Date.now(); me.inv.wood--; q.ex = Math.min(now + FIRE_MAX, Math.max(q.ex, now) + FUEL_MS); send(me, { t: 'inv', ...me.inv }); allS();
+    } else if (m.t === 'take') {   // pegar de volta (mesa a qualquer hora; fogueira só apagada)
+      const q = structs.get(String(m.id)); if (!q || Math.hypot(q.x - me.x, q.y - me.y) > 170 || (q.k === 'fire' && q.ex > Date.now())) return;
+      const k = q.k === 'fire' ? 'campfire' : 'bench'; if (me.inv[k] >= 999) return; structs.delete(q.id); me.inv[k]++; send(me, { t: 'inv', ...me.inv }); allS();
     } else if (m.t === 'c') {   // chat (no máximo 4 mensagens a cada 5 s)
       const now = Date.now(); me.msgs = me.msgs.filter(t => now - t < 5000); if (me.msgs.length >= 4) return; me.msgs.push(now);
       const txt = clean(m.m, 120); if (!txt) return;
@@ -124,7 +158,7 @@ wss.on('connection', ws => {
 
 console.log(`Peixes: ${initFish()}`);
 console.log(`Animais: ${initAnimals(sameMap ? store.animals : null)}${sameMap && store.animals && store.animals.a ? ' (do salvamento)' : ''}`);
-let lastA = Date.now(), tk = 0;
+let lastA = Date.now(), tk = 0, sweep = 0;
 setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogadores e bichos que estão perto
   const tm0 = performance.now(); tk++; const list = [...players.values()], nowA = Date.now(), dtA = Math.min(.5, (nowA - lastA) / 1000); lastA = nowA;
   stepAnimals(dtA, list, send); stepFish(dtA, list);
@@ -133,7 +167,7 @@ setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogado
     for (const p of list) {
       if (p === me) continue;
       if (Math.abs(p.x - me.x) > NEAR || Math.abs(p.y - me.y) > NEAR) continue;
-      out.push([p.id, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.dn, p.mv, p.run, p.inW, p.wp, p.act, Math.round((p.at || nowA) - SRV0)]);
+      out.push([p.id, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.dn, p.mv, p.run, p.inW, p.wp, p.act, Math.round((p.at || nowA) - SRV0), p.rf | 0]);
     }
     send(me, { t: 'p', ts: nowA - SRV0, p: out });
     if (tk % 2 === 0) send(me, { t: 'a', ts: nowA - SRV0, a: nearAnimals(me) });
@@ -154,6 +188,7 @@ setInterval(() => {   // 1 vez por segundo: fome, sede e vida de cada jogador (m
     stat(p, extra);
   }
   regrow(all);
+  if (++sweep % 60 === 0) { let ch = false; for (const q of structs.values()) if (q.k === 'fire' && Date.now() - q.ex > 1800000) { structs.delete(q.id); ch = true; } if (ch) allS(); }
 }, 1000);
 
 setInterval(() => {   // derruba quem sumiu (sem resposta por 20 s)
