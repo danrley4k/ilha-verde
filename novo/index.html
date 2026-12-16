@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n175';
+const T = 64, W = 160, H = 160, VER = 'n176';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -722,7 +722,7 @@ const An = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   function spawn() {
     A.length = 0; if (!R.mult) return;
-    for (const [nm, c, w, r, fast] of SP) { const sp = M.sprites[nm]; if (!sp) continue; for (let k = 0; k < c; k++) { let ax = 0, ay = 0; for (let t = 0; t < 40; t++) { ax = rnd(T * 3, (W - 3) * T); ay = rnd(T * 3, (H - 3) * T); const dc = Math.hypot(ax - P.x, ay - P.y); if (!Ter.blocked(ax, ay) && dc > (PRED[nm] ? 900 : 250)) break; } { const o = { nm, w, r, fast: fast || 'run', x: ax, y: ay, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }; if (nm === 'woodpecker') { const t = findTree(ax, ay, 6); if (t) perch(o, t[0], t[1]); } A.push(o); } } }   /* espalhados pelo mapa inteiro; longe do jogador só ficam parados (não gastam nada) */
+    for (const [nm, c0, w, r, fast] of SP) { const sp = M.sprites[nm]; if (!sp) continue; const c = Math.max(1, Math.round(c0 * W * H / 90000)); for (let k = 0; k < c; k++) { let ax = 0, ay = 0; for (let t = 0; t < 40; t++) { ax = rnd(T * 3, (W - 3) * T); ay = rnd(T * 3, (H - 3) * T); const dc = Math.hypot(ax - P.x, ay - P.y); if (!Ter.blocked(ax, ay) && dc > (PRED[nm] ? 900 : 250)) break; } { const o = { nm, w, r, fast: fast || 'run', x: ax, y: ay, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), ph: Math.random() * 8, a: sp.anchor }; if (nm === 'woodpecker') { const t = findTree(ax, ay, 6); if (t) perch(o, t[0], t[1]); } A.push(o); } } }   /* espalhados pelo mapa inteiro; longe do jogador só ficam parados (não gastam nada) */
     resetHp(); R.n = A.length;
   }
   const trunk = (tx, ty) => [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10)];
