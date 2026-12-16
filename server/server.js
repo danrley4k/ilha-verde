@@ -2,7 +2,7 @@
    O servidor é quem manda: limita a velocidade, confere o tamanho do mapa e só manda a cada jogador quem está por perto. */
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
-import { W, H, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
+import { W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
 
 const PORT = +process.env.PORT || 8787;
@@ -16,12 +16,13 @@ const SRV0 = Date.now();                    // hora de partida do servidor: os c
 const players = new Map();                  // id -> jogador
 const metr = { sum: 0, n: 0, max: 0, bytes: 0, t0: Date.now() };   // medidor: tempo de cada ciclo e bytes enviados (zera a cada leitura do health)
 const store = load(), profiles = store.players;   // código do aparelho -> perfil salvo
-for (const [k, t] of store.cut) cut.set(k, t);
+const sameMap = store.map === MAPID;   // mapa mudou: árvores cortadas e bichos antigos não valem
+if (sameMap) for (const [k, t] of store.cut) cut.set(k, t);
 const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather'];
 const cleanInv = i => { const o = {}; for (const k of ITEMS) o[k] = Math.floor(num(i && i[k], 0, 999, k === 'apple' ? 3 : 0)); return o; };
 function flush() {   // grava árvores cortadas e todos os perfis (os de quem está online vêm do estado atual)
   for (const p of players.values()) if (p.tok) profiles[p.tok] = { name: p.name, x: Math.round(p.x), y: Math.round(p.y), hp: p.hp, food: p.food, wat: p.wat, inv: p.inv, ts: Date.now() };
-  try { save({ cut: [...cut.entries()], players: profiles, animals: dumpAnimals() }); } catch (e) { console.log('erro ao salvar', e.message); }
+  try { save({ map: MAPID, cut: [...cut.entries()], players: profiles, animals: dumpAnimals() }); } catch (e) { console.log('erro ao salvar', e.message); }
 }
 let nextId = 1;
 
@@ -120,7 +121,7 @@ wss.on('connection', ws => {
   ws.on('error', () => {});
 });
 
-console.log(`Animais: ${initAnimals(store.animals)}${store.animals && store.animals.a ? ' (do salvamento)' : ''}`);
+console.log(`Animais: ${initAnimals(sameMap ? store.animals : null)}${sameMap && store.animals && store.animals.a ? ' (do salvamento)' : ''}`);
 let lastA = Date.now(), tk = 0;
 setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogadores e bichos que estão perto
   const tm0 = performance.now(); tk++; const list = [...players.values()], nowA = Date.now(), dtA = Math.min(.5, (nowA - lastA) / 1000); lastA = nowA;

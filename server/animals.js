@@ -2,7 +2,8 @@
    Terreno: lv.bin = grade 161x161 (0 água, 1 areia, 2 grama) gerada pelo próprio jogo. Se o relevo do jogo mudar, gere de novo. */
 import fs from 'node:fs';
 
-export const T = 64, W = 160, H = 160;
+export const T = 64, W = 160, H = 100;
+export const MAPID = 'ilha-antiga-2x';   // muda quando o mapa muda: o salvamento de árvores e bichos de outro mapa é ignorado
 const VW = W + 1;
 const lv = new Uint8Array(fs.readFileSync(new URL('./lv.bin', import.meta.url)));
 
