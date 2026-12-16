@@ -14,6 +14,45 @@ export function blocked(x, y) {   // mesma conta do jogo: água = bloqueado
   const u = x / T - tx, v = y / T - ty;
   return (1 - u) * (1 - v) * wa + u * (1 - v) * wb + (1 - u) * v * wc + u * v * wd > .5;
 }
+const gm = new Uint8Array(fs.readFileSync(new URL('./gm.bin', import.meta.url)));   // 1 = grama (onde nascem árvores e moitas)
+const hi = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 22; };   // mesmo sorteio do jogo
+export const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 306 ? 1 : h < 459 ? 2 : 0; };   // 1 árvore, 2 moita
+const trunk = (tx, ty) => [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10)];
+export const cut = new Map();   // árvores/moitas cortadas: chave -> hora do corte (rebrotam depois de REGROW)
+const REGROW = 10 * 60 * 1000;
+export function cutTree(p, key) {   // 1 cortou, 2 já estava cortada, 0 inválido
+  const tx = Math.floor(key / 100000), ty = key % 100000;
+  if (!(key > 0) || !obj(tx, ty)) return 0;
+  const [qx, qy] = trunk(tx, ty); if (Math.hypot(qx - p.x, qy - p.y) > 260) return 0;
+  if (cut.has(key)) return 2; cut.set(key, Date.now()); return 1;
+}
+export function regrow(broadcast) { const now = Date.now(); for (const [k, t] of cut) if (now - t > REGROW) { cut.delete(k); broadcast({ t: 'tg', k, g: 0 }); } }
+function findTree(x, y, rad, minD, fx, fy) {
+  const cx = Math.floor(x / T), cy = Math.floor(y / T); let best = null, bn = 0;
+  for (let ty = cy - rad; ty <= cy + rad; ty++) for (let tx = cx - rad; tx <= cx + rad; tx++) {
+    if (obj(tx, ty) !== 1 || cut.has(tx * 100000 + ty)) continue;
+    if (minD) { const [qx, qy] = trunk(tx, ty); if (Math.hypot(qx - fx, qy - fy) < minD) continue; }
+    if (Math.random() * ++bn < 1) best = [tx, ty];
+  }
+  return best;
+}
+function perch(o, tx, ty) { const [qx, qy] = trunk(tx, ty), sd = hi(tx, ty) & 1 ? 1 : -1; o.x = qx + sd * 10; o.y = qy + 2; o.dn = sd > 0 ? 4 : 0; o.pk = 1; o.lift = 26 + (hi(tx + 2, ty) & 15); o.run = false; o.fl = 0; o.tg = null; o.chk = Math.random() * .4; }
+function wpTick(o, dt, dp, np) {   // pica-pau: bica o tronco e voa para outra árvore quando alguém chega perto
+  if (o.pk) {
+    o.chk -= dt; if (o.chk > 0) return true; o.chk = .4;
+    let th = dp < 240 ? [np.x, np.y] : null;
+    if (!th) for (const q of A.values()) if (PRED[q.nm] && Math.abs(q.x - o.x) < 220 && Math.abs(q.y - o.y) < 220 && Math.hypot(q.x - o.x, q.y - o.y) < 220) { th = [q.x, q.y]; break; }
+    if (th) { o.pk = 0; o.lift = 0; o.run = true; o.fl = 1.4; o.tg = null; o.th = th; o.dn = (Math.round(Math.atan2(o.y - th[1], o.x - th[0]) / .7854) + 8) & 7; }
+    return true;
+  }
+  if (o.fl === undefined || !o.run) return false;
+  o.fl -= dt;
+  if (o.fl <= 0 && !o.tg) { const t = findTree(o.x, o.y, 9, 280, o.th ? o.th[0] : np.x, o.th ? o.th[1] : np.y); if (t) { const [qx, qy] = trunk(t[0], t[1]); o.tg = { x: qx, y: qy, tx: t[0], ty: t[1] }; } else o.fl = 1.5; }
+  let dx, dy;
+  if (o.tg) { dx = o.tg.x - o.x; dy = o.tg.y - o.y; const d = Math.hypot(dx, dy); if (d < 12) { perch(o, o.tg.tx, o.tg.ty); return true; } dx /= d; dy /= d; o.dn = (Math.round(Math.atan2(dy, dx) / .7854) + 8) & 7; }
+  else { dx = Math.cos(o.dn * .7854); dy = Math.sin(o.dn * .7854); }
+  o.x += dx * 95 * dt; o.y += dy * 95 * dt; return true;
+}
 const nearLand = (x, y) => !blocked(x, y) || !blocked(x + 36, y) || !blocked(x - 36, y) || !blocked(x, y + 36) || !blocked(x, y - 36);
 
 /* nome, quantidade no mapa 300x300, andar, correr, modo rápido (igual ao jogo) */
@@ -41,6 +80,7 @@ function place(nm, players, minPlayer) {
 function make(nm, players, minPlayer) {
   const [x, y] = place(nm, players, minPlayer), row = ROW.get(nm);
   const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), hp: HPT[nm] || 20, mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0 };
+  if (nm === 'woodpecker') { const t = findTree(x, y, 6); if (t) perch(o, t[0], t[1]); }
   A.set(o.id, o); return o;
 }
 export function initAnimals() {
@@ -58,6 +98,7 @@ export function stepAnimals(dt, players, send) {
     for (const p of players) { const d = Math.hypot(p.x - o.x, p.y - o.y); if (d < nd) { nd = d; np = p; } }
     if (!np || nd > 2400) continue;   // longe de todos: fica parado (não gasta nada)
     o.tm -= dt; o.cd -= dt;
+    if (o.nm === 'woodpecker' && wpTick(o, dt, nd, np)) continue;
     const pr = PRED[o.nm]; let stop = false, chase = false;
     if (o.fear > 0) { o.fear -= dt; o.dn = (Math.round(Math.atan2(o.y - np.y, o.x - np.x) / .7854) + 8) & 7; o.run = true; o.tm = .4; }
     else if (pr && nd < 220 && Date.now() > np.grace && !(np.inW && o.nm !== 'gator')) {
@@ -80,7 +121,7 @@ export function stepAnimals(dt, players, send) {
 /* bichos perto do jogador: [id, nome, x, y, direção, correndo, tempo de mordida] */
 export function nearAnimals(p, rx = 1700, ry = 1400) {
   const out = [];
-  for (const o of A.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, o.nm, Math.round(o.x), Math.round(o.y), o.dn, o.run ? 1 : 0, o.bt > 0 ? Math.round(o.bt * 100) / 100 : 0]); }
+  for (const o of A.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, o.nm, Math.round(o.x), Math.round(o.y), o.dn, o.run ? 1 : 0, o.bt > 0 ? Math.round(o.bt * 100) / 100 : 0, o.pk ? 1 : 0, o.pk ? o.lift : 0]); }
   return out;
 }
 

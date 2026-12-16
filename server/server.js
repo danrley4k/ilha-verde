@@ -2,7 +2,7 @@
    O servidor é quem manda: limita a velocidade, confere o tamanho do mapa e só manda a cada jogador quem está por perto. */
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
-import { W, H, initAnimals, stepAnimals, nearAnimals, hitAnimal } from './animals.js';
+import { W, H, initAnimals, stepAnimals, nearAnimals, hitAnimal, cut, cutTree, regrow } from './animals.js';
 
 const PORT = +process.env.PORT || 8787;
 const MAX = +process.env.MAX_PLAYERS || 60;
@@ -23,6 +23,17 @@ const wss = new WebSocketServer({ server: http_, maxPayload: 4096 });
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
 const send = (p, o) => { if (p.ws.readyState === 1) p.ws.send(JSON.stringify(o)); };
+const all = o => { for (const p of players.values()) send(p, o); };
+const stat = (p, extra) => send(p, { t: 'st', hp: Math.round(p.hp * 10) / 10, food: Math.round(p.food * 10) / 10, wat: Math.round(p.wat * 10) / 10, ...extra });
+const SPAWN = [W * T / 2, H * T / 2];
+function hurt(p, d, by) {   // tira vida; se zerar, quem morreu volta ao centro e todos veem no chat
+  p.hp -= d;
+  if (p.hp > 0) { stat(p); return; }
+  p.hp = 60; p.food = Math.max(p.food, 50); p.wat = Math.max(p.wat, 50); p.x = SPAWN[0]; p.y = SPAWN[1]; p.grace = Date.now() + 5000; p.last = Date.now();
+  send(p, { t: 'rs', x: p.x, y: p.y }); stat(p);
+  all({ t: 'c', n: '☠', m: by ? `${by.name} derrotou ${p.name}` : `${p.name} não resistiu` });
+}
+const USE = { meat: ['food', 28], apple: ['food', 10], drink: ['wat', 15], heal: ['hp', 10] };
 
 wss.on('connection', ws => {
   let me = null;
@@ -34,9 +45,10 @@ wss.on('connection', ws => {
       if (players.size >= MAX) { ws.send(JSON.stringify({ t: 'full' })); ws.close(); return; }
       let name = clean(m.name, 16) || 'Sobrevivente'; const base = name; let k = 2;
       while ([...players.values()].some(p => p.name.toLowerCase() === name.toLowerCase())) name = base + k++;
-      me = { id: nextId++, ws, name, x: num(m.x, T * 2, (W - 2) * T, W * T / 2), y: num(m.y, T * 2, (H - 2) * T, H * T / 2), dn: 2, mv: 0, run: 0, inW: 0, wp: 'hm', act: null, last: Date.now(), msgs: [], grace: Date.now() + 20000, hitT: 0 };
+      me = { id: nextId++, ws, name, x: num(m.x, T * 2, (W - 2) * T, W * T / 2), y: num(m.y, T * 2, (H - 2) * T, H * T / 2), dn: 2, mv: 0, run: 0, inW: 0, wp: 'hm', act: null, last: Date.now(), msgs: [], grace: Date.now() + 20000, hitT: 0, useT: 0, hp: num(m.hp, 1, 100, 100), food: num(m.food, 0, 100, 100), wat: num(m.wat, 0, 100, 100), warn: 0 };
       players.set(me.id, me);
       send(me, { t: 'welcome', id: me.id, name, online: players.size });
+      send(me, { t: 'trees', g: [...cut.keys()] }); stat(me);
       for (const p of players.values()) if (p !== me) send(p, { t: 'j', id: me.id, name: me.name });
       for (const p of players.values()) if (p !== me) send(me, { t: 'j', id: p.id, name: p.name });
       console.log(`+ ${name} (${players.size} online)`);
@@ -53,6 +65,17 @@ wss.on('connection', ws => {
     } else if (m.t === 'h') {   // golpe num bicho (confere distância e ritmo)
       const now = Date.now(); if (now - me.hitT < 250) return; me.hitT = now;
       const r = hitAnimal(me, m.id | 0, m.dmg); if (r && r.morreu) send(me, { t: 'k', nm: r.nm, carne: r.carne, couro: r.couro });
+    } else if (m.t === 'x') {   // cortou árvore/moita
+      const k = m.k | 0, r = cutTree(me, k);
+      if (r === 1) all({ t: 'tg', k, g: 1 }); else send(me, { t: 'tg', k, g: r === 2 ? 1 : 0 });
+    } else if (m.t === 'pp') {   // golpe em outro jogador
+      const now = Date.now(); if (now - me.hitT < 250) return; me.hitT = now;
+      const v = players.get(m.id | 0); if (!v || v === me || now < v.grace) return;
+      if (Math.hypot(v.x - me.x, v.y - me.y) > 170) return;
+      const d = num(m.dmg, 1, 30, 6); send(v, { t: 'pd', d, n: me.name }); hurt(v, d, me);
+    } else if (m.t === 'u') {   // comer, beber, curar
+      const now = Date.now(), u = USE[m.k]; if (!u || now - me.useT < 700) return; me.useT = now;
+      me[u[0]] = Math.min(100, me[u[0]] + u[1]); stat(me);
     } else if (m.t === 'c') {   // chat (no máximo 4 mensagens a cada 5 s)
       const now = Date.now(); me.msgs = me.msgs.filter(t => now - t < 5000); if (me.msgs.length >= 4) return; me.msgs.push(now);
       const txt = clean(m.m, 120); if (!txt) return;
@@ -83,6 +106,20 @@ setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogado
     send(me, { t: 'a', a: nearAnimals(me) });
   }
 }, TICK);
+
+setInterval(() => {   // 1 vez por segundo: fome, sede e vida de cada jogador (mesmas contas do jogo)
+  const now = Date.now();
+  for (const p of players.values()) {
+    p.food = Math.max(0, p.food - .07); p.wat = Math.max(0, p.wat - .11); let extra;
+    if (p.food <= 0 || p.wat <= 0) {
+      p.hp = Math.max(0, p.hp - (p.food <= 0 && p.wat <= 0 ? 1.2 : .6));
+      if (now - p.warn > 20000) { p.warn = now; extra = { w: p.wat <= 0 ? 2 : 1 }; }
+    } else if (p.food > 30 && p.wat > 30 && p.hp < 100) p.hp = Math.min(100, p.hp + .25);
+    if (p.hp <= 0) { p.hp = 40; p.food = 50; p.wat = 50; extra = { f: 1 }; }
+    stat(p, extra);
+  }
+  regrow(all);
+}, 1000);
 
 setInterval(() => {   // derruba quem sumiu (sem resposta por 20 s)
   for (const p of players.values()) { if (!p.ws.isAlive) { p.ws.terminate(); continue; } p.ws.isAlive = false; try { p.ws.ping(); } catch {} }

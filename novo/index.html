@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 160, H = 160, VER = 'n179';
+const T = 64, W = 160, H = 160, VER = 'n180';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -822,7 +822,7 @@ const An = (() => {
     for (const q of list) {
       let o = NA.get(q[0]);
       if (!o) { const row = SPM.get(q[1]), sp = M.sprites[q[1]]; if (!row || !sp) continue; o = { id: q[0], nm: q[1], w: row[2], r: row[3], fast: row[4] || 'run', x: q[2], y: q[3], tx: q[2], ty: q[3], dn: q[4], run: false, bt: 0, ph: q[0] % 8, a: sp.anchor, tm: 1, hp: 1, mhp: 1, cd: 0, fear: 0 }; NA.set(q[0], o); }
-      o.tx = q[2]; o.ty = q[3]; o.dn = q[4]; o.run = !!q[5]; o.bt = q[6]; seen.add(q[0]); A.push(o);
+      o.tx = q[2]; o.ty = q[3]; o.dn = q[4]; o.run = !!q[5]; o.bt = q[6]; o.pk = q[7] | 0; o.lift = q[8] | 0; seen.add(q[0]); A.push(o);
     }
     for (const id of NA.keys()) if (!seen.has(id)) NA.delete(id);
     R.n = A.length;
@@ -1008,7 +1008,7 @@ const Net = (() => {
     if (!want) return; const my = ++retry; let w;
     try { w = new WebSocket(url); } catch (e) { Chat.log('err', 'Online: endereço inválido'); want = false; return; }
     ws = w;
-    w.onopen = () => { back = 2000; w.send(JSON.stringify({ t: 'join', name: nick, x: Math.round(P.x), y: Math.round(P.y) })); };
+    w.onopen = () => { back = 2000; w.send(JSON.stringify({ t: 'join', name: nick, x: Math.round(P.x), y: Math.round(P.y), hp: HUD.S.hp, food: HUD.S.food, wat: HUD.S.wat })); };
     w.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.t === 'welcome') { okc = true; me = m.id; An.out = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }; Chat.log('info', '🌐 Online como ' + m.name + ' (' + m.online + ' jogando)'); chatBox(); }
@@ -1016,6 +1016,11 @@ const Net = (() => {
       else if (m.t === 'l') { const r = R.get(m.id); if (r) Chat.log('info', '🌐 ' + r.name + ' saiu'); R.delete(m.id); }
       else if (m.t === 'p') { seq++; for (const q of m.p) { let r = R.get(q[0]); if (!r) { r = { id: q[0], name: '?', x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }; R.set(q[0], r); } if (!r.seen) { r.x = q[1]; r.y = q[2]; r.seen = 1; } r.tx = q[1]; r.ty = q[2]; r.dn = q[3]; r.mv = q[4]; r.run = q[5]; r.inW = q[6]; r.wp = +q[7] || 0; r.act = q[8] ? { set: q[8].set, an: q[8].an, t: q[8].t, n: q[8].n, f: q[8].f, loop: q[8].loop, then: null } : null; r.n = seq; } }
       else if (m.t === 'a') An.netSnap(m.a);
+      else if (m.t === 'trees') { gone.clear(); for (const k of m.g) gone.add(k); }
+      else if (m.t === 'tg') { if (m.g) gone.add(m.k); else gone.delete(m.k); }
+      else if (m.t === 'st') { const S = HUD.S; S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
+      else if (m.t === 'rs') { P.x = m.x; P.y = m.y; try { window.__toast('Você foi derrotado e voltou ao centro'); } catch (e) {} }
+      else if (m.t === 'pd') { try { window.__toast(m.n + ' te acertou -' + m.d); } catch (e) {} }
       else if (m.t === 'k') { try { window.__kill(m); } catch (e) {} }
       else if (m.t === 'd') { try { window.__dmgIn(m); } catch (e) {} }
       else if (m.t === 'c') Chat.log('info', '💬 ' + m.n + ': ' + m.m);
@@ -1028,6 +1033,14 @@ const Net = (() => {
     status: st, on: () => want,
     connect(u, name) { if (ws) { want = false; try { ws.close(); } catch (e) {} } url = u; nick = String(name || '').slice(0, 16); want = true; back = 2000; try { localStorage.setItem('uc_srv', u); localStorage.setItem('uc_nome', nick); } catch (e) {} open(); },
     stop() { want = false; okc = false; An.out = null; An.netOff(); try { localStorage.removeItem('uc_srv'); } catch (e) {} if (ws) try { ws.close(); } catch (e) {} R.clear(); const c = document.getElementById('cin'); if (c) c.remove(); },
+    on() { return okc; },
+    cut(k) { if (okc && ws.readyState === 1) ws.send(JSON.stringify({ t: 'x', k })); },
+    use(k) { if (okc && ws.readyState === 1) ws.send(JSON.stringify({ t: 'u', k })); },
+    hitPlayer(px, py, fx, fy, dmg) {   /* golpe em outro jogador: o mais perto na frente (até 70 px) */
+      if (!okc || ws.readyState !== 1) return false; let b = null, bd = 70;
+      for (const r of R.values()) { if (!r.seen) continue; const d = Math.hypot(r.x - px, r.y - py); if (d < bd && ((r.x - px) * fx + (r.y - py) * fy) > -12) { bd = d; b = r; } }
+      if (!b) return false; ws.send(JSON.stringify({ t: 'pp', id: b.id, dmg })); return true;
+    },
     tick(dt) {
       if (!okc) return; HUD.S.t = (Date.now() / 500) % 1440;   /* online: hora do dia igual para todos (1 dia = 12 min reais, pelo relógio) */
       for (const r of R.values()) { const k = Math.min(1, dt * 12); r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; if (r.act) r.act.t += dt; }
@@ -1106,10 +1119,11 @@ const HUD = (() => {
     T.forEach((n, i) => { const d = document.createElement('div'); d.className = 'sl' + (i < 3 ? ' tl' : '') + (i === 0 ? ' eq' : ''); d.appendChild(icon(n)); if (i >= 3) { const b = document.createElement('b'); b.textContent = String(3 + i * 4); d.appendChild(b); } d.onclick = () => { if (i < 3) { tl.querySelectorAll('.eq').forEach(x => x.classList.remove('eq')); d.classList.add('eq'); } }; tl.appendChild(d); });
     $('sk0').textContent = '🗡'; $('swapb').appendChild(icon('axe')); $('ctxb').appendChild(icon('apple')); paint(); window.__hudT = (performance.now() - th0) / 1000;
   }
-  setInterval(() => { S.t = (S.t + 2) % 1440; S.food = Math.max(0, S.food - .07); S.wat = Math.max(0, S.wat - .11);   /* fome e sede de verdade: ~24 min e ~15 min do cheio ao vazio; zerada tira vida, em dia regenera devagar */
-    if (S.food <= 0 || S.wat <= 0) { S.hp = Math.max(0, S.hp - (S.food <= 0 && S.wat <= 0 ? 1.2 : .6)); if (!S.warn || performance.now() - S.warn > 20000) { S.warn = performance.now(); try { window.__toast(S.wat <= 0 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); } catch (e) {} } }
+  setInterval(() => { S.t = (S.t + 2) % 1440; const off = !Net.on(); if (off) { S.food = Math.max(0, S.food - .07); S.wat = Math.max(0, S.wat - .11); }   /* fome e sede de verdade: ~24 min e ~15 min do cheio ao vazio; zerada tira vida, em dia regenera devagar */
+    if (!off) { }   /* online: vida, fome e sede vêm do servidor */
+    else if (S.food <= 0 || S.wat <= 0) { S.hp = Math.max(0, S.hp - (S.food <= 0 && S.wat <= 0 ? 1.2 : .6)); if (!S.warn || performance.now() - S.warn > 20000) { S.warn = performance.now(); try { window.__toast(S.wat <= 0 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); } catch (e) {} } }
     else if (S.food > 30 && S.wat > 30 && S.hp < 100) S.hp = Math.min(100, S.hp + .25);
-    if (S.hp <= 0) { S.hp = 40; S.food = 50; S.wat = 50; try { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } catch (e) {} }
+    if (off && S.hp <= 0) { S.hp = 40; S.food = 50; S.wat = 50; try { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } catch (e) {} }
     if (meta) paint(); }, 1000);
   init(); return { S, icon };
 })();
@@ -1199,10 +1213,11 @@ const UI = (() => {
   function strike() {
     const w = Ch.WEAP[Ch.weap], dm = { axe: 14, pickaxe: 12, spear: 24, facao: 18, hands: 6, bow: 16, torch: 5 }[w.id] || 6, hr = An.hit(P.x, P.y, P.fx || 0, P.fy || 1, dm);
     if (hr) { if (!hr.morreu) { toast('-' + hr.dano); return; } inv.meat += hr.carne; inv.leather += hr.couro; const m = '🥩 +' + hr.carne + ' carne' + (hr.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + hr.nome + ' → ' + m); toast(m); return; }
+    if (Net.hitPlayer(P.x, P.y, P.fx || 0, P.fy || 1, dm)) { toast('-' + dm); return; }
     const tg = w.id === 'axe' ? nearest(1) : w.id === 'facao' ? nearest(2) : null;
     if (w.id === 'pickaxe') return toast('Nenhuma pedra por aqui');
     if (!tg) return;
-    gone.add(tg[0] * 100000 + tg[1]);
+    gone.add(tg[0] * 100000 + tg[1]); Net.cut(tg[0] * 100000 + tg[1]);
     if (tg[2] === 1) { inv.wood += 2; Chat.log('info', '🪵 +2 madeira'); toast('+2 madeira'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); }
   }
   window.__kill = m => { inv.meat += m.carne; inv.leather += m.couro; const t = '🥩 +' + m.carne + ' carne' + (m.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + m.nm + ' → ' + t); toast(t); };   /* online: caça confirmada pelo servidor */
@@ -1217,9 +1232,9 @@ const UI = (() => {
   tap($('autob'), () => { auto = !auto; $('autob').style.filter = auto ? 'drop-shadow(0 0 6px #8cf0b0)' : ''; toast(auto ? 'Auto ligado' : 'Auto desligado'); });
   tap($('ctxb'), () => { if (window.__inW) drink(); else S.food(); });
   tap($('plv'), () => toast('Nível 1'));
-  const S = { food() { if (inv.meat > 0) { inv.meat--; HUD.S.food = Math.min(100, HUD.S.food + 28); toast('Você comeu carne (+28)'); } else if (inv.apple > 0) { inv.apple--; HUD.S.food = Math.min(100, HUD.S.food + 10); toast('Você comeu uma maçã (+10)'); } else toast('Sem comida: cace ou colete'); } };   /* comer/beber/curar: sem animação no jogo até existir arte nova (as do atlas são do corpo antigo; veja em Animações) */
-  function heal() { HUD.S.hp = Math.min(100, HUD.S.hp + 10); toast('Bandagem (+10 vida)'); }
-  function drink() { HUD.S.wat = Math.min(100, HUD.S.wat + 15); toast('Você bebeu (+15)'); }
+  const S = { food() { if (inv.meat > 0) { inv.meat--; HUD.S.food = Math.min(100, HUD.S.food + 28); Net.use('meat'); toast('Você comeu carne (+28)'); } else if (inv.apple > 0) { inv.apple--; HUD.S.food = Math.min(100, HUD.S.food + 10); Net.use('apple'); toast('Você comeu uma maçã (+10)'); } else toast('Sem comida: cace ou colete'); } };   /* comer/beber/curar: sem animação no jogo até existir arte nova (as do atlas são do corpo antigo; veja em Animações) */
+  function heal() { HUD.S.hp = Math.min(100, HUD.S.hp + 10); Net.use('heal'); toast('Bandagem (+10 vida)'); }
+  function drink() { HUD.S.wat = Math.min(100, HUD.S.wat + 15); Net.use('drink'); toast('Você bebeu (+15)'); }
   setInterval(() => { if (auto) attack(); }, 600);
   for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
   document.addEventListener('touchmove', e => { if (e.target.closest && e.target.closest('#npanel .box, #chatp .cb')) return; e.preventDefault(); }, { passive: false });   /* painéis rolam */ document.addEventListener('contextmenu', e => e.preventDefault());
