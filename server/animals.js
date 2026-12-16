@@ -83,7 +83,18 @@ function make(nm, players, minPlayer) {
   if (nm === 'woodpecker') { const t = findTree(x, y, 6); if (t) perch(o, t[0], t[1]); }
   A.set(o.id, o); return o;
 }
-export function initAnimals() {
+export function dumpAnimals() { return { a: [...A.values()].map(o => [o.nm, Math.round(o.x), Math.round(o.y), o.hp, o.dn]), r: respawn.map(q => [q.nm, Math.round(q.t)]) }; }   // para o salvamento
+export function initAnimals(saved) {
+  if (saved && Array.isArray(saved.a) && saved.a.length) {   // volta os bichos de onde estavam
+    for (const [nm, x, y, hp, dn] of saved.a) {
+      if (!ROW.has(nm)) continue; const row = ROW.get(nm);
+      const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: dn | 0, run: false, tm: rnd(.5, 4), hp: Math.min(hp, HPT[nm] || 20), mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0 };
+      if (nm === 'woodpecker') { const t = findTree(x, y, 6); if (t) perch(o, t[0], t[1]); }
+      A.set(o.id, o);
+    }
+    for (const [nm, t] of saved.r || []) if (ROW.has(nm)) respawn.push({ nm, t });
+    return A.size;
+  }
   const start = [{ x: W * T / 2, y: H * T / 2 }];   // ninguém nasce em cima do ponto de início
   for (const [nm, c0] of SP) { const c = Math.max(1, Math.round(c0 * W * H / 90000)); for (let k = 0; k < c; k++) make(nm, start, PRED[nm] ? 900 : 250); }
   return A.size;
@@ -126,7 +137,7 @@ export function nearAnimals(p, rx = 1700, ry = 1400) {
 }
 
 /* golpe de um jogador num bicho; devolve { morreu, carne, couro } ou null se o golpe não vale */
-export function hitAnimal(p, id, dmg) {
+export function hitAnimal(p, id, dmg) {   // dmg já vem calculado pelo servidor (arma do jogador)
   const o = A.get(id); if (!o) return null;
   if (Math.hypot(o.x - p.x, o.y - p.y) > 170) return null;   // folga para lag
   dmg = Math.max(1, Math.min(30, +dmg || 6));

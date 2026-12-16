@@ -5,5 +5,5 @@ let DIR = process.env.DATA_DIR || '/var/lib/uc';
 try { fs.mkdirSync(DIR, { recursive: true }); fs.accessSync(DIR, fs.constants.W_OK); } catch { DIR = new URL('./data', import.meta.url).pathname; fs.mkdirSync(DIR, { recursive: true }); }
 const FILE = DIR + '/world.json';
 export const where = FILE;
-export function load() { try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); return { cut: d.cut || [], players: d.players || {} }; } catch { return { cut: [], players: {} }; } }
+export function load() { try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); return { cut: d.cut || [], players: d.players || {}, animals: d.animals }; } catch { return { cut: [], players: {}, animals: null }; } }
 export function save(data) { const tmp = FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(data)); fs.renameSync(tmp, FILE); }   // grava num arquivo temporário e troca, para nunca ficar pela metade
