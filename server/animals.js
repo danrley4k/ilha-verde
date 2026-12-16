@@ -105,13 +105,14 @@ export function stepAnimals(dt, players, send) {
   for (let k = respawn.length - 1; k >= 0; k--) { const q = respawn[k]; q.t -= dt; if (q.t <= 0) { respawn.splice(k, 1); make(q.nm, players, 1800); } }
   if (!players.length) return;
   for (const o of A.values()) {
-    let np = null, nd = 1e9;   // jogador mais perto
-    for (const p of players) { const d = Math.hypot(p.x - o.x, p.y - o.y); if (d < nd) { nd = d; np = p; } }
+    let np = null, nd = 1e9;   // jogador mais perto (mas fica no mesmo alvo enquanto ele estiver por perto, para não alternar entre dois jogadores)
+    if (o.tp) { const q = players.find(p => p.id === o.tp); if (q) { const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < 420) { np = q; nd = d; } } }
+    if (!np) { o.tp = 0; for (const p of players) { const d = Math.hypot(p.x - o.x, p.y - o.y); if (d < nd) { nd = d; np = p; } } if (np && nd < 300) o.tp = np.id; }
     if (!np || nd > 2400) continue;   // longe de todos: fica parado (não gasta nada)
     o.tm -= dt; o.cd -= dt;
     if (o.nm === 'woodpecker' && wpTick(o, dt, nd, np)) continue;
     const pr = PRED[o.nm]; let stop = false, chase = false;
-    if (o.fear > 0) { o.fear -= dt; o.dn = (Math.round(Math.atan2(o.y - np.y, o.x - np.x) / .7854) + 8) & 7; o.run = true; o.tm = .4; }
+    if (o.fear > 0) { o.fear -= dt; const al = Math.atan2(o.y - np.y, o.x - np.x), cd = Math.abs(((al - o.dn * .7854 + 9.4248) % 6.2832) - 3.1416); if (cd > .6) o.dn = (Math.round(al / .7854) + 8) & 7; o.run = true; o.tm = .4; }
     else if (pr && nd < 220 && Date.now() > np.grace && !(np.inW && o.nm !== 'gator')) {
       const al = Math.atan2(np.y - o.y, np.x - o.x), nn = (Math.round(al / .7854) + 8) & 7, cd = Math.abs(((al - o.dn * .7854 + 9.4248) % 6.2832) - 3.1416); if (cd > .6) o.dn = nn;
       o.run = true; o.tm = .3; chase = true;
