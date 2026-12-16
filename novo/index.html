@@ -433,7 +433,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 160, H = 160, VER = 'n177';
+const T = 64, W = 160, H = 160, VER = 'n178';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1011,7 +1011,8 @@ const Net = (() => {
     connect(u, name) { if (ws) { want = false; try { ws.close(); } catch (e) {} } url = u; nick = String(name || '').slice(0, 16); want = true; back = 2000; try { localStorage.setItem('uc_srv', u); localStorage.setItem('uc_nome', nick); } catch (e) {} open(); },
     stop() { want = false; okc = false; try { localStorage.removeItem('uc_srv'); } catch (e) {} if (ws) try { ws.close(); } catch (e) {} R.clear(); const c = document.getElementById('cin'); if (c) c.remove(); },
     tick(dt) {
-      if (!okc) return; for (const r of R.values()) { const k = Math.min(1, dt * 12); r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; if (r.act) r.act.t += dt; }
+      if (!okc) return; HUD.S.t = (Date.now() / 500) % 1440;   /* online: hora do dia igual para todos (1 dia = 12 min reais, pelo relógio) */
+      for (const r of R.values()) { const k = Math.min(1, dt * 12); r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; if (r.act) r.act.t += dt; }
       acc += dt; if (acc < .1) return; acc = 0;
       if (ws && ws.readyState === 1) { const a = P.act; ws.send(JSON.stringify({ t: 's', x: Math.round(P.x), y: Math.round(P.y), dn: P.dn == null ? 2 : P.dn, mv: P.mv ? 1 : 0, run: P.run ? 1 : 0, inW: P.inW ? 1 : 0, wp: Ch.weap, a: a ? { set: a.set, an: a.an, t: +a.t.toFixed(3), n: a.n, f: a.f, loop: a.loop ? 1 : 0 } : null })); }
     },
