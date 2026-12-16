@@ -13,6 +13,7 @@ const TICK = 100;                           // ms: 10 envios por segundo
 const NEAR = 2600;                          // px: só vê quem está até aqui
 
 const players = new Map();                  // id -> jogador
+const metr = { sum: 0, n: 0, max: 0, bytes: 0, t0: Date.now() };   // medidor: tempo de cada ciclo e bytes enviados (zera a cada leitura do health)
 const store = load(), profiles = store.players;   // código do aparelho -> perfil salvo
 for (const [k, t] of store.cut) cut.set(k, t);
 const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather'];
@@ -25,13 +26,14 @@ let nextId = 1;
 
 const http_ = http.createServer((req, res) => {   // o hospedeiro usa isto para saber que está vivo
   res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-  res.end(JSON.stringify({ ok: true, jogadores: players.size, max: MAX }));
+  res.end(JSON.stringify({ ok: true, jogadores: players.size, max: MAX, ciclo_ms: +(metr.sum / Math.max(1, metr.n)).toFixed(2), pico_ms: +metr.max.toFixed(1), bytes_s: Math.round(metr.bytes / Math.max(1, (Date.now() - metr.t0) / 1000)) }));
+  metr.sum = 0; metr.n = 0; metr.max = 0; metr.bytes = 0; metr.t0 = Date.now();
 });
 const wss = new WebSocketServer({ server: http_, maxPayload: 4096 });
 
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-const send = (p, o) => { if (p.ws.readyState === 1) p.ws.send(JSON.stringify(o)); };
+const send = (p, o) => { if (p.ws.readyState === 1) { const s = JSON.stringify(o); metr.bytes += s.length; p.ws.send(s); } };
 const all = o => { for (const p of players.values()) send(p, o); };
 const stat = (p, extra) => send(p, { t: 'st', hp: Math.round(p.hp * 10) / 10, food: Math.round(p.food * 10) / 10, wat: Math.round(p.wat * 10) / 10, ...extra });
 const SPAWN = [W * T / 2, H * T / 2];
@@ -110,9 +112,9 @@ wss.on('connection', ws => {
 });
 
 console.log(`Animais: ${initAnimals()}`);
-let lastA = Date.now();
+let lastA = Date.now(), tk = 0;
 setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogadores e bichos que estão perto
-  const list = [...players.values()], nowA = Date.now(), dtA = Math.min(.5, (nowA - lastA) / 1000); lastA = nowA;
+  const tm0 = performance.now(); tk++; const list = [...players.values()], nowA = Date.now(), dtA = Math.min(.5, (nowA - lastA) / 1000); lastA = nowA;
   stepAnimals(dtA, list, send);
   for (const me of list) {
     const out = [];
@@ -122,8 +124,9 @@ setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogado
       out.push([p.id, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.dn, p.mv, p.run, p.inW, p.wp, p.act]);
     }
     send(me, { t: 'p', p: out });
-    send(me, { t: 'a', a: nearAnimals(me) });
+    if (tk % 2 === 0) send(me, { t: 'a', a: nearAnimals(me) });   // bichos andam devagar: 5 envios por segundo bastam e economizam internet
   }
+  const d = performance.now() - tm0; metr.sum += d; metr.n++; if (d > metr.max) metr.max = d;
 }, TICK);
 
 setInterval(() => {   // 1 vez por segundo: fome, sede e vida de cada jogador (mesmas contas do jogo)
