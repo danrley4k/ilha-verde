@@ -3,6 +3,7 @@
 # Uso: curl -fsSL https://raw.githubusercontent.com/danrley4k/ilha-verde/main/server/setup.sh | bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+rm -f /etc/apt/sources.list.d/caddy.list /usr/share/keyrings/caddy-stable-archive-keyring.gpg   # sobra de tentativa antiga
 apt-get update -y
 apt-get install -y curl git ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https ufw
 # Node 22
