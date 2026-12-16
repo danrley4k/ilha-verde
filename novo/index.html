@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n173 · 10 árvores novas</div>
+<div id="fps">…</div><div id="tver">n174 · online (etapa 1)</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n173';
+const T = 64, W = 300, H = 300, VER = 'n174';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -690,6 +690,11 @@ const Ch = (() => {
     }
     return blit(set, an, dn, i, x, y);
   };
+  C.drawAs = (x, y, r) => {   /* desenha outro jogador (online) com o mesmo personagem: troca o estado por um instante e restaura */
+    const sv = { dn: P.dn, mv: P.mv, run: P.run, inW: P.inW, act: P.act, wp: C.weap, a0: arm.head, a1: arm.chest, a2: arm.legs, a3: arm.feet };
+    P.dn = r.dn; P.mv = r.mv; P.run = r.run; P.inW = r.inW; P.act = r.act; C.weap = WEAP[r.wp] ? r.wp : 0; arm.head = arm.chest = arm.legs = arm.feet = 0;
+    try { return C.draw(x, y); } finally { P.dn = sv.dn; P.mv = sv.mv; P.run = sv.run; P.inW = sv.inW; P.act = sv.act; C.weap = sv.wp; arm.head = sv.a0; arm.chest = sv.a1; arm.legs = sv.a2; arm.feet = sv.a3; }
+  };
   (async () => {
     const t0 = performance.now();
     try { M.meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'Personagem: ' + e); return; }
@@ -856,7 +861,7 @@ function update(dt) {
   let x = kx, y = ky; { const kl = Math.hypot(x, y); if (kl > 1) { x /= kl; y /= kl; } }
   if (CTL.eng) { x = jx; y = jy; const l = Math.hypot(x, y); if (l < .7) { x *= .7 / l; y *= .7 / l; } }
   const sprint = !!keys.shift || sl > .85, k = 1 - Math.exp(-dt / .035); CTL.sx += (x - CTL.sx) * k; CTL.sy += (y - CTL.sy) * k; if (!x && !y && Math.hypot(CTL.sx, CTL.sy) < .08) CTL.sx = CTL.sy = 0;
-  const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); An.tick(dt); An.clock(dt);
+  const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); Net.tick(dt); An.tick(dt); An.clock(dt);
   if (P.act) { P.mv = false; P.run = false; return; }
   P.mv = len > (P.mv ? .04 : .1); P.run = P.mv && sprint && !P.inW;
   if (P.mv) { P.fx = CTL.sx / len; P.fy = CTL.sy / len; P.dn = (Math.round(Math.atan2(CTL.sy, CTL.sx) / .7854) + 8) % 8; }
@@ -901,20 +906,21 @@ function draw(smp) {
   }
   if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
   const PW = !!P.inW; window.__inW = PW;   /* personagem na água (flutuando): vale para beber */
-  An.collect(cx, cy); dpush(3, P.x, P.y); const m1 = performance.now();
+  An.collect(cx, cy); dpush(3, P.x, P.y); Net.collect(cx, cy, vw, vh); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dn; for (let i = 0; i < n; i++) ord[i] = i;
   for (let a = 1; a < n; a++) { const v = ord[a], key = dl[v * 3 + 2]; let b = a - 1; while (b >= 0 && dl[ord[b] * 3 + 2] > key) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = v; }   /* ordenação por inserção: quase pronta (lista já vem por linhas), sem criar vetores */ const m2 = performance.now();
   if ((SHM || SHA) && Ch.ok) {
     sunUpdate(); ctx.fillStyle = 'rgba(0,0,0,.22)'; const proj = SHM === 2; if (proj) ctx.globalAlpha = SUN.a;
-    for (let ps = 0; ps < 3; ps++) { for (let k = 0; k < n; k++) { const i = ord[k], t = dl[i * 3]; if (t >= 10) { if (ps === 2 ? SHA === 2 : (ps === 0 && SHA === 1)) An.shadow(t - 10, (dl[i * 3 + 1] - cx) | 0, (dl[i * 3 + 2] - cy) | 0); continue; } if (t < 3 && SHM && ps < 2) { if ((t === 1) !== (ps === 0)) continue; if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } } }
+    for (let ps = 0; ps < 3; ps++) { for (let k = 0; k < n; k++) { const i = ord[k], t = dl[i * 3]; if (t >= 10) { if (t < 100000 && (ps === 2 ? SHA === 2 : (ps === 0 && SHA === 1))) An.shadow(t - 10, (dl[i * 3 + 1] - cx) | 0, (dl[i * 3 + 2] - cy) | 0); continue; } if (t < 3 && SHM && ps < 2) { if ((t === 1) !== (ps === 0)) continue; if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } } }
     ctx.globalAlpha = 1;
   }
   const m2b = performance.now();
   for (let k = 0; k < n; k++) {
     const i = ord[k];
     const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy, q0 = smp ? performance.now() : 0;
-    if (t >= 10) An.draw(t - 10, x, y);
+    if (t >= 100000) Net.draw(t - 100000, x, y);
+    else if (t >= 10) An.draw(t - 10, x, y);
     else if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
@@ -971,6 +977,49 @@ const Chat = (() => {
   });
   addEventListener('error', e => log('err', (e.message || 'erro') + ' @' + (e.lineno || '?'))); addEventListener('unhandledrejection', e => log('err', 'promessa: ' + (e.reason && e.reason.message || e.reason)));
   paint(); return { log };
+})();
+/* ===== online (etapa 1): vê os outros jogadores e conversa. O servidor manda; aqui só se manda o próprio estado e se desenha o que chega ===== */
+const Net = (() => {
+  const R = new Map(), vis = []; let ws = null, okc = false, want = false, url = '', nick = '', back = 2000, seq = 0, acc = 0, me = 0, retry = 0;
+  const st = () => okc ? 'online (' + (R.size + 1) + ' jogando)' : want ? 'conectando...' : 'desligado';
+  function chatBox() {
+    if (document.getElementById('cin')) return; const cm = document.querySelector('#chatp .cm'); if (!cm) return;
+    const d = document.createElement('div'); d.id = 'cin'; d.style.cssText = 'display:flex;gap:6px;padding:6px;border-top:1px solid #fff3'; const inp = document.createElement('input'), b = document.createElement('button');
+    inp.maxLength = 120; inp.placeholder = 'Falar com todos...'; inp.style.cssText = 'flex:1;min-width:0;font:14px system-ui;padding:6px 8px;border-radius:8px;border:0'; b.textContent = 'Enviar'; b.style.cssText = 'font:600 13px system-ui;padding:6px 10px;border-radius:8px;border:0';
+    const go = () => { const v = inp.value.trim(); if (v && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'c', m: v })); inp.value = ''; };
+    b.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); e.stopPropagation(); }; d.append(inp, b); cm.appendChild(d);
+  }
+  function open() {
+    if (!want) return; const my = ++retry; let w;
+    try { w = new WebSocket(url); } catch (e) { Chat.log('err', 'Online: endereço inválido'); want = false; return; }
+    ws = w;
+    w.onopen = () => { back = 2000; w.send(JSON.stringify({ t: 'join', name: nick, x: Math.round(P.x), y: Math.round(P.y) })); };
+    w.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'welcome') { okc = true; me = m.id; Chat.log('info', '🌐 Online como ' + m.name + ' (' + m.online + ' jogando)'); chatBox(); }
+      else if (m.t === 'j') { if (!R.has(m.id)) R.set(m.id, { id: m.id, name: m.name, x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }); else R.get(m.id).name = m.name; Chat.log('info', '🌐 ' + m.name + ' entrou'); }
+      else if (m.t === 'l') { const r = R.get(m.id); if (r) Chat.log('info', '🌐 ' + r.name + ' saiu'); R.delete(m.id); }
+      else if (m.t === 'p') { seq++; for (const q of m.p) { let r = R.get(q[0]); if (!r) { r = { id: q[0], name: '?', x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }; R.set(q[0], r); } if (!r.seen) { r.x = q[1]; r.y = q[2]; r.seen = 1; } r.tx = q[1]; r.ty = q[2]; r.dn = q[3]; r.mv = q[4]; r.run = q[5]; r.inW = q[6]; r.wp = +q[7] || 0; r.act = q[8] ? { set: q[8].set, an: q[8].an, t: q[8].t, n: q[8].n, f: q[8].f, loop: q[8].loop, then: null } : null; r.n = seq; } }
+      else if (m.t === 'c') Chat.log('info', '💬 ' + m.n + ': ' + m.m);
+      else if (m.t === 'full') { Chat.log('warn', 'Servidor cheio'); want = false; }
+    };
+    w.onclose = () => { if (ws !== w) return; okc = false; R.clear(); if (want && my === retry) setTimeout(open, back = Math.min(10000, back * 1.6)); };
+    w.onerror = () => {};
+  }
+  const API = {
+    status: st, on: () => want,
+    connect(u, name) { if (ws) { want = false; try { ws.close(); } catch (e) {} } url = u; nick = String(name || '').slice(0, 16); want = true; back = 2000; try { localStorage.setItem('uc_srv', u); localStorage.setItem('uc_nome', nick); } catch (e) {} open(); },
+    stop() { want = false; okc = false; try { localStorage.removeItem('uc_srv'); } catch (e) {} if (ws) try { ws.close(); } catch (e) {} R.clear(); const c = document.getElementById('cin'); if (c) c.remove(); },
+    tick(dt) {
+      if (!okc) return; for (const r of R.values()) { const k = Math.min(1, dt * 12); r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; if (r.act) r.act.t += dt; }
+      acc += dt; if (acc < .1) return; acc = 0;
+      if (ws && ws.readyState === 1) { const a = P.act; ws.send(JSON.stringify({ t: 's', x: Math.round(P.x), y: Math.round(P.y), dn: P.dn == null ? 2 : P.dn, mv: P.mv ? 1 : 0, run: P.run ? 1 : 0, inW: P.inW ? 1 : 0, wp: Ch.weap, a: a ? { set: a.set, an: a.an, t: +a.t.toFixed(3), n: a.n, f: a.f, loop: a.loop ? 1 : 0 } : null })); }
+    },
+    collect(cx, cy, vw, vh) { vis.length = 0; if (!okc) return; for (const r of R.values()) { if (r.n !== seq || !r.seen) continue; if (r.x < cx - 120 || r.x > cx + vw + 120 || r.y < cy - 60 || r.y > cy + vh + 160) continue; vis.push(r); dpush(100000 + vis.length - 1, r.x, r.y); } },
+    draw(i, x, y) { const r = vis[i]; if (!r) return; ell(x | 0, y | 0, 10); Ch.drawAs(x, y, r); ctx.save(); ctx.font = '700 13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = '#fff'; ctx.strokeText(r.name, x, y - 84); ctx.fillText(r.name, x, y - 84); ctx.restore(); },
+  };
+  setTimeout(() => { try { const q = new URLSearchParams(location.search), u = q.get('online') || localStorage.getItem('uc_srv'), n = q.get('nome') || localStorage.getItem('uc_nome'); if (u) API.connect(u, n || 'Sobrevivente'); } catch (e) {} }, 3000);
+  return API;
 })();
 
 /* ===== medidor de FPS e painel de tempos (mesmo formato do jogo antigo) ===== */
@@ -1078,6 +1127,12 @@ const UI = (() => {
     const HV = [['Manhã (8h)', 480], ['Meio-dia (12h)', 720], ['Tarde (17h)', 1020], ['Noite (21h)', 1260], ['Madrugada (3h)', 180]]; let hi2 = -1;
     w.appendChild(row('Hora do dia', 'Mudar', b => { hi2 = (hi2 + 1) % HV.length; HUD.S.t = HV[hi2][1]; b.textContent = HV[hi2][0]; toast('Hora: ' + HV[hi2][0]); }));
     w.appendChild(row('Apagar progresso', 'Apagar', b => { if (!b.__c) { b.__c = 1; b.textContent = 'Toque de novo'; setTimeout(() => { b.__c = 0; b.textContent = 'Apagar'; }, 4000); return; } window.__noSave = 1; try { localStorage.removeItem('n_save'); } catch (e) {} toast('Progresso apagado'); setTimeout(() => location.replace(location.pathname + '?u=' + Date.now()), 600); }));
+    { const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid #fff3'; const t = document.createElement('div'); t.style.cssText = 'font:600 14px system-ui'; const uI = document.createElement('input'), nI = document.createElement('input'), bt = document.createElement('button'), bs = document.createElement('button');
+      for (const e of [uI, nI]) e.style.cssText = 'font:14px system-ui;padding:7px 9px;border-radius:8px;border:0;min-width:0;width:100%;box-sizing:border-box'; uI.placeholder = 'Servidor (wss://...)'; nI.placeholder = 'Seu nome'; try { uI.value = localStorage.getItem('uc_srv') || ''; nI.value = localStorage.getItem('uc_nome') || ''; } catch (e) {}
+      for (const b of [bt, bs]) b.style.cssText = 'font:600 14px system-ui;padding:8px;border-radius:8px;border:0'; bt.textContent = 'Conectar'; bs.textContent = 'Desligar online';
+      const up = () => { t.textContent = '🌐 Online: ' + Net.status(); }; up(); const iv = setInterval(() => { if (!t.isConnected) clearInterval(iv); else up(); }, 800);
+      bt.onclick = () => { if (uI.value.trim()) { Net.connect(uI.value.trim(), nI.value.trim() || 'Sobrevivente'); up(); } }; bs.onclick = () => { Net.stop(); up(); };
+      d.append(t, uI, nI, bt, bs); w.appendChild(d); }
     w.appendChild(row('Equipamento e animações', 'Abrir', () => equipPanel()));
     w.appendChild(row('Atualizar o jogo (pega a versão nova)', 'Atualizar', () => { toast('Atualizando...'); location.replace(location.pathname + '?u=' + Date.now()); }));
     w.appendChild(row('Log e erros', 'Abrir', () => { close(); document.getElementById('chat').click(); }));
