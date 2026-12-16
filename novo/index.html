@@ -437,6 +437,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 #craftbtn{left:calc(var(--rl) + 174px)!important}
 #raftbtn{left:calc(var(--rl) + 232px)!important}
 #buildbtn.on{background:#2f7a3ae6!important}#autob.on{background:#1f5a2ee6!important}
+#bag .bs:nth-child(-n+5):not(.on):not(.hov){border-color:#6b4a24;background:#1d120a;box-shadow:none}#bag .bs:nth-child(-n+5)::before{display:none}
 #dial{display:none!important}
 #clk{width:auto!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;background:#0008!important;padding:3px 10px!important;border-radius:10px!important;border:2px solid #1e1409}
 #dayp{position:static!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;color:#ffe9b0;font:bold 11px system-ui,sans-serif!important}
@@ -451,7 +452,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n196', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n197', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1214,7 +1215,7 @@ const HUD = (() => {
   function icon(name, cb) {   /* ícone 32x32 do atlas (mesmos sprites do jogo antigo) */
     const c = document.createElement('canvas'); c.width = c.height = 32; c.className = 'ic';
     const k = [name + '/rot/_/0', 'ic_' + name + '/rot/_/0'].find(x => meta && meta.frames[x]); if (!k) return c;
-    const f = meta.frames[k], im = page(f[6]), draw = () => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const s = Math.min(32 / f[2], 32 / f[3], 1.5); const w = Math.round(f[2] * s), h = Math.round(f[3] * s); g.clearRect(0, 0, 32, 32); g.drawImage(im, f[0], f[1], f[2], f[3], Math.round((32 - w) / 2), Math.round((32 - h) / 2), w, h); };
+    const f = meta.frames[k], im = page(f[6]), draw = () => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const s = Math.min(32 / f[2], 32 / f[3], 1.5); const w = Math.round(f[2] * s), h = Math.round(f[3] * s); g.clearRect(0, 0, 32, 32); if (name === 'axe') { const s2 = s * .86, w2 = f[2] * s2, h2 = f[3] * s2; g.save(); g.translate(16, 16); g.rotate(-Math.PI / 4); g.drawImage(im, f[0], f[1], f[2], f[3], -w2 / 2, -h2 / 2, w2, h2); g.restore(); return; } g.drawImage(im, f[0], f[1], f[2], f[3], Math.round((32 - w) / 2), Math.round((32 - h) / 2), w, h); };
     if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw); return c;
   }
   function face() {
@@ -1299,12 +1300,69 @@ const UI = (() => {
   }
   function apply() { WAT = cfg.wa == null ? 3 : cfg.wa; if (WAT) Wat.build(); An.setMult(cfg.an === 0 ? 0 : 1); SHM = cfg.sh == null ? 1 : cfg.sh; SHA = cfg.sa == null ? 1 : cfg.sa; if (SHA === 2) Warm.animalShadows(); if (SHM === 2) Warm.shadows(); Ch.sway = cfg.sw !== 0; { const k = cfg.cc || 1; for (const id of ['atk', 'use', 'band', 'fire', 'dropbtn', 'bagbtn', 'buildbtn', 'tools', 'sneak']) { const el = document.getElementById(id); if (el) el.style.zoom = k === 1 ? '' : k; } } window.__fcap = cfg.fc || 0;
     if (cfg.zm) { window.__zm = 1; if (cfg.zm !== Z) { Z = cfg.zm; resize(); } } else if (window.__zm) { window.__zm = 0; resize(); } $('fps').style.display = cfg.fps === 0 ? 'none' : ''; if (cfg.rs && cfg.rs !== RS) { RS = cfg.rs; resize(); } }
-  function bag() {
-    const w = document.createElement('div'); w.className = 'grid'; const L = [['axe', 1], ['pickaxe', 1], ['spear', 1], ['wood', inv.wood], ['fiber', inv.fiber], ['apple', inv.apple], ['meat1', inv.meat], ['bandage', 2], ['rope', 1], ['leather', inv.leather], ['coal', 4], ['canteen', 1], ['bone', 2]];
-    for (const [n, c] of L) { const d = document.createElement('div'); d.className = 'it'; d.appendChild(HUD.icon(n)); const b = document.createElement('b'); b.textContent = c > 1 || ['wood', 'fiber', 'apple', 'meat1', 'leather'].includes(n) ? c : ''; d.appendChild(b); w.appendChild(d); }
-    const eb = document.createElement('button'); eb.textContent = '🛡 Equipamento e animações'; eb.style.cssText = 'grid-column:1/-1;padding:10px;margin-top:6px'; eb.onclick = () => equipPanel(); w.appendChild(eb);
-    open('🎒 Mochila', w);
+  /* ===== Mochila (igual à do jogo antigo): grade de itens, toque abre detalhes com Equipar/Comer/Beber/Usar, segure e arraste para trocar de lugar ou equipar ===== */
+  const BI = [   /* chave, nome, descrição, tipo, ícone, índice da arma */
+    ['axe', 'Machado', 'Corta árvores e machuca mais.', 'tool', 'axe', 0], ['pickaxe', 'Picareta', 'Quebra pedras.', 'tool', 'pickaxe', 1], ['spear', 'Lança', 'Ataque longo e forte.', 'tool', 'spear', 2],
+    ['facao', 'Facão', 'Corta moitas e fibra.', 'tool', 'facao', 3], ['bow', 'Arco', 'Atire flechas à distância.', 'tool', 'flecha', 4], ['torch', 'Tocha', 'Ilumina a noite.', 'tool', 'tocha_chao', 5],
+    ['apple', 'Maçã', 'Comida: +10 de fome.', 'food', 'apple'], ['meat', 'Carne', 'Comida: +28 de fome.', 'food', 'meat1'], ['canteen', 'Cantil', 'Beba água: +15 de sede.', 'drink', 'canteen'],
+    ['bandage', 'Bandagem', 'Cura: +10 de vida.', 'heal', 'bandage'], ['wood', 'Madeira', 'Material de criação e lenha.', 'res', 'wood'], ['fiber', 'Fibra', 'Material de criação.', 'res', 'fiber'], ['leather', 'Couro', 'Material de criação.', 'res', 'leather']];
+  const bagEl = (() => { const d = document.createElement('div'); d.id = 'bag'; document.body.appendChild(d); return d; })();
+  let bagOpen = false, bsel = null, LAY = []; try { LAY = JSON.parse(localStorage.getItem('n_lay') || '[]'); if (!Array.isArray(LAY)) LAY = []; } catch (e) { LAY = []; }
+  const bcount = k => ({ apple: inv.apple, meat: inv.meat, wood: inv.wood, fiber: inv.fiber, leather: inv.leather })[k];
+  const bhave = it => it[3] === 'tool' ? true : it[3] === 'drink' || it[3] === 'heal' ? true : (bcount(it[0]) | 0) > 0;
+  const bit = k => BI.find(i => i[0] === k), eqKey = () => { const w = Ch.WEAP[Ch.weap]; return w && w.id !== 'hands' ? w.id : null; };
+  function barrange() { const N = 20, R = new Array(N).fill(null), have = BI.filter(bhave).map(i => i[0]); for (let i = 0; i < N; i++) if (LAY[i] && have.includes(LAY[i]) && !R.includes(LAY[i])) R[i] = LAY[i]; for (const k of have) if (!R.includes(k)) { const j = R.indexOf(null); if (j >= 0) R[j] = k; } LAY = R.slice(); return R; }
+  const bsave = () => { try { localStorage.setItem('n_lay', JSON.stringify(LAY)); } catch (e) { } };
+  function brender() {
+    const R = barrange(), used = R.filter(Boolean).length, S0 = HUD.S, eq = eqKey(); let h = `<div class="bh"><b>🎒 Mochila</b><span class="bc">${used}/${R.length}</span><span id="bx">✕</span></div><div class="bw"><div class="bl"><div class="bg">`;
+    R.forEach((k, n) => { const it = k && bit(k); h += it ? `<div class="bs${bsel === k ? ' on' : ''}${eq === k ? ' eqd' : ''}" data-k="${k}" data-i="${n}"><i></i>${it[3] === 'tool' || it[3] === 'drink' || it[3] === 'heal' ? '' : `<em>${bcount(k)}</em>`}</div>` : `<div class="bs empty" data-i="${n}"></div>`; });
+    h += '</div>'; const it = bsel && bit(bsel);
+    if (it && bhave(it)) { const k = it[0], eqd = eq === k; h += `<div class="bd"><b>${it[1]}</b>${it[3] === 'res' || it[3] === 'food' ? ' · ' + bcount(k) : ''}${eqd ? ' · <i>equipado</i>' : ''}<br><small>${it[2]}</small><div class="ba">`;
+      if (it[3] === 'tool') h += eqd ? '<button data-a="uneq">Guardar</button>' : '<button data-a="eq">Equipar</button>';
+      if (it[3] === 'food') h += '<button data-a="eat">Comer</button>';
+      if (it[3] === 'drink') h += '<button data-a="drink">Beber</button>';
+      if (it[3] === 'heal') h += '<button data-a="heal">Usar</button>';
+      h += '</div></div>'; } else h += '<div class="bd"><small>Toque num item para ver as opções. Segure e arraste para trocar de lugar ou para equipar a arma.</small></div>';
+    const ek = eq && bit(eq); h += `</div><div class="br"><div class="pv"><div class="pn"><b>${$('pname') ? $('pname').textContent : 'Sobrevivente'}</b><span class="vt">♥ ${Math.round(S0.hp)} · 🍖 ${Math.round(S0.food)} · 💧 ${Math.round(S0.wat)}</span></div><div class="pvb"><u style="width:${Math.max(0, Math.min(100, S0.hp))}%"></u></div></div>
+      <div class="eqw"><div class="ec"><div class="es${ek ? ' has' : ''}" data-s="eq" title="Arma">${ek ? '<i></i>' : '<span>🗡</span>'}<small>Arma</small></div></div></div></div></div>`;
+    bagEl.innerHTML = h;
+    bagEl.querySelectorAll('.bs[data-k]').forEach(d => { const k = d.dataset.k; d.firstChild.replaceWith(HUD.icon(bit(k)[4])); d.onclick = () => { if (d._dr) { d._dr = false; return; } bsel = bsel === k ? null : k; brender(); }; bdrag(d, k, null); });
+    const es = bagEl.querySelector('.es.has'); if (es) { es.firstChild.replaceWith(HUD.icon(ek[4])); es.onclick = () => { if (es._dr) { es._dr = false; return; } bsel = eq; brender(); }; bdrag(es, eq, 'eq'); }
+    bagEl.querySelector('#bx').onpointerup = e => { e.preventDefault(); e.stopPropagation(); bclose(); };
+    bagEl.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => bact(b.dataset.a));
   }
+  function bact(a) {
+    if (!bsel) return; const it = bit(bsel);
+    if (a === 'eq') equip(it[5]); else if (a === 'uneq') equip(Ch.WEAP.length - 1);
+    else if (a === 'eat') { if (bsel === 'meat' && inv.meat > 0) { inv.meat--; HUD.S.food = Math.min(100, HUD.S.food + 28); Net.use('meat'); toast('Você comeu carne (+28)'); } else if (bsel === 'apple' && inv.apple > 0) { inv.apple--; HUD.S.food = Math.min(100, HUD.S.food + 10); Net.use('apple'); toast('Você comeu uma maçã (+10)'); } if (!(bcount(bsel) > 0)) bsel = null; }
+    else if (a === 'drink') drink(); else if (a === 'heal') heal();
+    brender();
+  }
+  /* arrastar: segurar um instante (ou arrastar de lado) pega o item; soltar no espaço da arma equipa, em outro espaço troca de lugar, fora do espaço da arma guarda */
+  function bdrag(src, k, fromSlot) {
+    src.addEventListener('pointerdown', e => {
+      const x0 = e.clientX, y0 = e.clientY, t0 = performance.now(), grid = fromSlot ? null : bagEl.querySelector('.bg'), sc0 = grid ? grid.scrollTop : 0; let gh = null, hv = null, mode = '', lp = 0;
+      const tgt = ev => { const t = document.elementFromPoint(ev.clientX, ev.clientY); return t && t.closest ? (t.closest('.es[data-s]') || t.closest('#bag .bs[data-i]') || t.closest('#bag .bl')) : null; };
+      const pick = (cx, cy) => { mode = 'drag'; clearTimeout(lp); gh = document.createElement('div'); gh.className = 'hdrag'; gh.appendChild(HUD.icon(bit(k)[4])); document.body.appendChild(gh); gh.style.left = cx - 27 + 'px'; gh.style.top = cy - 27 + 'px'; src._dr = true; src.style.opacity = .35; try { navigator.vibrate && navigator.vibrate(15); } catch (er) { } };
+      if (grid) lp = setTimeout(() => { if (!mode) pick(x0, y0); }, 280);
+      const mv = ev => { const dx = ev.clientX - x0, dy = ev.clientY - y0;
+        if (!mode && Math.hypot(dx, dy) > 10) { if (!grid || performance.now() - t0 > 200 || Math.abs(dx) > Math.abs(dy) * 1.2) pick(ev.clientX, ev.clientY); else { mode = 'scroll'; clearTimeout(lp); src._dr = true; } }
+        if (mode === 'scroll') { grid.scrollTop = sc0 - dy; return; }
+        if (gh) { gh.style.left = ev.clientX - 27 + 'px'; gh.style.top = ev.clientY - 27 + 'px'; const T = tgt(ev); if (T !== hv) { if (hv) hv.classList.remove('hov'); if (T) T.classList.add('hov'); hv = T; } } };
+      const up = ev => { clearTimeout(lp); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (mode === 'scroll') { setTimeout(() => { src._dr = false; }, 60); return; } if (!gh) return; gh.remove(); src.style.opacity = ''; document.querySelectorAll('#bag .hov').forEach(q => q.classList.remove('hov'));
+        const T = ev.type === 'pointercancel' ? null : tgt(ev), it = bit(k);
+        if (T) { if (T.classList.contains('es')) { if (!fromSlot) { if (it[3] === 'tool') equip(it[5]); else toast('Só armas e ferramentas aqui'); } }
+          else if (T.classList.contains('bs')) { const j = +T.dataset.i; if (fromSlot) { equip(Ch.WEAP.length - 1); if (T.classList.contains('empty')) { const i0 = LAY.indexOf(k); if (i0 >= 0) LAY[i0] = null; LAY[j] = k; bsave(); } } else { const i = LAY.indexOf(k); if (i >= 0 && i !== j) { const q = LAY[j]; LAY[j] = k; LAY[i] = q || null; bsave(); } } }
+          else if (fromSlot) equip(Ch.WEAP.length - 1); }
+        setTimeout(() => { src._dr = false; }, 60); brender(); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); });
+  }
+  function bopen() { bagOpen = true; bagEl.style.display = 'flex'; bagEl.style.setProperty('--bh', Math.round(window.visualViewport ? visualViewport.height : innerHeight) + 'px'); brender(); }
+  function bclose() { bagOpen = false; bagEl.style.display = 'none'; }
+  function bag() { bagOpen ? bclose() : bopen(); }
+  document.addEventListener('pointerdown', e => { if (!bagOpen) return; const t = e.target; if (!t || bagEl.contains(t) || (t.closest && t.closest('#bagbtn,.hdrag'))) return; e.preventDefault(); e.stopPropagation(); bclose(); }, true);
+  setInterval(() => { if (bagOpen && !document.querySelector('.hdrag')) { const sig = JSON.stringify(inv) + Ch.weap + Math.round(HUD.S.hp) + Math.round(HUD.S.food) + Math.round(HUD.S.wat); if (sig !== bag._s) { bag._s = sig; brender(); } } }, 500);
   const ANIMS = [['Correr (empurre o joystick até o fim)', null], ['Soco', ['hm', 'punch']], ['Ataque à distância', ['hm', 'rattack']], ['Machado: cortar', ['hm_axe', 'chop']], ['Picareta: minerar', ['hm_pick', 'mine']], ['Facão: golpe', ['hm_mach', 'slash']], ['Arco: atirar', ['hm_bow', 'shoot']], ['Tocha: acender', ['hm_torchoff', 'light']], ['Cavar', ['hm_pa', 'dig']], ['Nadar', ['hm', 'swim', 3]], ['Boiar', ['hm', 'float', 3]]];
   function anims() {
     const w = document.createElement('div');
@@ -1353,7 +1411,7 @@ const UI = (() => {
   setInterval(() => { if (auto) attack(); }, 600);
   for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
   document.addEventListener('touchmove', e => { if (e.target.closest && e.target.closest('#npanel .box, #chatp .cb')) return; e.preventDefault(); }, { passive: false });   /* painéis rolam */ document.addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('keydown', e => { if (e.code === 'Space') attack(); if (e.key === 'Escape') close(); });
+  addEventListener('keydown', e => { if (e.code === 'Space') attack(); if (e.key === 'Escape') { close(); bclose(); } if ((e.key === 'b' || e.key === 'i') && !e.repeat) bag(); });
   /* save automático: posição, status, hora do dia, arma, mochila, árvores cortadas e pisos; grava a cada 4 s e ao sair da página */
   const SK = 'n_save';
   try { const d = JSON.parse(localStorage.getItem(SK) || 'null'); if (d) { if (isFinite(d.x) && isFinite(d.y)) { P.x = d.x; P.y = d.y; P.dir = d.dir == null ? P.dir : d.dir; } if (d.S) for (const k of ['hp', 'food', 'wat', 'xp', 't']) if (isFinite(d.S[k])) HUD.S[k] = d.S[k]; if (d.inv) { inv.wood = d.inv.wood | 0; inv.fiber = d.inv.fiber | 0; } for (const g of d.gone || []) gone.add(g); for (const f of d.floors || []) floors.add(f); if (d.weap != null && Ch.WEAP && Ch.WEAP[d.weap]) { Ch.weap = d.weap; try { equip(d.weap); } catch (e) {} } Chat.log('info', '💾 Save carregado'); } } catch (e) {}
