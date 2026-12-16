@@ -426,14 +426,14 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
-<div id="fps">…</div><div id="tver">n172 · só árvores reais</div>
+<div id="fps">…</div><div id="tver">n173 · 10 árvores novas</div>
 <div id="pcard"><canvas id="pface" width="64" height="64"></canvas><div class="pr"><div class="pn"><span id="pname">Sobrevivente</span><span class="ph">♥ <b id="php">100</b></span><span id="plv" style="margin-left:8px;pointer-events:auto;cursor:pointer;background:#2e6fd8;border:2px solid #cfe4ff;border-radius:9px;padding:0 6px;font:bold 12px system-ui">Nv 1</span></div><div class="pb"><u id="pbar"></u></div><div id="pxpb"><u id="pxp"></u></div><div class="pt"><span class="tl"><i id="ifood"></i><b id="pfood">100</b></span><span class="tl"><i id="iwat"></i><b id="pwat">100</b></span><span id="pst"></span></div></div></div><div class="qs" data-i="0"></div><div class="skl" id="sk0">🗡</div><div id="skx">✕</div><div class="skl" id="sk1">🛡</div><div id="ctxb"></div><div id="autob"><b id="autoi">⟳</b><small>Auto</small></div><div id="swapb" title="Trocar arma"></div><div id="cqchip"></div><div id="wx"></div><div id="clk"><span id="dayp">Dia 1</span><canvas id="dial" width="64" height="64"></canvas><span id="dialt"></span></div><div id="tools"></div><div id="bagbtn">🎒</div><div id="buildbtn">🔨</div><div id="gear">⚙</div><div id="colbtn">🎨</div><div id="atk">⚔</div><div id="qual">HD</div><div id="stick"><div id="knob"></div></div>
 <div id="ntoast"></div><div id="npanel"><div class="box"></div></div><div id="chat"><div class="cl"></div></div>
 <div id="chatp"><div class="ct"><b data-t="logs">📋</b><b data-t="err">⚠️</b></div><div class="cm"><div class="ch"><span></span><button data-a="copy">Copiar</button><button data-a="x">✕</button></div><div class="cb"></div></div></div>
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 300, H = 300, VER = 'n172';
+const T = 64, W = 300, H = 300, VER = 'n173';
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -693,6 +693,7 @@ const Ch = (() => {
   (async () => {
     const t0 = performance.now();
     try { M.meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'Personagem: ' + e); return; }
+    try { const T2 = await (await fetch(AS + 'trees.json')).json(); Object.assign(M.meta.sprites, T2.sprites); Object.assign(M.meta.frames, T2.frames); M.meta.pages.T = { file: 'trees.png' }; window.__newTrees = T2.species; } catch (e) { Chat.log('err', 'Árvores novas: ' + e); }
     /* centralização: o centro do corpo de cada animação medido nos pixels do atlas; só as que fugiam mais de 2 px do ponto do chão são deslocadas (dx, dy) */
     { const FX = { ft_carvalho_alto: { '*': [2, 0] }, ft_bordo: { '*': [-3, 0] }, ft_outono: { '*': [3, 0] }, woodpecker: { '*': [-3, 0] }, rabbit: { walk: [-6, -6], idle: [-6, -6], run: [-6, -6] }, hm: { eat: [2, 0], bandage: [2, 0], drinkc: [2, 0], workbench: [2, 0] }, hm_mach: { idle: [-2, 0], stand: [-2, 0], walk: [-2, 0], rattack: [-2, 0] } };
       const SW = { north: [2, 0], 'north-east': [-1, 2], east: [1, 6], 'south-east': [0, 7], south: [2, 5], 'south-west': [3, 9], west: [4, 8], 'north-west': [5, 2] };   /* nadando: corpo no nível da sombra (estava ~5-9 px acima) e centrado */
@@ -701,6 +702,7 @@ const Ch = (() => {
     const L = { hm: ['idle', 'walk', 'run', 'punch', 'rattack', 'fight', 'float', 'swim'], hm_axe: ['idle', 'walk', 'run', 'chop'], hm_pick: ['idle', 'walk', 'run', 'mine'], hm_mach: ['idle', 'walk', 'run', 'slash'], hm_bow: ['idle', 'walk', 'run', 'shoot'], hm_torch: ['idle', 'walk', 'run', 'place'] }, want = new Set();
     for (const s in L) for (const an of L[s]) { const f = frame(s, an, 'south', 0); if (f) want.add(f[6]); }
     for (const nm of ['ft_pinho_alto', 'ft_betula', 'ft_faia', 'ft_bordo', 'ft_arbusto1', 'ft_arbusto2']) { const f = M.meta.frames[nm + '/rot/_/0']; if (f) want.add(f[6]); }
+    if (window.__newTrees) { want.add('T'); window.__addTrees(window.__newTrees); }
     await Promise.all([...want].map(i => new Promise(r => { const im = page(i); if (rdy(im)) r(); else { im.onload = im.onerror = r; } })));
     M.ok = C.ok = true; Chat.log('info', 'Personagem carregado (' + want.size + ' páginas, ' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
   })();
@@ -872,7 +874,9 @@ let WAT = 3;   /* água: 0 original, 1 degradê, 2 + brilhos, 3 + vitória-régi
 let SHM = 1;   /* sombras: 0 desligado, 1 simples, 2 projetada */
 const ord = new Int32Array(8192), dl = new Float64Array(8192 * 3); let dn = 0; const dpush = (a, b, c) => { if (dn < 8192) { const k = dn++ * 3; dl[k] = a; dl[k + 1] = b; dl[k + 2] = c; } };
 const TREES = ['ft_pinho_alto', 'ft_betula', 'ft_faia', 'ft_bordo'],   /* só árvores de floresta de verdade (saíram: carvalho alto, cedro, outono, salgueiro) */
-       BUSH = ['ft_arbusto1', 'ft_arbusto2'];
+       BUSH = ['ft_arbusto1', 'ft_arbusto2'], TSP = [['ft_pinho_alto'], ['ft_betula'], ['ft_faia'], ['ft_bordo']];
+window.__addTrees = sp => { for (const n in sp) { TSP.push(sp[n]); for (const v of sp[n]) TREES.push(v); } };   /* 10 espécies novas, cada uma com 8 direções sorteadas por árvore */
+const treeName = (hx, hy) => { const s = TSP[hi(hx, hy) % TSP.length]; return s[hi(hy + 5, hx + 11) % s.length]; };
 const PM = { fl: 0, ls: 0, ob: 0, sh: 0, k: [0, 0, 0, 0, 0], kn: [0, 0, 0, 0, 0], tiles: 0, items: 0, samp: 0 };
 function draw(smp) {
   const m0 = performance.now(); ctx.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0);
@@ -911,7 +915,7 @@ function draw(smp) {
     const i = ord[k];
     const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy, q0 = smp ? performance.now() : 0;
     if (t >= 10) An.draw(t - 10, x, y);
-    else if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? TREES[hi(hx, hy) % TREES.length] : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
+    else if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; Ch.prop(t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], xi, yi, hi(hy, hx) & 7); }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
     else if (Ch.ok) Ch.draw(x, y);
