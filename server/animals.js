@@ -441,6 +441,7 @@ export function stepAnimals(dt, players, send) {
 }
 
 /* bichos perto do jogador: [id, nome, x, y, direção, correndo, tempo de mordida, pousado, altura, estado (0 normal, 1 morto, 2 comendo), segundos desde a morte] */
+export function popAnimals() { const c = {}; let n = 0; for (const o of A.values()) if (!o.dead) { c[o.nm] = (c[o.nm] || 0) + 1; n++; } return { total: n, especies: c, nascidos: STATS.nasc, cresceram: STATS.cresc, migraram: STATS.migr, mortes: STATS.kills }; }
 export function nearAnimals(p, rx = 1700, ry = 1400) {
   const out = [], now = Date.now();
   for (const o of A.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, o.nm, Math.round(o.x), Math.round(o.y), o.dn, o.run ? 1 : 0, o.bt > 0 ? Math.round(o.bt * 100) / 100 : 0, o.pk ? 1 : 0, o.pk ? o.lift : 0, o.dead ? 1 : o.eat > 0 ? 2 : o.ac && ACODE[o.ac] ? ACODE[o.ac] : o.hold ? 3 : 0, o.dead ? Math.round((now - o.dead) / 100) / 10 : o.ac0 && o.ac && ACODE[o.ac] ? Math.round((now - o.ac0) / 100) / 10 : 0]); }

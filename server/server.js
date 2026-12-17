@@ -3,7 +3,7 @@
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import { initFish, stepFish, nearFish } from './fish.js';
-import { setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, animalInfo, cut, cutTree, regrow, obj, blocked } from './animals.js';
+import { setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, popAnimals, animalInfo, cut, cutTree, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
 import { stepFruits, fruitsFor, pickFruit, nearFruit, getFruit, eatFruit, setOnExpire } from './fruits.js';
 import { pickMato, pkList, nearMato, getMato, eatMato, setMatoEnv } from './shrubs.js';
@@ -43,7 +43,7 @@ let nextId = 1;
 
 const http_ = http.createServer((req, res) => {   // o hospedeiro usa isto para saber que está vivo
   res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-  res.end(JSON.stringify({ ok: true, jogadores: players.size, max: MAX, ciclo_ms: +(metr.sum / Math.max(1, metr.n)).toFixed(2), pico_ms: +metr.max.toFixed(1), bytes_s: Math.round(metr.bytes / Math.max(1, (Date.now() - metr.t0) / 1000)) }));
+  res.end(JSON.stringify({ ok: true, jogadores: players.size, animais: popAnimals(), max: MAX, ciclo_ms: +(metr.sum / Math.max(1, metr.n)).toFixed(2), pico_ms: +metr.max.toFixed(1), bytes_s: Math.round(metr.bytes / Math.max(1, (Date.now() - metr.t0) / 1000)) }));
   metr.sum = 0; metr.n = 0; metr.max = 0; metr.bytes = 0; metr.t0 = Date.now();
 });
 const wss = new WebSocketServer({ server: http_, maxPayload: 4096 });
