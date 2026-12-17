@@ -101,6 +101,14 @@ const BEACH = new Set(['rabbit', 'deer', 'fawn', 'caranguejo', 'esquilo', 'fox',
 const sand = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx >= 0 && ty >= 0 && tx < W && ty < H && lv[ty * VW + tx] === 1; };
 function place(nm, players, minPlayer) {
   let x = 0, y = 0;
+  if (nm === 'gator') {   // jacaré só nasce na água (e perto da borda); se não achar longe de todos, aceita mais perto, mas nunca em terra
+    for (let t = 0; t < 3000; t++) {
+      const px = rnd(EDGE, (W - 3) * T), py = rnd(EDGE, (H - 3) * T); if (!blocked(px, py) || safe(px, py, 150) && false) continue;
+      let ok = true; const need = t < 1500 ? minPlayer : Math.min(minPlayer, 250); for (const p of players) if (Math.hypot(p.x - px, p.y - py) < need) { ok = false; break; }
+      x = px; y = py; if (ok) break;
+    }
+    return [x, y];
+  }
   for (let t = 0; t < 400; t++) {
     x = rnd(EDGE, (W - 3) * T); y = rnd(EDGE, (H - 3) * T);
     if (nm === 'gator') { if (!blocked(x, y) && t < 399) continue; }   // jacaré começa na água quando dá
@@ -281,6 +289,7 @@ export function stepAnimals(dt, players, send) {
       }
       continue;
     }
+    if (o.nm === 'gator') { if (!blocked(o.x, o.y) && safe(o.x, o.y, 150)) { o.lost = (o.lost || 0) + dt; if (o.lost > 3) { const [nx, ny] = place('gator', players, 500); o.x = nx; o.y = ny; o.lost = 0; o.ac = ''; o.prey = 0; o.run = false; o.tm = rnd(1, 3); } } else o.lost = 0; }   // jacaré preso em terra firme (não consegue andar): volta para a água
     if (!(o.hg >= 0)) o.hg = rnd(55, 100); if (!(o.th >= 0)) o.th = rnd(60, 100);
     { const nd2 = need(o), sl = o.ac === 'sleep' || o.ac === 'down', wetN = blocked(o.x, o.y);   // fome e sede
       o.hg = Math.max(0, o.hg - nd2[0] * dt / DAYS * (sl ? .5 : 1)); o.th = Math.max(0, o.th - nd2[1] * dt / DAYS * (sl ? .5 : 1));
