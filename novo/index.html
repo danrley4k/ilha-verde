@@ -454,7 +454,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n210', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n211', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1322,7 +1322,7 @@ const HUD = (() => {
     if (!off) { }   /* online: vida, fome e sede vêm do servidor */
     else if (S.food <= 0 || S.wat <= 0) { S.hp = Math.max(0, S.hp - (S.food <= 0 && S.wat <= 0 ? 1.2 : .6)); if (!S.warn || performance.now() - S.warn > 20000) { S.warn = performance.now(); try { window.__toast(S.wat <= 0 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); } catch (e) {} } }
     else if (S.food > 30 && S.wat > 30 && S.hp < 100 && performance.now() - (S.hurtAt || -1e9) > 10000) S.hp = Math.min(100, S.hp + .25);
-    if (off && S.hp <= 0) { S.hp = 40; S.food = 50; S.wat = 50; try { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } catch (e) {} }
+    if (off && S.hp <= 0) { const nw = Date.now(); if (S.faintAt && nw - S.faintAt < 1200000) { S.faintAt = 0; S.hp = 60; S.food = 50; S.wat = 50; P.x = SX; P.y = SY; try { window.__toast('Você morreu de fome/sede ☠'); Chat.log('info', '☠ Morreu (desmaiou de novo em menos de 20 min)'); } catch (e) {} } else { S.faintAt = nw; S.hp = 40; S.food = 50; S.wat = 50; try { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } catch (e) {} } }
     if (meta) paint(); }, 1000);
   init(); return { S, icon };
 })();

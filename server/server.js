@@ -186,7 +186,10 @@ setInterval(() => {   // 1 vez por segundo: fome, sede e vida de cada jogador (m
       p.hp = Math.max(0, p.hp - (p.food <= 0 && p.wat <= 0 ? 1.2 : .6));
       if (now - p.warn > 20000) { p.warn = now; extra = { w: p.wat <= 0 ? 2 : 1 }; }
     } else if (p.food > 30 && p.wat > 30 && p.hp < 100 && Date.now() - (p.hurtAt || 0) > 10000) p.hp = Math.min(100, p.hp + .25);
-    if (p.hp <= 0) { p.hp = 40; p.food = 50; p.wat = 50; extra = { f: 1 }; }
+    if (p.hp <= 0) {
+      if (p.faintAt && now - p.faintAt < 1200000) { p.faintAt = 0; hurt(p, 999, null); continue; }   // já desmaiou nos últimos 20 min: agora morre de verdade
+      p.faintAt = now; p.hp = 40; p.food = 50; p.wat = 50; extra = { f: 1 };   // 1º desmaio
+    }
     stat(p, extra);
   }
   regrow(all);
