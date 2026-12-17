@@ -232,13 +232,14 @@ function interrupt(o) {   // assustou: larga o que fazia (dormindo, levanta prim
 function move(o, want, step, wander) {
   const base = Math.round(want / .7854), order = [];
   if (wander || angDiff(want, o.dn * .7854) < .6) order.push(o.dn);
-  for (const k of [0, 1, -1, 2, -2, 3, -3]) order.push((base + k + 16) & 7);
+  for (const k of (!wander && (o.nm === 'gator' || o.prey || (PRED[o.nm] && !(o.fear > 0) && !(o.flT > 0))) ? [0, 1, -1, 2, -2] : [0, 1, -1, 2, -2, 3, -3])) order.push((base + k + 16) & 7);   // quem persegue não dá meia-volta (o jacaré ia e voltava, girando parado)
   for (const d of order) {
     const a = d * .7854, c = Math.cos(a), s = Math.sin(a), nx = o.x + c * step, ny = o.y + s * step;
     const la = (o.mg || 30) < 30 ? 10 : 30;
     if (bad(o, o.x + c * la, o.y + s * la) || bad(o, nx, ny)) continue;
     o.dn = d; o.x = nx; o.y = ny; return true;
   }
+  if (!wander && o.nm === 'gator') o.dn = (base + 16) & 7;   // preso na água: fica olhando para quem ele quer pegar
   return false;
 }
 function sense(o) {
