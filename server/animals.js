@@ -34,6 +34,7 @@ function treeSet(gmv) {
   return TSET;
 }
 export const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H) return 0; const S = treeSet(gm); return S && S.has(tx * 100000 + ty) ? 1 : 0; };
+export { gm, hi };
 const trunk = (tx, ty) => [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10)];
 let TLIST = null;
 export const treeList = () => {   // [chave, espécie (0..6), x, y, desvio da estação] de cada árvore, igual ao jogo
@@ -43,7 +44,9 @@ export const treeList = () => {   // [chave, espécie (0..6), x, y, desvio da es
 };
 export const cut = new Map();   // árvores/moitas cortadas: chave -> hora do corte (rebrotam depois de REGROW)
 const REGROW = 10 * 60 * 1000;
+import { shrubPos, SH_KEY } from './shrubs.js';
 export function cutTree(p, key) {   // 1 cortou, 2 já estava cortada, 0 inválido
+  if (key >= SH_KEY) { const q = shrubPos(key); if (!q || Math.hypot(q[0] - p.x, q[1] - p.y) > 260) return 0; if (cut.has(key)) return 2; cut.set(key, Date.now()); return 1; }   // moita ou cogumelo
   const tx = Math.floor(key / 100000), ty = key % 100000;
   if (!(key > 0) || !obj(tx, ty)) return 0;
   const [qx, qy] = trunk(tx, ty); if (Math.hypot(qx - p.x, qy - p.y) > 260) return 0;
