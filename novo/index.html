@@ -442,6 +442,8 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 #clk{width:auto!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;background:#0008!important;padding:3px 10px!important;border-radius:10px!important;border:2px solid #1e1409}
 #dayp{position:static!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;color:#ffe9b0;font:bold 11px system-ui,sans-serif!important}
 #dialt{position:static!important;transform:none!important;background:none!important;padding:0!important;font:bold 14px system-ui,sans-serif!important;color:#fff}
+
+@media (orientation:portrait){#atk,#swapb,#ctxb,.qs,.skl,#sneak,#raftbtn{scale:.76}}   /* tela vertical: botões de ação menores (a propriedade scale mantém o centro) */
 </style></head><body>
 <div id="load"><div class="lt">Última Caçada</div><div class="lb"><i id="lbar"></i></div><div class="lp" id="ltxt">Carregando…</div><div class="ls">Só na primeira vez de cada atualização</div></div>
 <canvas id="game"></canvas>
@@ -452,7 +454,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n204', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n205', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
