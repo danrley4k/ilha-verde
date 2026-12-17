@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n216', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n217', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -687,7 +687,7 @@ const Ch = (() => {
     return C.sway && !still && c.sw.length ? c.sw[(CT + ph) % c.sw.length] : c.rot;
   };
   C.fallFrame = (name, k, x, y) => { const f = M.meta.frames[name + '/fall/_/' + k]; if (!f) return false; const im = page(f[6]); if (!rdy(im)) return false; const a = M.meta.sprites[name].anchor; ctx.drawImage(im, f[0], f[1], f[2], f[3], Math.round(x + f[4] - a[0]), Math.round(y + f[5] - a[1]), f[2], f[3]); return true; };
-  C.prop = (name, x, y, ph, still) => { const q = C.fr(name, ph, still); if (!q) return false; const f = q.f; if (C.sway && !still && q.f[3] > 60) { const sk = Math.sin(C.at * 1.7 + ph * 1.3) * .045 + Math.sin(C.at * 3.1 + ph) * .012; ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, 0, sk, 1, 0, 0); ctx.drawImage(q.im, f[0], f[1], f[2], f[3], q.ox, q.oy, f[2], f[3]); ctx.restore(); return true; } ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + q.ox), Math.round(y + q.oy), f[2], f[3]); return true; };
+  C.prop = (name, x, y, ph, still, shk) => { const q = C.fr(name, ph, still); if (!q) return false; const f = q.f; if (C.sway && !still && q.f[3] > 60) { const sk = Math.sin(C.at * 1.7 + ph * 1.3) * .045 + Math.sin(C.at * 3.1 + ph) * .012 + (shk ? Math.sin(C.at * 34) * shk * .035 : 0); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, 0, sk, 1, 0, 0); ctx.drawImage(q.im, f[0], f[1], f[2], f[3], q.ox, q.oy, f[2], f[3]); ctx.restore(); return true; } ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + q.ox), Math.round(y + q.oy), f[2], f[3]); return true; };
   /* sombra: modo 1 = elipse simples; modo 2 = silhueta projetada no chão (sol à esquerda), desenhada uma vez por quadro em cache */
   function bakeSh(q, k) {   /* monta a sombra deste quadro para a posição k do sol (0..6) */
     const f = q.f, st = k - 3; q.sh[k] = 1;
@@ -831,6 +831,43 @@ const Fall = (() => {
       const bounce = o.t > .9 ? Math.max(0, Math.sin((o.t - .9) * 18)) * .06 * Math.exp(-(o.t - .9) * 5) : 0;
       ctx.save(); ctx.translate(xi, yi); ctx.rotate(ang + o.s * bounce); if (o.t > 1.1) ctx.globalAlpha = Math.max(0, 1 - (o.t - 1.1) / .4);
       try { Ch.prop(o.nm, 0, 0, hi(hy, hx) & 7); } catch (e) {}
+      ctx.restore();
+    }
+  };
+})();
+/* frutos caindo (só visual, no cliente): no outono o castanheiro solta ouriços, a nogueira solta nozes e o abeto solta pinhas. A árvore balança, o fruto cai com gravidade, quica 2 vezes, o ouriço abre e some depois de alguns segundos */
+const Fruit = (() => {
+  const L = [], SH = new Map(), G = 340, N = 28, KIND = { castanheiro: ['fruto_ourico_fechado', 'fruto_ourico_aberto'], nogueira: ['fruto_noz', 'fruto_noz'], abeto: ['fruto_pinha', 'fruto_pinha'] }; let acc = 0;
+  const pick = () => {
+    const S = treeSet(Ter.gm); if (!S || !TSP.length || L.length >= N) return; const ph = seasonP(), c = [];
+    for (const k of S.keys()) { const tx = Math.floor(k / 100000), ty = k % 100000, qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10);
+      if (Math.abs(qx - P.x) > 420 || Math.abs(qy - P.y) > 300 || gone.has(k) || SH.has(k)) continue;
+      const st = treeSt(qx | 0, qy | 0); if (!st) continue; const sp = st[0].split('_')[0], nm = st[0];
+      if (!KIND[sp] || st[2] > 0) continue;
+      if (sp === 'castanheiro' ? !nm.endsWith('_o') : sp === 'nogueira' ? !nm.endsWith('_ox') : !(ph >= 1 && ph < 2)) continue;
+      c.push([k, qx, qy, sp, nm]);
+    }
+    if (!c.length) return; const t = c[(Math.random() * c.length) | 0], q = Ch.fr(t[4], 0, true), hh = q ? q.f[3] : 120;
+    SH.set(t[0], .7);   /* a árvore balança e, no meio do balanço, o fruto solta */
+    L.push({ k: t[0], x: t[1] + (Math.random() - .5) * 70, y: t[2] + 2 + Math.random() * 24, z: hh * (.35 + Math.random() * .35), vz: 0, d: .3 + Math.random() * .25, b: 0, rest: 0, a: KIND[t[3]], open: false });
+  };
+  return {
+    shake(k) { const v = SH.get(k); return v > 0 ? Math.min(1, v / .45) : 0; },
+    tick(dt) {
+      acc += dt; if (acc > 1.1) { acc = 0; if (Math.random() < .8) pick(); }
+      for (const [k, v] of SH) { if (v - dt <= 0) SH.delete(k); else SH.set(k, v - dt); }
+      for (let i = L.length - 1; i >= 0; i--) { const o = L[i];
+        if (o.d > 0) { o.d -= dt; continue; }
+        if (o.z > 0 || o.vz > 0) { o.vz -= G * dt; o.z += o.vz * dt; if (o.z <= 0) { o.z = 0; if (Math.abs(o.vz) > 40 && o.b < 2) { o.vz = -o.vz * .38; o.b++; } else { o.vz = 0; o.rest = 0; } } }
+        else { o.rest += dt; if (o.rest > .6) o.open = true; if (o.rest > 7) L.splice(i, 1); } }
+    },
+    collect(cx, cy, vw, vh) { for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.d <= 0 && o.x > cx - 40 && o.x < cx + vw + 40 && o.y > cy - 40 && o.y < cy + vh + 140) dpush(70000 + i, o.x, o.y); } },
+    draw(i, x, y) {
+      const o = L[i]; if (!o) return; const xi = Math.round(x), yi = Math.round(y), r = Math.max(3, 7 - o.z / 14);
+      ctx.save(); const fade = o.rest > 5.5 ? Math.max(0, 1 - (o.rest - 5.5) / 1.5) : 1; ctx.globalAlpha = fade;
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(xi, yi, r, r * .42, 0, 0, 6.283); ctx.fill();
+      const q = Ch.fr(o.open ? o.a[1] : o.a[0], 0, true);
+      if (q) { const f = q.f; ctx.imageSmoothingEnabled = false; ctx.drawImage(q.im, f[0], f[1], f[2], f[3], xi + Math.round(q.ox * .5), yi - Math.round(o.z) + Math.round(q.oy * .5), f[2] >> 1, f[3] >> 1); }
       ctx.restore();
     }
   };
@@ -1047,7 +1084,7 @@ function update(dt) {
   let x = kx, y = ky; { const kl = Math.hypot(x, y); if (kl > 1) { x /= kl; y /= kl; } }
   if (CTL.eng) { x = jx; y = jy; const l = Math.hypot(x, y); if (l < .7) { x *= .7 / l; y *= .7 / l; } }
   const sprint = !!keys.shift || sl > .85 || KH >= 1, k = 1 - Math.exp(-dt / .035); CTL.sx += (x - CTL.sx) * k; CTL.sy += (y - CTL.sy) * k; if (!x && !y && Math.hypot(CTL.sx, CTL.sy) < .08) CTL.sx = CTL.sy = 0;
-  const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); Net.tick(dt); Ex.tick(dt); An.tick(dt); Fall.tick(dt); Arrow.tick(dt); An.clock(dt);
+  const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); Net.tick(dt); Ex.tick(dt); An.tick(dt); Fall.tick(dt); Fruit.tick(dt); Arrow.tick(dt); An.clock(dt);
   if (P.act) { P.mv = false; P.run = false; return; }
   P.mv = len > (P.mv ? .04 : .1); P.run = P.mv && sprint && !P.inW && !P.rf;
   if (P.mv) { P.fx = CTL.sx / len; P.fy = CTL.sy / len; P.dn = (Math.round(Math.atan2(CTL.sy, CTL.sx) / .7854) + 8) % 8; }
@@ -1132,7 +1169,7 @@ function draw(smp) {
   }
   if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
   const PW = !!P.inW; window.__inW = PW;   /* personagem na água (flutuando): vale para beber */
-  An.collect(cx, cy); Fall.collect(cx, cy, vw, vh); Arrow.collect(cx, cy, vw, vh); dpush(3, P.x, P.y); Net.collect(cx, cy, vw, vh); Ex.collect(cx, cy, vw, vh); const m1 = performance.now();
+  An.collect(cx, cy); Fall.collect(cx, cy, vw, vh); Fruit.collect(cx, cy, vw, vh); Arrow.collect(cx, cy, vw, vh); dpush(3, P.x, P.y); Net.collect(cx, cy, vw, vh); Ex.collect(cx, cy, vw, vh); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dn; for (let i = 0; i < n; i++) ord[i] = i;
   for (let a = 1; a < n; a++) { const v = ord[a], key = dl[v * 3 + 2]; let b = a - 1; while (b >= 0 && dl[ord[b] * 3 + 2] > key) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = v; }   /* ordenação por inserção: quase pronta (lista já vem por linhas), sem criar vetores */ const m2 = performance.now();
@@ -1147,10 +1184,11 @@ function draw(smp) {
     const t = dl[i * 3], x = dl[i * 3 + 1] - cx, y = dl[i * 3 + 2] - cy, q0 = smp ? performance.now() : 0;
     if (t >= 100000) Net.draw(t - 100000, x, y);
     else if (t >= 90000) Arrow.draw(t - 90000, x, y);
+    else if (t >= 70000) Fruit.draw(t - 70000, x, y);
     else if (t >= 50000) Fall.draw(t - 50000, x, y);
     else if (t >= 40000) Ex.draw(t - 40000, x, y);
     else if (t >= 10) An.draw(t - 10, x, y);
-    else if (t < 3 && Ch.ok) { if (t === 1 && !TSP.length) continue; const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; let nm = t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], ga = t === 1 ? treeFade(nm, hx, hy) : 1; if (ga < 1) ctx.globalAlpha = ga; const st = t === 1 ? treeSt(hx, hy) : null, k = st ? st[2] : 0, nm2 = k > 0 ? st[1] : null, still = t === 1 && (Math.abs(hx - P.x) > 460 || Math.abs(hy - P.y) > 340); if (k > 0) { nm = st[0]; ctx.globalAlpha = ga * Math.min(1, 2 * (1 - k)); } Ch.prop(nm, xi, yi, hi(hy, hx) & 7, still); if (nm2) { ctx.globalAlpha = ga * Math.min(1, 2 * k); Ch.prop(nm2, xi, yi, hi(hy, hx) & 7, still); } if (ga < 1 || k > 0) ctx.globalAlpha = 1; }
+    else if (t < 3 && Ch.ok) { if (t === 1 && !TSP.length) continue; const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; let nm = t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], ga = t === 1 ? treeFade(nm, hx, hy) : 1; if (ga < 1) ctx.globalAlpha = ga; const st = t === 1 ? treeSt(hx, hy) : null, k = st ? st[2] : 0, nm2 = k > 0 ? st[1] : null, still = t === 1 && (Math.abs(hx - P.x) > 460 || Math.abs(hy - P.y) > 340); if (k > 0) { nm = st[0]; ctx.globalAlpha = ga * Math.min(1, 2 * (1 - k)); } const shk = t === 1 ? Fruit.shake(Math.floor(hx / 64) * 100000 + Math.floor(hy / 64)) : 0; Ch.prop(nm, xi, yi, hi(hy, hx) & 7, still, shk); if (nm2) { ctx.globalAlpha = ga * Math.min(1, 2 * k); Ch.prop(nm2, xi, yi, hi(hy, hx) & 7, still, shk); } if (ga < 1 || k > 0) ctx.globalAlpha = 1; }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
     else if (Ch.ok) Ch.draw(x, y);
