@@ -454,7 +454,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n206', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n207', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -666,7 +666,7 @@ const Ch = (() => {
     return C.sway && !still && c.sw.length ? c.sw[(CT + ph) % c.sw.length] : c.rot;
   };
   C.fallFrame = (name, k, x, y) => { const f = M.meta.frames[name + '/fall/_/' + k]; if (!f) return false; const im = page(f[6]); if (!rdy(im)) return false; const a = M.meta.sprites[name].anchor; ctx.drawImage(im, f[0], f[1], f[2], f[3], Math.round(x + f[4] - a[0]), Math.round(y + f[5] - a[1]), f[2], f[3]); return true; };
-  C.prop = (name, x, y, ph, still) => { const q = C.fr(name, ph, still); if (!q) return false; const f = q.f; ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + q.ox), Math.round(y + q.oy), f[2], f[3]); return true; };
+  C.prop = (name, x, y, ph, still) => { const q = C.fr(name, ph, still); if (!q) return false; const f = q.f; if (C.sway && !still && q.f[3] > 60) { const sk = Math.sin(C.at * 1.7 + ph * 1.3) * .045 + Math.sin(C.at * 3.1 + ph) * .012; ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, 0, sk, 1, 0, 0); ctx.drawImage(q.im, f[0], f[1], f[2], f[3], q.ox, q.oy, f[2], f[3]); ctx.restore(); return true; } ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + q.ox), Math.round(y + q.oy), f[2], f[3]); return true; };
   /* sombra: modo 1 = elipse simples; modo 2 = silhueta projetada no chão (sol à esquerda), desenhada uma vez por quadro em cache */
   function bakeSh(q, k) {   /* monta a sombra deste quadro para a posição k do sol (0..6) */
     const f = q.f, st = k - 3; q.sh[k] = 1;
@@ -1077,7 +1077,7 @@ function draw(smp) {
             if (WAT >= 2 && g === 6) { const h = hi(tx * 3 + 1, ty * 5 + 2); if ((h & 7) === 0) { const f = (((m0 / 140) | 0) + (h >> 3)) % 10, k = f < 4 ? f + 1 : f < 7 ? 7 - f : 0; if (k > 0) ctx.drawImage(Wat.sp, (k - 1) * 17, 0, 17, 17, dx + 8 + (h >> 4 & 31) - 8, dy + 8 + (h >> 9 & 31) - 8, 17, 17); } } }
           else ctx.drawImage(Ter.im[g >> 4], (g & 3) << 6, ((g >> 2) & 3) << 6, 64, 64, dx, dy, TS, TS); } else { ctx.fillStyle = GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
       else { ctx.fillStyle = tx < 0 ? '#0f3d57' : '#1d3a1a'; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
-    const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o) dpush(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
+    const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o === 1) dpush(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
   if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
   const PW = !!P.inW; window.__inW = PW;   /* personagem na água (flutuando): vale para beber */
@@ -1469,7 +1469,7 @@ const UI = (() => {
     if (!tg) return;
     if (tg[2] === 1) { const kk = tg[0] * 100000 + tg[1], c = (CHOP.get(kk) || 0) + 1; if (c < TREE_HITS) { CHOP.set(kk, c); Ex.snd('machado', .8); toast('🪓 Golpe ' + c + '/' + TREE_HITS); return; } CHOP.delete(kk); }
     Ex.snd(w.id === 'axe' ? 'machado' : 'coletar', .8); gone.add(tg[0] * 100000 + tg[1]); Fall.add(tg[0], tg[1]); Net.cut(tg[0] * 100000 + tg[1]);
-    if (tg[2] === 1) { inv.wood += 2; Chat.log('info', '🪵 +2 madeira'); toast('+2 madeira'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); }
+    if (tg[2] === 1) { inv.wood += 2; inv.fiber += 1; Chat.log('info', '🪵 +2 madeira · 🌿 +1 fibra'); toast('+2 madeira · +1 fibra'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); }
   }
   window.__inv = () => inv; window.__setInv = m => { for (const k of ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft']) if (isFinite(m[k])) inv[k] = m[k] | 0; };   /* online: a mochila é a do servidor */
   window.__kill = m => { clearTimeout(hurtT); inv.meat += m.carne; inv.leather += m.couro; const t = '🥩 +' + m.carne + ' carne' + (m.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + m.nm + ' → ' + t); toast(t); };   /* online: caça confirmada pelo servidor */

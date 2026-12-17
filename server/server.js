@@ -105,7 +105,7 @@ wss.on('connection', ws => {
     } else if (m.t === 'x') {   // cortou árvore/moita
       const nowX = Date.now(); if (nowX - (me.cutT || 0) < 400) return; me.cutT = nowX;   // um corte a cada 0,4 s
       const k = m.k | 0, r = cutTree(me, k);
-      if (r === 1) { all({ t: 'tg', k, g: 1 }); if (obj(Math.floor(k / 100000), k % 100000) === 1) me.inv.wood = Math.min(999, me.inv.wood + 2); else me.inv.fiber = Math.min(999, me.inv.fiber + 1); } else send(me, { t: 'tg', k, g: r === 2 ? 1 : 0 });
+      if (r === 1) { all({ t: 'tg', k, g: 1 }); if (obj(Math.floor(k / 100000), k % 100000) === 1) { me.inv.wood = Math.min(999, me.inv.wood + 2); me.inv.fiber = Math.min(999, me.inv.fiber + 1); } else me.inv.fiber = Math.min(999, me.inv.fiber + 1); } else send(me, { t: 'tg', k, g: r === 2 ? 1 : 0 });
       send(me, { t: 'inv', ...me.inv });
     } else if (m.t === 'pp') {   // golpe em outro jogador
       const now = Date.now(); if (now - me.hitT < 250) return; me.hitT = now;
