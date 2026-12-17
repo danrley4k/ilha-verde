@@ -17,7 +17,7 @@ export function blocked(x, y) {   // mesma conta do jogo: água = bloqueado
 }
 const gm = new Uint8Array(fs.readFileSync(new URL('./gm.bin', import.meta.url)));   // 1 = grama (onde nascem árvores e moitas)
 const hi = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 22; };   // mesmo sorteio do jogo
-const NTREE = 160;   /* 8 espécies x 20 árvores, espalhadas (mesmo sorteio no cliente e no servidor) */
+const NTREE = 140;   /* 7 espécies x 20 árvores, espalhadas (mesmo sorteio no cliente e no servidor) */
 let TSET = null;
 function treeSet(gmv) {
   if (TSET) return TSET; if (!gmv || !gmv.length) return null;
@@ -27,7 +27,7 @@ function treeSet(gmv) {
       const tx = hi(i * 5 + 1, 77) % W, ty = hi(i * 9 + 2, 91) % H;
       if (gmv[ty * W + tx] !== 1 || Math.abs(tx - 16) < 4 && Math.abs(ty - 25) < 4) continue;
       let ok = true; for (const q of pts) if (Math.abs(q[0] - tx) < gap && Math.abs(q[1] - ty) < gap) { ok = false; break; }
-      if (!ok) continue; pts.push([tx, ty]); S.set(tx * 100000 + ty, (S.size) % 8);
+      if (!ok) continue; pts.push([tx, ty]); S.set(tx * 100000 + ty, (S.size) % 7);
     }
     if (S.size >= NTREE || gap === 1) { TSET = S; break; }
   }
