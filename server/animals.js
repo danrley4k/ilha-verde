@@ -238,7 +238,7 @@ function sense(o) {
   if (th) {   // presa: só percebe o predador faminto quando ele chega perto (ou se ele a estiver caçando)
     let best = null, bd = SMALL.has(o.nm) ? 190 : 220;
     for (const q of A.values()) { if (q === o || q.dead || q.eat > 0 || !th.has(q.nm)) continue; if (Math.abs(q.x - o.x) > bd || Math.abs(q.y - o.y) > bd) continue; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < bd && (!(q.sat > 0) || q.prey === o.id)) { bd = d; best = q; } }
-    if (best) { if (!(o.flT > 0)) o.react = .35; o.fl = { x: best.x, y: best.y }; o.flT = Math.max(o.flT || 0, 1.6); }
+    if (best && !(o.calm > Date.now())) { if (!(o.flT > 0)) o.react = .35; o.fl = { x: best.x, y: best.y }; o.flT = Math.max(o.flT || 0, 1.6); }
   }
   const pl = PREY[o.nm];
   if (pl && !(o.sat > 0) && !o.prey && !inWin(o.nm)) {   // predador faminto: escolhe a presa viva mais perto
@@ -338,6 +338,9 @@ export function stepAnimals(dt, players, send) {
     let v = o.run ? o.r : o.w; if (o.burst) v *= 1.15; if (!wander && !o.prey && o.rt > 3) v *= .75; if (o.hp < o.mhp * .5) v *= .75;   // presa cansa na correria; machucado fica lento
     const moved = move(o, want, v * dt, wander);
     if (!wander && o.prey) { if (!moved) { o.stk = (o.stk || 0) + dt; if (o.stk > 1.2) { o.prey = 0; o.sat = 30; o.stk = 0; STATS.giveups++; STATS.stuck = (STATS.stuck || 0) + 1; STATS[o.nm] = (STATS[o.nm] || 0) + 1; } } else o.stk = 0; }   // não consegue chegar na presa (água no caminho): desiste em vez de ficar indo e voltando
+    if (!wander && !o.prey) {   // fugindo/assustado e encurralado (água ou borda na frente): não fica correndo parado; desiste da fuga, anda para outro lado e ignora o susto por uns 4 s
+      if (!moved) { o.cn = (o.cn || 0) + dt; if (o.cn > .7) { o.cn = 0; o.fear = 0; o.flT = 0; o.react = 0; o.run = false; o.calm = now + 4000; o.tm = rnd(.6, 1.6); o.dn = (o.dn + 2 + ((Math.random() * 5) | 0)) & 7; } } else o.cn = 0;
+    }
     if (!moved && wander) { o.tm = rnd(.8, 2); o.dn = (o.dn + (Math.random() < .5 ? 2 : -2) + 8) & 7; }
   }
 }
