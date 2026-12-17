@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n223', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n224', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -889,6 +889,36 @@ const Fruit = (() => {
     }
   };
 })();
+/* alvo: tocar num bicho o marca (anel no chão); golpe e flecha vão nele; painel pequeno no alto com nome, estado, vida, fome e sede (o servidor manda os números) */
+const Tgt = (() => {
+  const NM = { wolf: 'Lobo', urso: 'Urso', boar: 'Javali', deer: 'Veado', fawn: 'Filhote de veado', rabbit: 'Coelho', fox: 'Raposa', esquilo: 'Esquilo', lince: 'Lince', gator: 'Jacaré', woodpecker: 'Pica-pau', urubu: 'Urubu', gull: 'Gaivota', caranguejo: 'Caranguejo' };
+  const nome = n => NM[n] || (/_cria$/.test(n) ? 'Filhote de ' + (NM[n.replace(/_cria$/, '')] || n).toLowerCase() : n);
+  const el = document.createElement('div'); el.id = 'tgp'; el.innerHTML = '<div class="tn"><b id="tgn"></b><i id="tge"></i><u id="tgx">✕</u></div><div class="tb"><span>❤</span><s><em id="tgh"></em></s></div><div class="tb"><span>🍖</span><s><em id="tgf"></em></s></div><div class="tb"><span>💧</span><s><em id="tgs"></em></s></div>'; document.body.appendChild(el);
+  const css = document.createElement('style'); css.textContent = '#tgp{position:fixed;left:50%;top:max(52px,env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:none;width:150px;padding:4px 6px 5px;background:#0009;border:1px solid #ffd65a99;border-radius:8px;color:#fff;font:11px system-ui,sans-serif;pointer-events:auto}#tgp .tn{display:flex;gap:4px;align-items:baseline;white-space:nowrap}#tgp b{font-size:12px}#tgp i{font-style:normal;color:#ffd65a;font-size:10px;flex:1;overflow:hidden;text-overflow:ellipsis}#tgp u{text-decoration:none;opacity:.7;padding:0 2px}#tgp .tb{display:flex;align-items:center;gap:4px;margin-top:2px}#tgp .tb span{width:14px;font-size:10px;text-align:center}#tgp s{flex:1;height:6px;background:#0007;border-radius:3px;overflow:hidden}#tgp em{display:block;height:100%;width:0;border-radius:3px;transition:width .3s}#tgh{background:#e5483f}#tgf{background:#e8a03a}#tgs{background:#4aa8e8}@media (max-aspect-ratio:1/1){#tgp{top:92px;width:128px}}'; document.head.appendChild(css);
+  const T = { id: 0, nm: '', hp: 0, mhp: 1, hg: -1, th: -1, es: '', t0: 0 };
+  const show = () => { el.style.display = T.id ? 'block' : 'none'; };
+  const set = (o) => { T.id = o ? o.id : 0; T.nm = o ? o.nm : ''; T.hg = T.th = -1; T.es = ''; T.t0 = 0; if (o) { T.hp = o.hp || 1; T.mhp = o.mhp || 1; } show(); draw(); if (Net.live()) Net.send({ t: 'tg', i: T.id }); };
+  const draw = () => { if (!T.id) return; $('tgn').textContent = nome(T.nm); $('tge').textContent = T.es; $('tgh').style.width = Math.max(0, Math.min(100, T.hp / T.mhp * 100)) + '%'; $('tgf').style.width = T.hg < 0 ? '0%' : T.hg + '%'; $('tgs').style.width = T.th < 0 ? '0%' : T.th + '%'; $('tgf').parentNode.style.opacity = $('tgs').parentNode.style.opacity = T.hg < 0 ? .3 : 1; };
+  const $ = id => document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target.id === 'tgx') set(null); }, true);
+  let dx = 0, dy = 0, dt0 = 0;
+  gcv.addEventListener('pointerdown', e => { dx = e.clientX; dy = e.clientY; dt0 = performance.now(); });
+  gcv.addEventListener('pointerup', e => {   /* toque curto (sem arrastar) = escolher bicho */
+    if (performance.now() - dt0 > 380 || Math.hypot(e.clientX - dx, e.clientY - dy) > 12) return;
+    const wx = P.x - vw / 2 + e.clientX / Z, wy = P.y - vh / 2 + e.clientY / Z, o = An.pick(wx, wy); if (o) { set(o); try { window.__toast(nome(o.nm)); } catch (er) {} }
+  });
+  return {
+    get id() { return T.id; }, clear() { set(null); },
+    info(m) { if (m.i !== T.id) return; if (m.gone) { const o = An.byId(T.id); if (!o || o.dead) { set(null); try { window.__toast('Bicho sumiu'); } catch (er) {} } return; } T.hp = m.hp; T.mhp = m.mhp; T.hg = m.hg; T.th = m.th; T.es = m.es || ''; T.t0 = performance.now(); draw(); },
+    tick() {   /* alvo longe demais ou morto: solta; sem servidor, mostra só a vida local */
+      if (!T.id) return; const o = An.byId(T.id); if (!o) { if (performance.now() - T.t0 > 4000 && !Net.live()) set(null); else if (!Net.live()) set(null); return; }
+      if (o.dead) { T.es = 'morto'; T.hp = 0; draw(); if (!T.dd) T.dd = performance.now(); if (performance.now() - T.dd > 2500) { T.dd = 0; set(null); } return; } T.dd = 0;
+      if (Math.hypot(o.x - P.x, o.y - P.y) > 900) { set(null); return; }
+      if (!Net.live()) { T.hp = o.hp; T.mhp = o.mhp; T.es = ''; draw(); }
+    },
+    aim() { if (!T.id) return false; const o = An.byId(T.id); if (!o || o.dead) return false; const dx2 = o.x - P.x, dy2 = o.y - P.y, d = Math.hypot(dx2, dy2); if (d > 220 || d < 1) return false; P.fx = dx2 / d; P.fy = dy2 / d; P.dn = ((Math.round(Math.atan2(dy2, dx2) / .7854) % 8) + 8) & 7; return true; }
+  };
+})();
 /* mato rasteiro e cogumelos: mesmas posições do servidor (aveleira, amoreira-brava, azevinho, samambaia; boleto e amanita no outono e na primavera). Chave: moita 9000000+n, cogumelo 9500000+n */
 const Shr = (() => {
   const SH_KEY = 9000000, MU_KEY = 9500000, SP = ['aveleira', 'amoreira', 'azevinho', 'samambaia'], GRID = new Map(), V = ['', '', 0];
@@ -1049,6 +1079,9 @@ const An = (() => {
       else { o.dn = (o.dn + 4) & 7; o.tm = rnd(1.5, 4); }
     }
   };
+  R.all = () => A;
+  R.byId = id => { for (let i = 0; i < A.length; i++) if (A[i].id === id) return A[i]; return null; };
+  R.pick = (px, py) => { let b = null, bd = 46; for (const o of A) { if (o.dead) continue; const d = Math.hypot(o.x - px, o.y - 14 - py); if (d < bd) { bd = d; b = o; } } return b; };   /* toque na tela: o bicho vivo mais perto do ponto */
   R.hitAt = (px, py, rad, dmg) => {   /* flecha: acerta o bicho mais perto do ponto (até rad px) */
     let b = -1, bd = rad; for (let i = 0; i < A.length; i++) { const o = A[i], d = Math.hypot(o.x - px, o.y - py); if (!o.dead && d < bd) { bd = d; b = i; } }
     if (b < 0) return null; const o = A[b];
@@ -1059,6 +1092,7 @@ const An = (() => {
   };
   R.hit = (px, py, fx, fy, dmg) => {   /* golpe do jogador: acerta o bicho mais perto na frente (até 70 px); devolve { nome, morreu, carne } ou null */
     let b = -1, bd = 70; for (let i = 0; i < A.length; i++) { const o = A[i], d = Math.hypot(o.x - px, o.y - py); if (!o.dead && d < bd && ((o.x - px) * fx + (o.y - py) * fy) > -12) { bd = d; b = i; } }
+    if (typeof Tgt !== 'undefined' && Tgt.id) { const ti = A.findIndex(o => o.id === Tgt.id && !o.dead && Math.hypot(o.x - px, o.y - py) < 85); if (ti >= 0) b = ti; }   /* alvo marcado: o golpe vai nele */
     if (b < 0) return null; const o = A[b];
     if (R.on) { if (R.out) R.out({ t: 'h', id: o.id, dmg }); return { nome: o.nm, morreu: false, dano: dmg }; }   /* online: o servidor confere e devolve a caça em { t: 'k' } */ o.hp -= dmg; o.fear = PRED[o.nm] ? 0 : 3; if (PRED[o.nm]) o.cd = Math.min(o.cd, .3);
     if (o.hp > 0) return { nome: o.nm, morreu: false, dano: dmg };
@@ -1103,7 +1137,8 @@ const An = (() => {
   const ANM = { 2: ['eat', 'peck', 'rest', 'idle'], 3: ['idle'], 4: ['drink', 'eat', 'peck', 'rest', 'idle'], 5: ['sleep', 'lie', 'bask', 'rest', 'idle'], 6: ['groom', 'lick', 'preen', 'dig', 'howl', 'idle'], 7: ['sleep_in', 'sleepdown', 'sleep_start', 'lie', 'sleep'], 8: ['wake', 'stand', 'idle'], 9: ['float', 'swim', 'idle'], 10: ['dive', 'fish'], 11: ['fish', 'eat'], 12: ['defend', 'dig', 'idle'] };   /* estado vindo do servidor → animações (a primeira que o bicho tiver) */
   const SCL = { deer: 1.25, rabbit: .8, gull: .85, woodpecker: 1.1, lion: 1.1, dragon: .8 };   /* tamanho de cada bicho, como no jogo antigo */
   R.draw = (i, x, y) => {
-    const o = A[i]; if (!o) return; const S = SC.get(o.nm) || build(o.nm), AT = S[ATK[o.nm]], bi = o.bt > 0 && AT && !o.dead; let L, fi, rot = 0, anc = o.a;
+    const o = A[i]; if (!o) return; if (typeof Tgt !== 'undefined' && o.id === Tgt.id && !o.dead) { ctx.save(); ctx.strokeStyle = 'rgba(255,214,90,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) + 2, 22, 9, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }   /* anel do alvo */
+    const S = SC.get(o.nm) || build(o.nm), AT = S[ATK[o.nm]], bi = o.bt > 0 && AT && !o.dead; let L, fi, rot = 0, anc = o.a;
     const clip = (an) => { const am = (M.sprites[setOf(o.nm, an)] || M.sprites[o.nm]).anims[an], l = S[an] && (S[an][o.dn] && S[an][o.dn].length ? S[an][o.dn] : S[an].find(z => z.length)); if (!l) return false; L = l; anc = S[an].anc || o.a; const t = Math.max(0, (performance.now() - (o.ds0 || 0)) / 1000) * (am.fps || 8); fi = am.loop ? Math.floor(t) % l.length : Math.min(l.length - 1, Math.floor(t)); return true; };
     if (o.dead) {   /* morto: toca a morte uma vez e fica no chão; sem animação de morte, tomba de lado */
       if (!clip('die')) { L = (S.walk || [])[o.dn]; fi = 0; rot = Math.min(1, Math.max(0, (performance.now() - (o.ds0 || 0)) / 1000) * 3) * (o.dn < 4 ? 1.5708 : -1.5708); }
@@ -1183,7 +1218,7 @@ function update(dt) {
   let x = kx, y = ky; { const kl = Math.hypot(x, y); if (kl > 1) { x /= kl; y /= kl; } }
   if (CTL.eng) { x = jx; y = jy; const l = Math.hypot(x, y); if (l < .7) { x *= .7 / l; y *= .7 / l; } }
   const sprint = !!keys.shift || sl > .85 || KH >= 1, k = 1 - Math.exp(-dt / .035); CTL.sx += (x - CTL.sx) * k; CTL.sy += (y - CTL.sy) * k; if (!x && !y && Math.hypot(CTL.sx, CTL.sy) < .08) CTL.sx = CTL.sy = 0;
-  const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); Net.tick(dt); Ex.tick(dt); An.tick(dt); Fall.tick(dt); Fruit.tick(dt); Arrow.tick(dt); An.clock(dt);
+  const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); Net.tick(dt); Ex.tick(dt); An.tick(dt); Fall.tick(dt); Fruit.tick(dt); Tgt.tick(); Arrow.tick(dt); An.clock(dt);
   if (P.act) { P.mv = false; P.run = false; return; }
   P.mv = len > (P.mv ? .04 : .1); P.run = P.mv && sprint && !P.inW && !P.rf;
   if (P.mv) { P.fx = CTL.sx / len; P.fy = CTL.sy / len; P.dn = (Math.round(Math.atan2(CTL.sy, CTL.sx) / .7854) + 8) % 8; }
@@ -1378,6 +1413,7 @@ const Net = (() => {
       else if (m.t === 'trees') { gone.clear(); for (const k of m.g) gone.add(k); }
       else if (m.t === 'fr') { try { Fruit.net(m); } catch (e) {} }
       else if (m.t === 'fp') { Fruit.gone(m.i); }
+      else if (m.t === 'at') { try { Tgt.info(m); } catch (e) {} }
       else if (m.t === 'pk') { Shr.pk(m.k); }
       else if (m.t === 'mg') { try { window.__toast('+' + m.n + ' ' + ({ hazelnut: m.n > 1 ? 'avelãs' : 'avelã', blackberry: 'amoras', boleto: 'cogumelo boleto', amanita: 'cogumelo vermelho' })[m.k] + (m.e ? ' · espinho! -2 de vida' : '')); } catch (e) {} }
       else if (m.t === 'sp') { Flora.netS(m); }
@@ -1689,7 +1725,7 @@ const UI = (() => {
   window.__kill = m => { clearTimeout(hurtT); inv.meat += m.carne; inv.leather += m.couro; const t = '🥩 +' + m.carne + ' carne' + (m.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + m.nm + ' → ' + t); toast(t); };   /* online: caça confirmada pelo servidor */
   window.__dmgIn = m => { HUD.S.hp = Math.max(0, HUD.S.hp - m.d); HUD.S.hurtAt = performance.now(); toast('Ataque! -' + m.d + ' vida'); };   /* online: mordida de bicho */
   let bowT = 0;
-  function attack() { if (P.act) return; const w = Ch.WEAP[Ch.weap]; if (w.id === 'torch' && !Ex.torchLit()) return Ex.lightTorch(); if (w.id === 'bow') { const n = performance.now(); if (n < bowT) return; bowT = n + 1300; } Ch.act(w.set, w.an, { hit: strike, at: .5 }); }
+  function attack() { if (P.act) return; const w = Ch.WEAP[Ch.weap]; Tgt.aim(); if (w.id === 'torch' && !Ex.torchLit()) return Ex.lightTorch(); if (w.id === 'bow') { const n = performance.now(); if (n < bowT) return; bowT = n + 1300; } Ch.act(w.set, w.an, { hit: strike, at: .5 }); }
   const floors = new Set(); window.__floors = floors;
   tap($('gear'), settings); tap($('bagbtn'), bag); tap($('buildbtn'), build); tap($('atk'), attack); tap($('sk0'), attack);
   tap($('sk1'), () => { shield = !shield; Ch.shield = shield; $('sk1').style.outline = shield ? '3px solid #8cf0b0' : ''; toast(shield ? 'Guarda levantada' : 'Guarda abaixada'); });
