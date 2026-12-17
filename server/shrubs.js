@@ -23,3 +23,18 @@ function build() {
 export const shrubs = () => { if (!SH) build(); return SH; };
 export const mushrooms = () => { if (!MU) build(); return MU; };
 export const shrubPos = key => { if (key >= MU_KEY) return mushrooms()[key - MU_KEY] || null; if (key >= SH_KEY) return shrubs()[key - SH_KEY] || null; return null; };
+
+/* colheita: aveleira (avelã, fim do verão), amoreira (amora, fim do verão ao outono; espinhos machucam), cogumelos (outono e primavera). Cada moita dá uma vez por estação */
+const SEAS = 1440000, pk = new Map(), season = now => (now / SEAS) % 4;
+export const fruitOn = (sp, p) => sp === 0 ? p >= .5 && p < 1.05 : sp === 1 ? p >= .5 && p < 1.5 : false;
+export const mushOn = p => (p >= 1.05 && p < 2) || (p >= 3.3 && p < 3.9);
+export const pkList = now => { const si = Math.floor(now / SEAS), a = []; for (const [k, v] of pk) if (v === si) a.push(k); return a; };
+export function pickMato(me, key, now, send, all, cut) {
+  const q = shrubPos(key); if (!q || Math.hypot(q[0] - me.x, q[1] - me.y) > 90 || cut.has(key)) return;
+  const p = season(now), si = Math.floor(now / SEAS);
+  if (key >= MU_KEY) { if (!mushOn(p)) return; cut.set(key, now); all({ t: 'tg', k: key, g: 1 }); const it = q[2] ? 'amanita' : 'boleto'; me.inv[it] = Math.min(999, me.inv[it] + 1); send(me, { t: 'mg', k: it, n: 1 }); send(me, { t: 'inv', ...me.inv }); return; }
+  if (!fruitOn(q[2], p) || pk.get(key) === si) return; pk.set(key, si); all({ t: 'pk', k: [key] });
+  const it = q[2] === 0 ? 'hazelnut' : 'blackberry', n = 2 + Math.floor(Math.random() * 3); me.inv[it] = Math.min(999, me.inv[it] + n);
+  if (q[2] === 1) me.hp = Math.max(1, me.hp - 2);   // espinhos
+  send(me, { t: 'mg', k: it, n, e: q[2] === 1 ? 1 : 0 }); send(me, { t: 'inv', ...me.inv });
+}
