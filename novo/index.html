@@ -454,7 +454,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n209', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n210', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -895,7 +895,7 @@ const An = (() => {
       else if (pr && dp < 220 && performance.now() > (window.__playT || 1e15) && !(window.__inW && o.nm !== 'gator')) {   /* predador perseguindo e mordendo */
         const al = Math.atan2(dyp, dxp), nd = (Math.round(al / .7854) + 8) & 7, cd = Math.abs(((al - o.dn * .7854 + 9.4248) % 6.2832) - 3.1416); if (cd > .6 || o.dn === undefined) o.dn = nd;   /* só vira quando passa da faixa (sem tremer) */
         o.run = true; o.tm = .3; o.ch = 1;
-        if (dp < 40) { o.stop = 1; if (o.cd <= 0) { o.cd = pr[1]; o.bt = .7; HUD.S.hp = Math.max(0, HUD.S.hp - pr[0]); HUD.S.hurtAt = performance.now(); try { window.__toast('Ataque! -' + pr[0] + ' vida'); } catch (e) {} } }
+        if (dp < 40) { o.stop = 1; if (o.cd <= 0) { o.cd = pr[1]; o.bt = .7; if (Net.live()) continue; HUD.S.hp = Math.max(0, HUD.S.hp - pr[0]); HUD.S.hurtAt = performance.now(); try { window.__toast('Ataque! -' + pr[0] + ' vida'); } catch (e) {} } }
       }
       else if (o.tm <= 0) { o.tm = rnd(1.5, 5); o.dn = (Math.random() * 8) | 0; o.run = Math.random() < .3; }
       if (o.tm <= 0) { o.tm = rnd(1.5, 5); }
@@ -1200,7 +1200,7 @@ const Net = (() => {
       else if (m.t === 'cr') { try { UI.toast(m.m); Ex.snd('coletar', .6); Ex.craftDone(); } catch (e) {} }
       else if (m.t === 'trees') { gone.clear(); for (const k of m.g) gone.add(k); }
       else if (m.t === 'tg') { if (m.g) { if (!gone.has(m.k)) Fall.add(Math.floor(m.k / 100000), m.k % 100000); gone.add(m.k); } else gone.delete(m.k); }
-      else if (m.t === 'st') { const S = HUD.S; S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
+      else if (m.t === 'st') { const S = HUD.S; if (m.hp < S.hp - .5) S.hurtAt = performance.now(); if (m.a) { try { window.__toast('Ataque! -' + m.a + ' vida'); } catch (e) {} } S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
       else if (m.t === 'inv') { try { window.__setInv(m); } catch (e) {} }
       else if (m.t === 'pg') { ping = Math.round(performance.now() - m.n); }
       else if (m.t === 'kick') { want = false; try { window.__toast('Seu personagem entrou em outra aba ou aparelho. Online desligado aqui.'); Chat.log('warn', 'Online desligado: outra aba/aparelho entrou com o mesmo personagem'); } catch (e) {} }

@@ -239,6 +239,7 @@ function sense(o) {
 }
 
 /* um passo de simulação; send(player, msg) avisa o jogador atacado */
+let hurtFn = null; export const setHurt = f => { hurtFn = f; };   // servidor: tira a vida do jogador mordido (o servidor é quem manda na vida)
 export function stepAnimals(dt, players, send) {
   const now = Date.now();
   for (let k = respawn.length - 1; k >= 0; k--) { const q = respawn[k]; q.t -= dt; if (q.t <= 0) { respawn.splice(k, 1); make(q.nm, players, 1800); } }
@@ -292,7 +293,7 @@ export function stepAnimals(dt, players, send) {
     if (o.fear > 0) { o.fear -= dt; want = Math.atan2(o.y - np.y, o.x - np.x); o.run = true; }   // machucado pelo jogador: foge
     else if (onPlayer) {
       want = Math.atan2(np.y - o.y, np.x - o.x); o.run = true;
-      if (nd < 40) { hold = true; o.dn = ((Math.round(want / .7854) % 8) + 8) & 7; if (o.cd <= 0) { o.cd = pr[1]; o.bt = .7; send(np, { t: 'd', d: pr[0], nm: o.nm }); } }
+      if (nd < 40) { hold = true; o.dn = ((Math.round(want / .7854) % 8) + 8) & 7; if (o.cd <= 0) { o.cd = pr[1]; o.bt = .7; if (hurtFn) hurtFn(np, pr[0]); else send(np, { t: 'd', d: pr[0], nm: o.nm }); } }
     }
     else if (o.flT > 0) { o.flT -= dt; if (o.react > 0) { o.react -= dt; hold = true; } else { want = Math.atan2(o.y - o.fl.y, o.x - o.fl.x); o.run = true; } }   // percebeu o predador: pára um instante e foge (mantém a fuga por um tempo mínimo)
     else if (o.prey) {

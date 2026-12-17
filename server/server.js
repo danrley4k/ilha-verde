@@ -3,7 +3,7 @@
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import { initFish, stepFish, nearFish } from './fish.js';
-import { W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
+import { setHurt, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
 
 const PORT = +process.env.PORT || 8787;
@@ -50,10 +50,12 @@ const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.max(lo,
 const send = (p, o) => { if (p.ws.readyState === 1) { const s = JSON.stringify(o); metr.bytes += s.length; p.ws.send(s); } };
 const all = o => { for (const p of players.values()) send(p, o); };
 const stat = (p, extra) => send(p, { t: 'st', hp: Math.round(p.hp * 10) / 10, food: Math.round(p.food * 10) / 10, wat: Math.round(p.wat * 10) / 10, ...extra });
-const SPAWN = [1037, 1658];   // praia do oeste, perto da jangada
-function hurt(p, d, by) {   // tira vida; se zerar, quem morreu volta ao centro e todos veem no chat
+const SPAWN = [1037, 1658];
+   // praia do oeste, perto da jangada
+setHurt((p, d) => hurt(p, d, null, 1));
+function hurt(p, d, by, atk) {   // tira vida; se zerar, quem morreu volta ao centro e todos veem no chat
   p.hp -= d; p.hurtAt = Date.now();
-  if (p.hp > 0) { stat(p); return; }
+  if (p.hp > 0) { stat(p, atk ? { a: d } : undefined); return; }
   p.hp = 60; p.food = Math.max(p.food, 50); p.wat = Math.max(p.wat, 50); p.x = SPAWN[0]; p.y = SPAWN[1]; p.grace = Date.now() + 5000; p.last = Date.now();
   send(p, { t: 'rs', x: p.x, y: p.y }); stat(p);
   all({ t: 'c', n: '☠', m: by ? `${by.name} derrotou ${p.name}` : `${p.name} não resistiu` });
