@@ -5,6 +5,7 @@ import http from 'node:http';
 import { initFish, stepFish, nearFish } from './fish.js';
 import { setHurt, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
+import { stepFruits, fruitsFor, pickFruit } from './fruits.js';
 
 const PORT = +process.env.PORT || 8787;
 const MAX = +process.env.MAX_PLAYERS || 60;
@@ -85,7 +86,7 @@ wss.on('connection', ws => {
       }
       players.set(me.id, me);
       send(me, { t: 'welcome', id: me.id, name, online: players.size });
-      send(me, { t: 'trees', g: [...cut.keys()] }); stat(me); send(me, { t: 'inv', ...me.inv }); sendS(me); if (pr) send(me, { t: 'pos', x: me.x, y: me.y });
+      send(me, { t: 'trees', g: [...cut.keys()] }); { const fl = fruitsFor(Date.now()); if (fl.length) send(me, { t: 'fr', f: fl }); } stat(me); send(me, { t: 'inv', ...me.inv }); sendS(me); if (pr) send(me, { t: 'pos', x: me.x, y: me.y });
       for (const p of players.values()) if (p !== me) send(p, { t: 'j', id: me.id, name: me.name });
       for (const p of players.values()) if (p !== me) send(me, { t: 'j', id: p.id, name: p.name });
       console.log(`+ ${name} (${players.size} online)`);
@@ -122,10 +123,8 @@ wss.on('connection', ws => {
       if ((m.k === 'meat' || m.k === 'apple' || m.k === 'chestnut' || m.k === 'walnut') && me.inv[m.k] <= 0) { send(me, { t: 'inv', ...me.inv }); stat(me); return; }   // sem o item: recusa e corrige o celular
       if (m.k === 'meat' || m.k === 'apple' || m.k === 'chestnut' || m.k === 'walnut') { me.inv[m.k]--; send(me, { t: 'inv', ...me.inv }); }
       me[u[0]] = Math.min(100, me[u[0]] + u[1]); stat(me);
-    } else if (m.t === 'pf') {   // pegou fruto do chão (castanha/noz): só no outono (mesmo relógio das estações do cliente) e no máximo 3 por segundo
-      const now = Date.now(), ph = (now / 1440000) % 4, k = m.k, mx = k === 'chestnut' ? 3 : k === 'walnut' ? 1 : 0;
-      if (!mx || now - (me.useAt.pf || 0) < 330 || ph < .9 || ph > 2.3) { send(me, { t: 'inv', ...me.inv }); return; }
-      me.useAt.pf = now; me.inv[k] = Math.min(999, me.inv[k] + Math.max(1, Math.min(mx, m.n | 0))); send(me, { t: 'inv', ...me.inv });
+    } else if (m.t === 'pf') {   // pegou um fruto do chão (o servidor confere)
+      const nowP = Date.now(); if (nowP - (me.useAt.pf || 0) < 250) return; me.useAt.pf = nowP; pickFruit(me, m.i, nowP, send, all);
     } else if (m.t === 'craft') {   // criar item (só perto da mesa, quando a receita pede)
       const r = RECIPES[String(m.r)], now = Date.now(); if (!r || now - (me.crT || 0) < 250) return; me.crT = now;
       const fail = msg => { send(me, { t: 'cr', m: msg }); send(me, { t: 'inv', ...me.inv }); };
@@ -167,7 +166,7 @@ console.log(`Animais: ${initAnimals(sameMap ? store.animals : null)}${sameMap &&
 let lastA = Date.now(), tk = 0, sweep = 0;
 setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogadores e bichos que estão perto
   const tm0 = performance.now(); tk++; const list = [...players.values()], nowA = Date.now(), dtA = Math.min(.5, (nowA - lastA) / 1000); lastA = nowA;
-  stepAnimals(dtA, list, send); stepFish(dtA, list);
+  stepAnimals(dtA, list, send); stepFish(dtA, list); stepFruits(nowA, list, all);
   for (const me of list) {
     const out = [];
     for (const p of list) {

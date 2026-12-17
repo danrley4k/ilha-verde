@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n218', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n219', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -835,10 +835,16 @@ const Fall = (() => {
     }
   };
 })();
-/* frutos caindo (só visual, no cliente): no outono o castanheiro solta ouriços, a nogueira solta nozes e o abeto solta pinhas. A árvore balança, o fruto cai com gravidade, quica 2 vezes, o ouriço abre e some depois de alguns segundos */
+/* frutos caindo no outono: o castanheiro solta ouriços, a nogueira solta nozes e o abeto solta pinhas. Online o SERVIDOR sorteia e avisa (todos veem os mesmos e o primeiro a chegar pega); offline o jogo sorteia sozinho. A árvore balança, o fruto cai com gravidade, quica 2 vezes, o ouriço abre e some depois de um tempo */
 const Fruit = (() => {
-  const L = [], SH = new Map(), G = 340, N = 28, KIND = { castanheiro: [['fruto_ourico_fechado', 'fruto_ourico_aberto'], 'chestnut', 2], nogueira: [['fruto_noz', 'fruto_noz'], 'walnut', 1], abeto: [['fruto_pinha', 'fruto_pinha'], null, 0] }; let acc = 0;
-  const pick = () => {
+  const L = [], SH = new Map(), G = 340, N = 28, KIND = { castanheiro: [['fruto_ourico_fechado', 'fruto_ourico_aberto'], 'chestnut', 2, 25], nogueira: [['fruto_noz', 'fruto_noz'], 'walnut', 1, 25], abeto: [['fruto_pinha', 'fruto_pinha'], null, 0, 10] }; let acc = 0;
+  const mk = (sp, k, x, y, z, d, id) => { const K = KIND[sp]; return { id, k, x, y, z, vz: 0, d, b: 0, rest: 0, a: K[0], it: K[1], n: K[2], life: K[3], open: false, ask: 0 }; };
+  const step = (o, dt) => {   /* um passo da física do fruto: espera, cai, quica, fica parado (abre) */
+    if (o.d > 0) { o.d -= dt; return; }
+    if (o.z > 0 || o.vz > 0) { o.vz -= G * dt; o.z += o.vz * dt; if (o.z <= 0) { o.z = 0; if (Math.abs(o.vz) > 40 && o.b < 2) { o.vz = -o.vz * .38; o.b++; } else { o.vz = 0; o.rest = 0; } } }
+    else { o.rest += dt; if (o.rest > .6) o.open = true; }
+  };
+  const pick = () => {   /* offline: sorteia um fruto perto do jogador */
     const S = treeSet(Ter.gm); if (!S || !TSP.length || L.length >= N) return; const ph = seasonP(), c = [];
     for (const k of S.keys()) { const tx = Math.floor(k / 100000), ty = k % 100000, qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10);
       if (Math.abs(qx - P.x) > 420 || Math.abs(qy - P.y) > 300 || gone.has(k) || SH.has(k)) continue;
@@ -849,18 +855,27 @@ const Fruit = (() => {
     }
     if (!c.length) return; const t = c[(Math.random() * c.length) | 0], q = Ch.fr(t[4], 0, true), hh = q ? q.f[3] : 120;
     SH.set(t[0], .7);   /* a árvore balança e, no meio do balanço, o fruto solta */
-    L.push({ k: t[0], x: t[1] + (Math.random() - .5) * 70, y: t[2] + 2 + Math.random() * 24, z: hh * (.35 + Math.random() * .35), vz: 0, d: .3 + Math.random() * .25, b: 0, rest: 0, a: KIND[t[3]][0], it: KIND[t[3]][1], n: KIND[t[3]][2], life: KIND[t[3]][1] ? 25 : 10, open: false });
+    L.push(mk(t[3], t[0], t[1] + (Math.random() - .5) * 70, t[2] + 2 + Math.random() * 24, hh * (.35 + Math.random() * .35), .3 + Math.random() * .25, 0));
   };
   return {
     list: () => L,
     shake(k) { const v = SH.get(k); return v > 0 ? Math.min(1, v / .45) : 0; },
+    net(m) {   /* o servidor mandou frutos novos (ou os que já estão no chão, com a idade) */
+      for (const f of m.f) { if (L.some(o => o.id === f.i) || !KIND[f.sp]) continue; const o = mk(f.sp, f.k, f.x, f.y, f.h, f.d, f.i), age = Math.min(40, (f.age | 0) / 1000); if (age < .5) SH.set(f.k, .7 - age);
+        for (let a = 0; a < age; a += .05) step(o, Math.min(.05, age - a)); if (o.rest > o.life) continue; L.push(o); }
+    },
+    gone(id) { const i = L.findIndex(o => o.id === id); if (i >= 0) L.splice(i, 1); },
+    clear() { L.length = 0; },
     tick(dt) {
-      acc += dt; if (acc > 1.1) { acc = 0; if (Math.random() < .8) pick(); }
+      if (!Net.live()) { acc += dt; if (acc > 1.1) { acc = 0; if (Math.random() < .8) pick(); } }
       for (const [k, v] of SH) { if (v - dt <= 0) SH.delete(k); else SH.set(k, v - dt); }
-      for (let i = L.length - 1; i >= 0; i--) { const o = L[i];
-        if (o.d > 0) { o.d -= dt; continue; }
-        if (o.z > 0 || o.vz > 0) { o.vz -= G * dt; o.z += o.vz * dt; if (o.z <= 0) { o.z = 0; if (Math.abs(o.vz) > 40 && o.b < 2) { o.vz = -o.vz * .38; o.b++; } else { o.vz = 0; o.rest = 0; } } }
-        else { o.rest += dt; if (o.rest > .6) o.open = true; if (o.it && o.rest > (o.it === 'chestnut' ? .7 : .4) && Math.abs(o.x - P.x) < 26 && Math.abs(o.y - P.y) < 22) { L.splice(i, 1); try { if (window.__pickFruit) window.__pickFruit(o.it, o.n); } catch (e) {} continue; } if (o.rest > o.life) L.splice(i, 1); } }
+      const now = performance.now();
+      for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; step(o, dt);
+        if (o.d > 0 || o.z > 0 || o.vz > 0) continue;
+        if (o.it && o.rest > (o.it === 'chestnut' ? .7 : .4) && Math.abs(o.x - P.x) < 26 && Math.abs(o.y - P.y) < 22) {
+          if (Net.live()) { if (now - o.ask > 1500) { o.ask = now; Net.send({ t: 'pf', i: o.id }); } continue; }   /* online: pede ao servidor e espera ele confirmar */
+          L.splice(i, 1); try { if (window.__pickFruit) window.__pickFruit(o.it, o.n); } catch (e) {} continue; }
+        if (o.rest > o.life) L.splice(i, 1); }
     },
     collect(cx, cy, vw, vh) { for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.d <= 0 && o.x > cx - 40 && o.x < cx + vw + 40 && o.y > cy - 40 && o.y < cy + vh + 140) dpush(70000 + i, o.x, o.y); } },
     draw(i, x, y) {
@@ -1264,7 +1279,7 @@ const Net = (() => {
     w.onopen = () => { back = 2000; w.send(JSON.stringify({ t: 'join', name: nick, x: Math.round(P.x), y: Math.round(P.y), hp: HUD.S.hp, food: HUD.S.food, wat: HUD.S.wat, tok: token(), inv: window.__inv ? window.__inv() : null })); };
     w.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.t === 'welcome') { okc = true; SB.off = null; me = m.id; An.out = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }; Chat.log('info', '🌐 Online como ' + m.name + ' (' + m.online + ' jogando)'); chatBox(); }
+      if (m.t === 'welcome') { okc = true; SB.off = null; try { Fruit.clear(); } catch (e) {} me = m.id; An.out = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }; Chat.log('info', '🌐 Online como ' + m.name + ' (' + m.online + ' jogando)'); chatBox(); }
       else if (m.t === 'j') { if (!R.has(m.id)) R.set(m.id, { id: m.id, name: m.name, x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }); else R.get(m.id).name = m.name; Chat.log('info', '🌐 ' + m.name + ' entrou'); }
       else if (m.t === 'l') { const r = R.get(m.id); if (r) Chat.log('info', '🌐 ' + r.name + ' saiu'); R.delete(m.id); }
       else if (m.t === 'p') { seq++; SB.sync(m.ts); for (const q of m.p) { let r = R.get(q[0]); if (!r) { r = { id: q[0], name: '?', x: 0, y: 0, tx: 0, ty: 0, dn: 2, mv: 0, run: 0, inW: 0, wp: 0, act: null, seen: 0, n: -1 }; R.set(q[0], r); } if (!r.seen) { r.x = q[1]; r.y = q[2]; r.seen = 1; r.tx = q[1]; r.ty = q[2]; } SB.push(r, q[1], q[2], q[9] == null ? m.ts : q[9]); r.tx = q[1]; r.ty = q[2]; r.dn = q[3]; r.mv = q[4]; r.run = q[5]; r.inW = q[6]; r.wp = +q[7] || 0; r.rf = q[10] | 0; r.act = q[8] ? { set: q[8].set, an: q[8].an, t: q[8].t, n: q[8].n, f: q[8].f, loop: q[8].loop, then: null } : null; r.n = seq; } }
@@ -1273,6 +1288,9 @@ const Net = (() => {
       else if (m.t === 'S') { Ex.netS(m.s); }
       else if (m.t === 'cr') { try { UI.toast(m.m); Ex.snd('coletar', .6); Ex.craftDone(); } catch (e) {} }
       else if (m.t === 'trees') { gone.clear(); for (const k of m.g) gone.add(k); }
+      else if (m.t === 'fr') { try { Fruit.net(m); } catch (e) {} }
+      else if (m.t === 'fp') { Fruit.gone(m.i); }
+      else if (m.t === 'fg') { try { window.__toast('+' + m.n + (m.k === 'chestnut' ? (m.n > 1 ? ' castanhas' : ' castanha') : ' noz')); } catch (e) {} }
       else if (m.t === 'tg') { if (m.g) { if (!gone.has(m.k)) Fall.add(Math.floor(m.k / 100000), m.k % 100000); gone.add(m.k); } else gone.delete(m.k); }
       else if (m.t === 'st') { const S = HUD.S; if (m.hp < S.hp - .5) S.hurtAt = performance.now(); if (m.a) { try { window.__toast('Ataque! -' + m.a + ' vida'); } catch (e) {} } S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
       else if (m.t === 'inv') { try { window.__setInv(m); } catch (e) {} }
@@ -1286,7 +1304,7 @@ const Net = (() => {
       else if (m.t === 'c') Chat.log('info', '💬 ' + m.n + ': ' + m.m);
       else if (m.t === 'full') { Chat.log('warn', 'Servidor cheio'); want = false; }
     };
-    w.onclose = () => { if (ws !== w) return; okc = false; R.clear(); An.out = null; An.netLost(); if (want && my === retry) setTimeout(open, back = Math.min(10000, back * 1.6)); };
+    w.onclose = () => { if (ws !== w) return; okc = false; R.clear(); try { Fruit.clear(); } catch (e) {} An.out = null; An.netLost(); if (want && my === retry) setTimeout(open, back = Math.min(10000, back * 1.6)); };
     w.onerror = () => {};
   }
   const API = {
@@ -1563,7 +1581,7 @@ const UI = (() => {
     if (tg[2] === 1) { inv.wood += 2; inv.fiber += 1; Chat.log('info', '🪵 +2 madeira · 🌿 +1 fibra'); toast('+2 madeira · +1 fibra'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); }
   }
   window.__inv = () => inv; window.__setInv = m => { for (const k of ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft', 'chestnut', 'walnut']) if (isFinite(m[k])) inv[k] = m[k] | 0; };
-  window.__pickFruit = (k, n) => { inv[k] = Math.min(999, (inv[k] | 0) + n); Net.send({ t: 'pf', k, n }); toast('+' + n + (k === 'chestnut' ? (n > 1 ? ' castanhas' : ' castanha') : ' noz')); if (bagOpen) brender(); };   /* pegou fruto do chão */   /* online: a mochila é a do servidor */
+  window.__pickFruit = (k, n) => { inv[k] = Math.min(999, (inv[k] | 0) + n); toast('+' + n + (k === 'chestnut' ? (n > 1 ? ' castanhas' : ' castanha') : ' noz')); if (bagOpen) brender(); };   /* pegou fruto do chão */   /* online: a mochila é a do servidor */
   window.__kill = m => { clearTimeout(hurtT); inv.meat += m.carne; inv.leather += m.couro; const t = '🥩 +' + m.carne + ' carne' + (m.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + m.nm + ' → ' + t); toast(t); };   /* online: caça confirmada pelo servidor */
   window.__dmgIn = m => { HUD.S.hp = Math.max(0, HUD.S.hp - m.d); HUD.S.hurtAt = performance.now(); toast('Ataque! -' + m.d + ' vida'); };   /* online: mordida de bicho */
   let bowT = 0;

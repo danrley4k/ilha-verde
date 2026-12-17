@@ -35,6 +35,12 @@ function treeSet(gmv) {
 }
 export const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H) return 0; const S = treeSet(gm); return S && S.has(tx * 100000 + ty) ? 1 : 0; };
 const trunk = (tx, ty) => [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10)];
+let TLIST = null;
+export const treeList = () => {   // [chave, espécie (0..6), x, y, desvio da estação] de cada árvore, igual ao jogo
+  if (TLIST) return TLIST; const S = treeSet(gm); if (!S) return []; TLIST = [];
+  for (const [k, sp] of S) { const tx = Math.floor(k / 100000), ty = k % 100000, q = trunk(tx, ty); TLIST.push([k, sp % 7, q[0], q[1], (hi(Math.floor(q[1]) + 3, Math.floor(q[0]) + 17) % 1000 / 1000 - .5) * .24]); }
+  return TLIST;
+};
 export const cut = new Map();   // árvores/moitas cortadas: chave -> hora do corte (rebrotam depois de REGROW)
 const REGROW = 10 * 60 * 1000;
 export function cutTree(p, key) {   // 1 cortou, 2 já estava cortada, 0 inválido
