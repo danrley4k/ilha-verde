@@ -454,7 +454,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n212', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n213', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1495,7 +1495,7 @@ const UI = (() => {
   const floors = new Set(); window.__floors = floors;
   tap($('gear'), settings); tap($('bagbtn'), bag); tap($('buildbtn'), build); tap($('atk'), attack); tap($('sk0'), attack);
   tap($('sk1'), () => { shield = !shield; Ch.shield = shield; $('sk1').style.outline = shield ? '3px solid #8cf0b0' : ''; toast(shield ? 'Guarda levantada' : 'Guarda abaixada'); });
-  function equip(i) { Ch.weap = i; const w = Ch.WEAP[i], sw = $('swapb'); sw.innerHTML = ''; sw.appendChild(HUD.icon(w.icon)); document.querySelectorAll('#tools .sl').forEach((d, k) => d.classList.toggle('eq', k === i)); toast('Equipado: ' + w.nome); Chat.log('info', '🗡 Equipou: ' + w.nome); }
+  function equip(i) { if (auto) { auto = false; $('autob').style.filter = ''; } Ch.weap = i; const w = Ch.WEAP[i], sw = $('swapb'); sw.innerHTML = ''; sw.appendChild(HUD.icon(w.icon)); document.querySelectorAll('#tools .sl').forEach((d, k) => d.classList.toggle('eq', k === i)); toast('Equipado: ' + w.nome); Chat.log('info', '🗡 Equipou: ' + w.nome); }
   tap($('swapb'), () => equip((Ch.weap + 1) % Ch.WEAP.length));
   tap($('tools'), e => { const d = e.target.closest('.sl'); if (!d) return; const i = [...$('tools').children].indexOf(d); if (i < 3) equip(i); else if (i === 3) S.food(); else if (i === 4) heal(); else if (i === 8) drink(); else toast('Item sem uso ainda'); });
   tap($('autob'), () => { auto = !auto; $('autob').style.filter = auto ? 'drop-shadow(0 0 6px #8cf0b0)' : ''; toast(auto ? 'Auto ligado' : 'Auto desligado'); });
@@ -1505,7 +1505,7 @@ const UI = (() => {
   function heal() { const n = performance.now(); if (n - heT < 20000) return toast('Bandagem: espere ' + Math.ceil((20000 - (n - heT)) / 1000) + ' s'); heT = n; HUD.S.hp = Math.min(100, HUD.S.hp + 10); Net.use('heal'); toast('Bandagem (+10 vida)'); }
   let drT = 0, heT = 0;
   function drink() { const n = performance.now(); if (n - drT < 1500) return; drT = n; HUD.S.wat = Math.min(100, HUD.S.wat + 15); Net.use('drink'); toast('Você bebeu (+15)'); }
-  setInterval(() => { if (auto) attack(); }, 600);
+  setInterval(() => { if (auto && Ch.WEAP[Ch.weap].id !== 'torch') attack(); }, 600);
   for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
   document.addEventListener('touchmove', e => { if (e.target.closest && e.target.closest('#npanel .box, #chatp .cb')) return; e.preventDefault(); }, { passive: false });   /* painéis rolam */ document.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => { if (e.code === 'Space') attack(); if (e.key === 'Escape') { close(); bclose(); } if ((e.key === 'b' || e.key === 'i') && !e.repeat) bag(); });
