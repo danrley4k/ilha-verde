@@ -459,8 +459,8 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n214', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
-const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
+const T = 64, W = 80, H = 50, VER = 'n215', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
 const ZA = () => { const d = window.devicePixelRatio || 1; return Math.max(.6, Math.round(Math.max(1, Math.round(innerHeight * d / 640 * 10) / 10) * 10) / 10) / d; };   /* zoom automático igual ao jogo antigo: ~640 px de altura do mundo na tela */
@@ -777,7 +777,7 @@ const Ch = (() => {
   (async () => {
     const t0 = performance.now();
     try { M.meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'Personagem: ' + e); return; }
-    try { const T2 = await (await fetch(AS + 'trees.json')).json(); Object.assign(M.meta.sprites, T2.sprites); Object.assign(M.meta.frames, T2.frames); M.meta.pages.T = { file: 'trees.png' }; M.meta.pages.U = { file: 'treesfall.png' }; window.__newTrees = T2.species; } catch (e) { Chat.log('err', 'Árvores novas: ' + e); }
+    try { const T2 = await (await fetch(AS + 'trees2.json')).json(); Object.assign(M.meta.sprites, T2.sprites); Object.assign(M.meta.frames, T2.frames); M.meta.pages.V = { file: 'trees2.png' }; window.__newTrees = T2.species; } catch (e) { Chat.log('err', 'Árvores novas: ' + e); }
     /* centralização: o centro do corpo de cada animação medido nos pixels do atlas; só as que fugiam mais de 2 px do ponto do chão são deslocadas (dx, dy) */
     { const FX = { ft_carvalho_alto: { '*': [2, 0] }, ft_bordo: { '*': [-3, 0] }, ft_outono: { '*': [3, 0] }, woodpecker: { '*': [-3, 0] }, rabbit: { walk: [-6, -6], idle: [-6, -6], run: [-6, -6] }, hm: { eat: [2, 0], bandage: [2, 0], drinkc: [2, 0], workbench: [2, 0] }, hm_mach: { idle: [-2, 0], stand: [-2, 0], walk: [-2, 0], rattack: [-2, 0] } };
       const SW = { north: [2, 0], 'north-east': [-1, 2], east: [1, 6], 'south-east': [0, 7], south: [2, 5], 'south-west': [3, 9], west: [4, 8], 'north-west': [5, 2] };   /* nadando: corpo no nível da sombra (estava ~5-9 px acima) e centrado */
@@ -786,7 +786,7 @@ const Ch = (() => {
     const L = { hm: ['idle', 'walk', 'run', 'punch', 'rattack', 'fight', 'float', 'swim'], hm_axe: ['idle', 'walk', 'run', 'chop'], hm_pick: ['idle', 'walk', 'run', 'mine'], hm_mach: ['idle', 'walk', 'run', 'slash'], hm_bow: ['idle', 'walk', 'run', 'shoot'], hm_torch: ['idle', 'walk', 'run', 'place'], hm_torchoff: ['idle', 'walk', 'run', 'light'] }, want = new Set();
     for (const s in L) for (const an of L[s]) { const f = frame(s, an, 'south', 0); if (f) want.add(f[6]); }
     for (const nm of ['ft_pinho_alto', 'ft_betula', 'ft_faia', 'ft_bordo', 'ft_arbusto1', 'ft_arbusto2']) { const f = M.meta.frames[nm + '/rot/_/0']; if (f) want.add(f[6]); }
-    if (window.__newTrees) { want.add('T'); window.__addTrees(window.__newTrees); setTimeout(() => { try { const im = page('U'); if (window.__lite) (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); ctx.restore(); } catch (e) {} }); } catch (e) {} }, 6000); }   /* quadros da queda das árvores: carrega em segundo plano logo depois de abrir */
+    if (window.__newTrees) { want.add('V'); window.__addTrees(window.__newTrees); }   /* atlas único das árvores novas (1 direção, estados das estações) */
     await Promise.all([...want].map(i => new Promise(r => { const im = page(i); if (rdy(im)) r(); else { im.onload = im.onerror = r; } })));
     M.ok = C.ok = true; Chat.log('info', 'Personagem carregado (' + want.size + ' páginas, ' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
   })();
@@ -1066,8 +1066,21 @@ let SHM = 1;   /* sombras: 0 desligado, 1 simples, 2 projetada */
 const ord = new Int32Array(8192), dl = new Float64Array(8192 * 3); let dn = 0; const dpush = (a, b, c) => { if (dn < 8192) { const k = dn++ * 3; dl[k] = a; dl[k + 1] = b; dl[k + 2] = c; } };
 const TREES = [],   /* só árvores de floresta de verdade (saíram: carvalho alto, cedro, outono, salgueiro) */
        BUSH = ['ft_arbusto1', 'ft_arbusto2'], TSP = [];
-window.__addTrees = sp => { TREES.length = 0; TSP.length = 0; for (const n in sp) { if (n.startsWith('pinheiro')) continue; TSP.push(sp[n]); for (const v of sp[n]) TREES.push(v); } };   /* as 8 espécies do atlas novo substituem as 4 antigas (se o arquivo falhar, ficam as antigas) */   /* 10 espécies novas, cada uma com 8 direções sorteadas por árvore */
-const treeName = (hx, hy) => { if (!TSP.length) return null; const S = treeSet(Ter.gm), sp = S ? S.get(Math.floor(hx / 64) * 100000 + Math.floor(hy / 64)) : 0, s = TSP[(sp == null ? hi(hx, hy) : sp) % TSP.length]; return s[hi(hy + 5, hx + 11) % s.length]; };
+const TORD = ['abeto', 'tilia', 'nogueira', 'alamo', 'castanheiro', 'olmo', 'freixo'];   /* mesma ordem de antes: a espécie de cada árvore não muda */
+window.__addTrees = sp => { TREES.length = 0; TSP.length = 0; for (const n of TORD) { const o = sp[n]; if (!o) continue; TSP.push(o); for (const k of ['v', 'o', 'ox', 'i', 'n', 'f']) if (o[k]) TREES.push(o[k]); } };
+/* estações: 4 estações de 1 dia do jogo (24 min) cada, todo mundo vê a mesma; cada árvore muda num horário um pouco diferente e a troca é suave (v verão, o outono, ox outono com frutos, n nua, i inverno com neve, f flor) */
+const SQ_DEC = [[0, 'v'], [1, 'o'], [1.75, 'n'], [2, 'i'], [3, 'f']], SQ_NOG = [[0, 'v'], [1, 'ox'], [1.45, 'o'], [1.75, 'n'], [2, 'i'], [3, 'f']], SQ_EVER = [[0, 'v'], [2, 'i'], [3, 'f']], TS = ['', '', 0], FADEK = .06;
+let SPH = 0, SPT = 0; const SEASON_NAMES = ['Verão', 'Outono', 'Inverno', 'Primavera'];
+const seasonP = () => { const n = performance.now(); if (n - SPT > 400) { SPT = n; SPH = window.__estF != null ? window.__estF : (Date.now() / 1440000) % 4; } return SPH; };
+const treeSp = (hx, hy) => { if (!TSP.length) return null; const S = treeSet(Ter.gm), sp = S ? S.get(Math.floor(hx / 64) * 100000 + Math.floor(hy / 64)) : 0; return TSP[(sp == null ? hi(hx, hy) : sp) % TSP.length]; };
+const treeSt = (hx, hy) => {   /* TS = [sprite agora, sprite seguinte, mistura 0..1] (vetor reaproveitado) */
+  const o = treeSp(hx, hy); if (!o) return null;
+  const ph = (seasonP() + (hi(hy + 3, hx + 17) % 1000 / 1000 - .5) * .24 + 4) % 4, tb = o.ox ? SQ_NOG : o.o ? SQ_DEC : SQ_EVER;
+  let i = tb.length - 1; while (i > 0 && ph < tb[i][0]) i--;
+  const nx = tb[(i + 1) % tb.length], end = i + 1 < tb.length ? nx[0] : 4, k = (ph - (end - FADEK)) / FADEK;
+  TS[0] = o[tb[i][1]]; TS[1] = o[nx[1]]; TS[2] = k > 0 ? k : 0; return TS;
+};
+const treeName = (hx, hy) => { const q = treeSt(hx, hy); return q ? (q[2] > .5 ? q[1] : q[0]) : null; };
 /* copa transparente quando o jogador está atrás da árvore (como no jogo antigo): vai a 50% e volta devagar */
 const TFA = new Map();
 const treeFade = (nm, hx, hy) => {
@@ -1120,7 +1133,7 @@ function draw(smp) {
     else if (t >= 50000) Fall.draw(t - 50000, x, y);
     else if (t >= 40000) Ex.draw(t - 40000, x, y);
     else if (t >= 10) An.draw(t - 10, x, y);
-    else if (t < 3 && Ch.ok) { if (t === 1 && !TSP.length) continue; const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0, nm = t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], ga = t === 1 ? treeFade(nm, hx, hy) : 1; if (ga < 1) ctx.globalAlpha = ga; Ch.prop(nm, xi, yi, hi(hy, hx) & 7, t === 1 && (Math.abs(hx - P.x) > 460 || Math.abs(hy - P.y) > 340)); if (ga < 1) ctx.globalAlpha = 1; }
+    else if (t < 3 && Ch.ok) { if (t === 1 && !TSP.length) continue; const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0; let nm = t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], ga = t === 1 ? treeFade(nm, hx, hy) : 1; if (ga < 1) ctx.globalAlpha = ga; const st = t === 1 ? treeSt(hx, hy) : null, k = st ? st[2] : 0, nm2 = k > 0 ? st[1] : null, still = t === 1 && (Math.abs(hx - P.x) > 460 || Math.abs(hy - P.y) > 340); if (k > 0) { nm = st[0]; ctx.globalAlpha = ga * Math.min(1, 2 * (1 - k)); } Ch.prop(nm, xi, yi, hi(hy, hx) & 7, still); if (nm2) { ctx.globalAlpha = ga * Math.min(1, 2 * k); Ch.prop(nm2, xi, yi, hi(hy, hx) & 7, still); } if (ga < 1 || k > 0) ctx.globalAlpha = 1; }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
     else if (Ch.ok) Ch.draw(x, y);
