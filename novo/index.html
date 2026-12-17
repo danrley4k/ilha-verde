@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n215', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n216', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1080,6 +1080,22 @@ const treeSt = (hx, hy) => {   /* TS = [sprite agora, sprite seguinte, mistura 0
   const nx = tb[(i + 1) % tb.length], end = i + 1 < tb.length ? nx[0] : 4, k = (ph - (end - FADEK)) / FADEK;
   TS[0] = o[tb[i][1]]; TS[1] = o[nx[1]]; TS[2] = k > 0 ? k : 0; return TS;
 };
+const ramp = (x, a, b) => x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a);
+const snowK = () => { const p = seasonP(); return ramp(p, 1.92, 2.05) * (1 - ramp(p, 3, 3.12)); };   /* neve caindo (inverno) */
+const groundK = () => { const p = seasonP(); return ramp(p, 2, 2.3) * (1 - ramp(p, 3, 3.35)); };   /* chão branco: acumula depois que a neve começa e derrete na primavera */
+const iceK = () => { const p = seasonP(); return ramp(p, 2.1, 2.4) * (1 - ramp(p, 3.2, 3.5)); };   /* água congelada */
+let SNS = null, ICEP = null;
+function snowSheets() {   /* as folhas de chão (areia/grama) pintadas de neve, uma vez; o chão ganha a camada por cima com a transparência da neve acumulada */
+  if (SNS) return SNS; const src = [Ter.im[0], Ter.im[1], Ter.imT]; for (const im of src) if (!im || (im.complete === false) || !(im.width > 0)) return null;
+  const out = [];
+  for (const im of src) { const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data;
+    for (let i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue; const r = a[i], gg = a[i + 1], b = a[i + 2], L = (r * .3 + gg * .59 + b * .11) / 255, m = gg > r + 4 && gg >= b ? .9 : .72, tr = 214 + L * 34, tg = 226 + L * 22, tb = 240 + L * 14; a[i] = r + (tr - r) * m; a[i + 1] = gg + (tg - gg) * m; a[i + 2] = b + (tb - b) * m; }
+    g.putImageData(d, 0, 0); out.push(c); }
+  return SNS = out;
+}
+const icePat = () => { if (ICEP) return ICEP; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#b9d8ec'; g.fillRect(0, 0, 128, 128);
+  for (let j = 0; j < 150; j++) { const x = hi(j * 7 + 1, 5) % 128, y = hi(j * 3 + 2, 9) % 128, l = 6 + hi(j, 33) % 22; g.fillStyle = j % 3 ? '#e2f2fb' : j % 3 === 0 && j % 2 ? '#9cc2dc' : '#cfe7f5'; g.fillRect(x, y, l, 1); if (x + l > 128) g.fillRect(x - 128, y, l, 1); if (j % 5 === 0) g.fillRect(x, y + 1, Math.max(2, l >> 2), 1); }
+  return ICEP = ctx.createPattern(c, 'repeat'); };
 const treeName = (hx, hy) => { const q = treeSt(hx, hy); return q ? (q[2] > .5 ? q[1] : q[0]) : null; };
 /* copa transparente quando o jogador está atrás da árvore (como no jogo antigo): vai a 50% e volta devagar */
 const TFA = new Map();
@@ -1095,21 +1111,22 @@ const PM = { fl: 0, ls: 0, ob: 0, sh: 0, k: [0, 0, 0, 0, 0], kn: [0, 0, 0, 0, 0]
 function draw(smp) {
   const m0 = performance.now(); ctx.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0);
   const cx = Math.round(P.x - vw / 2), cy = Math.round(P.y - vh / 2), tx0 = Math.floor(cx / T), ty0 = Math.floor(cy / T), tx1 = Math.floor((cx + vw) / T), ty1 = Math.floor((cy + vh) / T);
-  dn = 0; let tl = 0; const tOk = Ter.im[0].complete && Ter.im[1].complete && Ter.im[0].naturalWidth > 0 && Ter.im[1].naturalWidth > 0, TS = Number.isInteger(dpr * Z) ? T : T + 1;
+  dn = 0; let tl = 0; const tOk = Ter.im[0].complete && Ter.im[1].complete && Ter.im[0].naturalWidth > 0 && Ter.im[1].naturalWidth > 0, TS = Number.isInteger(dpr * Z) ? T : T + 1, GK = groundK(), ICE = iceK(), SN3 = GK > .01 ? snowSheets() : null;
   if (WAT && Wat.cm) { const a = Math.max(0, tx0 - 2), b = Math.min(W, tx1 + 3), c = Math.max(0, ty0 - 1), e = Math.min(H, ty1 + 5); if (b > a && e > c) { const sm0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(Wat.cm, a + .5, c + .5, b - a, e - c, a * T - cx, c * T - cy, (b - a) * T, (e - c) * T); ctx.imageSmoothingEnabled = sm0;
     /* correnteza: o mesmo desenho de luz passa devagar por cima do fixo (por baixo da terra, que cobre); a luz se mexe e cruza com a parada = água viva */
     if (!Wat.pat) Wat.pat = ctx.createPattern(Wat.at, 'repeat'); const tw = m0 / 1000, dtw = Math.min(.1, tw - Wat.t0); Wat.t0 = tw;
     if ((Wat.n = (Wat.n | 0) + 1) % 20 === 1) { const VW = W + 1, px = Math.floor(P.x / T), py = Math.max(0, Math.min(H, Math.floor(P.y / T))); let dl = 99, dr = 99; for (let k = 0; k < 60; k++) { if (dl === 99 && px - k >= 0 && Ter.lv[py * VW + px - k] > 0) dl = k; if (dr === 99 && px + k <= W && Ter.lv[py * VW + px + k] > 0) dr = k; if (dl < 99 && dr < 99) break; } if (dl !== dr) Wat.dir = dr < dl ? 1 : -1; }   /* riscos andam para a areia mais próxima (esquerda ou direita) */
     Wat.v += ((Wat.dir || 1) * 8 - Wat.v) * Math.min(1, dtw * 1.5); Wat.x += Wat.v * dtw; const ex = Math.round(Wat.x), ey = Math.round(Math.cos(tw * .4) * 3);
     if (!window.__lite) { ctx.save(); ctx.translate(-cx + ex, -cy + ey); ctx.globalAlpha = .8; ctx.fillStyle = Wat.pat; ctx.fillRect(a * T - ex, c * T - ey, (b - a) * T, (e - c) * T); ctx.restore(); } } }   /* cor da água: 1 px por canto, a GPU mistura = degradê sem quadrados */
+  if (ICE > .01) { ctx.save(); ctx.globalAlpha = Math.min(.9, ICE * .9); ctx.translate(-cx, -cy); ctx.fillStyle = icePat(); ctx.fillRect((tx0 - 2) * T, (ty0 - 1) * T, (tx1 - tx0 + 6) * T, (ty1 - ty0 + 7) * T); ctx.restore(); }   /* água congelada: gelo por cima da água, por baixo da terra */
   for (let ty = ty0 - 1; ty <= ty1 + 4; ty++) for (let tx = tx0 - 2; tx <= tx1 + 2; tx++) {
     if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) { tl++;
       if (tx >= 0 && ty >= 0 && tx < W && ty < H) { if (tOk) { const g = Ter.gd[ty * W + tx], wv = WAT && Wat.at ? Ter.wl[ty * W + tx] : 0, dx = tx * T - cx, dy = ty * T - cy;
-          if (wv) { if (g !== 6) { const sx = (g & 3) << 6, sy = ((g >> 2) & 3) << 6; if (Ter.wln && !window.__lite) { const u = (m0 / 7000) % 1, kk = Math.min(19, (u * 20) | 0); ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * u) * 1.6); ctx.drawImage(Ter.wln, (kk % 5) * 256 + sx, (kk / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; } ctx.drawImage(Ter.imT || Ter.im[0], sx, sy, 64, 64, dx, dy, TS, TS);
-              if (Ter.fa && !window.__lite) { const wa = Math.sin(m0 / 900 + tx * .45 + ty * .3); if (wa > 0) { ctx.globalAlpha = wa * .22; ctx.drawImage(Ter.fb, sx, sy, 64, 64, dx, dy, TS, TS); const fk = Math.min(15, (wa * 16) | 0); ctx.globalAlpha = Math.min(.85, wa * 3); ctx.drawImage(Ter.fl, (fk % 5) * 256 + sx, (fk / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); } ctx.globalAlpha = 1; } }
-            if (WAT === 3 && g === 6 && wv >= 2 && wv <= 14) { const h = hi(tx * 7 + 3, ty * 11 + 1); if (h % 100 < 11) Wat.lily(h % 3 ? "lily2" : "lily1", dx + 32 + ((h >> 8) % 44) - 22, dy + 32 + ((h >> 13) % 44) - 22 + Math.round(Math.sin(m0 / 600 + h % 7))); }
-            if (WAT >= 2 && g === 6) { const h = hi(tx * 3 + 1, ty * 5 + 2); if ((h & 7) === 0) { const f = (((m0 / 140) | 0) + (h >> 3)) % 10, k = f < 4 ? f + 1 : f < 7 ? 7 - f : 0; if (k > 0) ctx.drawImage(Wat.sp, (k - 1) * 17, 0, 17, 17, dx + 8 + (h >> 4 & 31) - 8, dy + 8 + (h >> 9 & 31) - 8, 17, 17); } } }
-          else ctx.drawImage(Ter.im[g >> 4], (g & 3) << 6, ((g >> 2) & 3) << 6, 64, 64, dx, dy, TS, TS); } else { ctx.fillStyle = GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
+          if (wv) { if (g !== 6) { const sx = (g & 3) << 6, sy = ((g >> 2) & 3) << 6; if (Ter.wln && !window.__lite && ICE < .6) { const u = (m0 / 7000) % 1, kk = Math.min(19, (u * 20) | 0); ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * u) * 1.6); ctx.drawImage(Ter.wln, (kk % 5) * 256 + sx, (kk / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; } ctx.drawImage(Ter.imT || Ter.im[0], sx, sy, 64, 64, dx, dy, TS, TS); if (SN3) { ctx.globalAlpha = GK; ctx.drawImage(SN3[2], sx, sy, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; }
+              if (Ter.fa && !window.__lite && ICE < .6) { const wa = Math.sin(m0 / 900 + tx * .45 + ty * .3); if (wa > 0) { ctx.globalAlpha = wa * .22; ctx.drawImage(Ter.fb, sx, sy, 64, 64, dx, dy, TS, TS); const fk = Math.min(15, (wa * 16) | 0); ctx.globalAlpha = Math.min(.85, wa * 3); ctx.drawImage(Ter.fl, (fk % 5) * 256 + sx, (fk / 5 | 0) * 256 + sy, 64, 64, dx, dy, TS, TS); } ctx.globalAlpha = 1; } }
+            if (WAT === 3 && g === 6 && wv >= 2 && wv <= 14 && ICE < .6) { const h = hi(tx * 7 + 3, ty * 11 + 1); if (h % 100 < 11) Wat.lily(h % 3 ? "lily2" : "lily1", dx + 32 + ((h >> 8) % 44) - 22, dy + 32 + ((h >> 13) % 44) - 22 + Math.round(Math.sin(m0 / 600 + h % 7))); }
+            if (WAT >= 2 && g === 6 && ICE < .6) { const h = hi(tx * 3 + 1, ty * 5 + 2); if ((h & 7) === 0) { const f = (((m0 / 140) | 0) + (h >> 3)) % 10, k = f < 4 ? f + 1 : f < 7 ? 7 - f : 0; if (k > 0) ctx.drawImage(Wat.sp, (k - 1) * 17, 0, 17, 17, dx + 8 + (h >> 4 & 31) - 8, dy + 8 + (h >> 9 & 31) - 8, 17, 17); } } }
+          else { const gs = (g & 3) << 6, gt = ((g >> 2) & 3) << 6; ctx.drawImage(Ter.im[g >> 4], gs, gt, 64, 64, dx, dy, TS, TS); if (SN3) { ctx.globalAlpha = GK; ctx.drawImage(SN3[g >> 4], gs, gt, 64, 64, dx, dy, TS, TS); ctx.globalAlpha = 1; } } } else { ctx.fillStyle = GR[hi(tx, ty) & 3]; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
       else { ctx.fillStyle = tx < 0 ? '#0f3d57' : '#1d3a1a'; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
     const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o === 1) dpush(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
@@ -1141,7 +1158,7 @@ function draw(smp) {
     if (smp) { const kq = t >= 10 ? 4 : t; PM.k[kq] += performance.now() - q0; PM.kn[kq]++; }
   }
   const m3 = performance.now(); PM.fl += m1 - m0; PM.ls += m2 - m1; PM.sh += m2b - m2; PM.ob += m3 - m2b; PM.tiles = tl; PM.items = n; if (smp) PM.samp++;
-  Ex.rain(); Ex.night(cx, cy); Ex.flash();
+  Ex.rain(); Ex.snow(); Ex.night(cx, cy); Ex.flash();
 }
 
 /* ===== chat / log ===== */
@@ -1788,7 +1805,7 @@ const Ex = (() => {
     for (let i = 0; i < n; i++) { const x = Math.random() * 256, y = Math.random() * 256; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx - len * .34, y + dy + len); g.stroke(); } } return ctx.createPattern(c, 'repeat'); }
   const wxState = () => { const b = Math.floor(Date.now() / 300000); return hz(b * 7 + 3) < .28 ? 1 : 0; };   /* a cada 5 min: ~28% de chance de chuva (igual para todos) */
   function rainTick(dt) {
-    RAIN.tg = CF().wx === 0 ? 0 : wxState(); RAIN.k += (RAIN.tg - RAIN.k) * Math.min(1, dt * .4); if (Math.abs(RAIN.k - RAIN.tg) < .004) RAIN.k = RAIN.tg;
+    RAIN.tg = CF().wx === 0 || snowK() > .02 ? 0 : wxState(); RAIN.k += (RAIN.tg - RAIN.k) * Math.min(1, dt * .4); if (Math.abs(RAIN.k - RAIN.tg) < .004) RAIN.k = RAIN.tg;
     if (RAIN.k > .6 && CF().wx !== 0) { const bk = Math.floor(Date.now() / 12000); if (bk !== RAIN.tb) { RAIN.tb = bk; if (hz(bk * 13 + 5) < .55) { RAIN.ft = -hz(bk * 3 + 1) * 8; RAIN.pend = 1; } } }   /* raio: ~55% dos blocos de 12 s da tempestade */
     if (RAIN.pend && RAIN.ft >= 0) { RAIN.pend = 0; RAIN.flash = 1; RAIN.fl0 = 0; const bx = rnd(.1, .9) * vw, pts = [[bx, 0]]; let x = bx, y = 0, hh = rnd(vh * .5, vh * .85); while (y < hh) { y += rnd(14, 34); x += rnd(-20, 20); pts.push([x, y]); } RAIN.bolt = pts; RAIN.thT = rnd(.5, 2.6); }
     RAIN.ft += dt; if (RAIN.flash > 0) { RAIN.fl0 += dt; const f = RAIN.fl0; RAIN.flash = f < .12 ? 1 : f < .2 ? .25 : f < .3 ? .9 : Math.max(0, 1 - (f - .3) * 2.2); if (RAIN.flash <= 0) RAIN.bolt = null; }
@@ -1800,6 +1817,13 @@ const Ex = (() => {
     for (const [pt, v, al] of [[rainPat, 300, .8], [rainPat2, 380, 1]]) { const ox = -((T0 * v * .34) % 256), oy = (T0 * v) % 256; ctx.translate(ox, oy); ctx.globalAlpha = al * k; ctx.fillStyle = pt; ctx.fillRect(-ox - 256, -oy - 256, vw + 512, vh + 512); ctx.translate(-ox, -oy); }
     ctx.restore();
   }
+  let snowIm = null;
+  function snow() {   /* neve caindo: quadros do efeito 'Neve do inverno' (VFX do Pixellab, 160x120, 32 quadros) ladrilhados na tela, cada ladrilho num quadro diferente */
+    const k = CF().wx === 0 ? 0 : snowK(); if (k < .02) return; if (!snowIm) { snowIm = new Image(); snowIm.src = '../assets/neve.png'; } if (!(snowIm.complete && snowIm.naturalWidth > 0)) return;
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.fillStyle = 'rgba(170,195,235,' + (.11 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = Math.min(1, k * 1.3); const f0 = Math.floor(T0 * 10);
+    for (let ty = 0; ty * 120 < vh; ty++) for (let tx = 0; tx * 160 < vw; tx++) { const f = (f0 + tx * 5 + ty * 11) % 32; ctx.drawImage(snowIm, (f % 6) * 160, ((f / 6) | 0) * 120, 160, 120, tx * 160, ty * 120, 160, 120); }
+    ctx.restore();
+  }
   function flash() {
     if (RAIN.flash <= 0) return; ctx.save(); if (RAIN.bolt && RAIN.flash > .3) { ctx.strokeStyle = 'rgba(235,240,255,' + RAIN.flash + ')'; ctx.lineWidth = 3; ctx.beginPath(); RAIN.bolt.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = '#fff'; ctx.stroke(); }
     ctx.globalAlpha = .5 * RAIN.flash; ctx.fillStyle = '#dfe8ff'; ctx.fillRect(0, 0, vw, vh); ctx.restore();
@@ -1807,7 +1831,7 @@ const Ex = (() => {
 
   let rfT = 0;
   function tick(dt) { T0 += dt; if (P.rf) { RF.x = P.x; RF.y = P.y; rfT += dt; if (rfT > 3) { rfT = 0; saveRF(); } } torchTick(); rainTick(dt); audioTick(dt); uiTick(); if (P.torchUntil && RAIN.k > .5 && torchLit()) P.torchUntil -= dt * 1000 * 1.5; }   /* tocha ao relento na tempestade gasta mais rápido */
-  return { tick, collect, draw, drawRaft, night, rain, flash, snd, rlv, rok, board, leave, place, craftPanel, netS, nightK, torchLit, lightTorch, nearObj, RAIN, craftDone: () => { if (document.querySelector('#npanel .box h3 span') && /Criar/.test(document.querySelector('#npanel .box h3 span').textContent)) craftPanel(true); }, get RF() { return RF; } };
+  return { tick, collect, draw, drawRaft, night, rain, snow, flash, snd, rlv, rok, board, leave, place, craftPanel, netS, nightK, torchLit, lightTorch, nearObj, RAIN, craftDone: () => { if (document.querySelector('#npanel .box h3 span') && /Criar/.test(document.querySelector('#npanel .box h3 span').textContent)) craftPanel(true); }, get RF() { return RF; } };
 })();
 
 Chat.log('warn', 'Aparelho: ' + DEV.gpu + ' · ' + DEV.cpu + ' núcleos · RAM ' + DEV.ram + ' GB · tela ' + innerWidth + 'x' + innerHeight + ' @' + (window.devicePixelRatio || 1) + ' · ' + (navigator.userAgent.match(/(Android [\d.]+|iPhone OS [\d_]+|Windows|Mac OS X|Linux)/) || ['?'])[0]);
