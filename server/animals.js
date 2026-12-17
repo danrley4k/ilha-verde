@@ -318,7 +318,7 @@ export function nearAnimals(p, rx = 1700, ry = 1400) {
 /* golpe de um jogador num bicho; devolve { morreu, carne, couro } ou null se o golpe não vale */
 export function hitAnimal(p, id, dmg) {   // dmg já vem calculado pelo servidor (arma do jogador)
   const o = A.get(id); if (!o || o.dead) return null;
-  if (Math.hypot(o.x - p.x, o.y - p.y) > 170) return null;   // folga para lag
+  if (Math.hypot(o.x - p.x, o.y - p.y) > (+p.wp === 4 ? 340 : 170)) return null;   // folga para lag (arco: a flecha voa até 300 px)
   dmg = Math.max(1, Math.min(30, +dmg || 6));
   o.hp -= dmg; o.fear = PRED[o.nm] ? 0 : 3; if (PRED[o.nm]) o.cd = Math.min(o.cd, .3); o.prey = 0;
   if (o.hp > 0) return { morreu: false };
