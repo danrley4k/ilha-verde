@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n225', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n226', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -923,7 +923,7 @@ const Tgt = (() => {
 const Shr = (() => {
   const SH_KEY = 9000000, MU_KEY = 9500000, SP = ['aveleira', 'amoreira', 'azevinho', 'samambaia'], GRID = new Map(), V = ['', '', 0];
   const TB = [[[0, 'base'], [.5, 'fruto'], [1, 'outono'], [2, 'inverno'], [3, 'prim']], [[0, 'verde'], [.5, 'base'], [1.5, 'outono'], [2, 'inverno'], [3, 'flor']], [[0, 'semfruto'], [1, 'base'], [2, 'inverno'], [3, 'flor']], [[0, 'base'], [1, 'outono'], [2, 'inverno'], [3, 'prim']]];
-  const HR = [11, 11, 12, 8];   /* raio pequeno na raiz, no centro da moita (todas bloqueiam, até a samambaia) */
+  const HR = [3, 3, 4, 2];   /* bloqueio bem pequeno só na raiz da moita (o jogador entra até ~12 px da raiz por baixo e ~15 px dos lados) */
   let SHL = null, MUL = null, N = null;
   function build() {
     const S = treeSet(Ter.gm); if (!S || !window.__shr) return false; const tr = [];
@@ -948,7 +948,7 @@ const Shr = (() => {
   return {
     pk(keys) { const si = sIdx(); for (const k of keys) PK.set(k, si); }, picked: key => PK.get(key) === sIdx(), fruiting(sp, ph) { return sp === 0 ? ph >= .5 && ph < 1.05 : sp === 1 ? ph >= .5 && ph < 1.5 : false; }, mushOn: muShow,
     SH_KEY, MU_KEY, list: () => (ok(), SHL), mlist: () => (ok(), MUL),
-    hit(x, y, r) { if (!ok()) return false; const cx = Math.floor(x / T), cy = Math.floor(y / T); for (let ty = cy - 1; ty <= cy + 1; ty++) for (let tx = cx - 1; tx <= cx + 1; tx++) { const L = GRID.get(tx * 100 + ty); if (!L) continue; for (const i of L) { if (gone.has(SH_KEY + i)) continue; const q = SHL[i], rr = r + HR[q[2]]; if ((x - q[0]) * (x - q[0]) + (y - q[1]) * (y - q[1]) < rr * rr) return true; } } return false; },
+    hit(x, y, r) { if (!ok()) return false; const cx = Math.floor(x / T), cy = Math.floor(y / T); for (let ty = cy - 1; ty <= cy + 1; ty++) for (let tx = cx - 1; tx <= cx + 1; tx++) { const L = GRID.get(tx * 100 + ty); if (!L) continue; for (const i of L) { if (gone.has(SH_KEY + i)) continue; const q = SHL[i], rr = Math.min(r, 12) + HR[q[2]], ey = (y - q[1]) * 1.25; if ((x - q[0]) * (x - q[0]) + ey * ey < rr * rr) return true; } } return false; },
     near(px, py, fx, fy, mu) { if (!ok()) return null; const L = mu ? MUL : SHL, base = mu ? MU_KEY : SH_KEY; let b = -1, bd = mu ? 60 : 80; for (let i = 0; i < L.length; i++) { const q = L[i]; if (Math.abs(q[0] - px) > 90 || Math.abs(q[1] - py) > 90 || gone.has(base + i)) continue; if (mu && !muShow(seasonP())) continue; const dx = q[0] - px, dy = q[1] - py, d = Math.hypot(dx, dy); if (d < bd && (dx * fx + dy * fy) > -20) { bd = d; b = i; } } return b < 0 ? null : { i: b, key: base + b, x: L[b][0], y: L[b][1], sp: L[b][2] }; },
     collect(cx, cy, vw, vh) {
       if (!ok()) return;
