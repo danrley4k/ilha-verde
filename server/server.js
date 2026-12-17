@@ -6,7 +6,7 @@ import { initFish, stepFish, nearFish } from './fish.js';
 import { setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
 import { stepFruits, fruitsFor, pickFruit, nearFruit, getFruit, eatFruit, setOnExpire } from './fruits.js';
-import { pickMato, pkList } from './shrubs.js';
+import { pickMato, pkList, nearMato, getMato, eatMato, setMatoEnv } from './shrubs.js';
 import { setFloraAll, loadSaps, dumpSaps, sapsFor, dungFor, stepFlora, fruitExpired, drop, chopSap } from './flora.js';
 
 const PORT = +process.env.PORT || 8787;
@@ -56,7 +56,8 @@ const stat = (p, extra) => send(p, { t: 'st', hp: Math.round(p.hp * 10) / 10, fo
 const SPAWN = [1037, 1658];
    // praia do oeste, perto da jangada
 setHurt((p, d) => hurt(p, d, null, 1));
-setFruitHooks({ near: nearFruit, get: getFruit, take: eatFruit, drop });
+setMatoEnv(o => all(o), cut);
+setFruitHooks({ near: (x, y, r, nm) => nearFruit(x, y, r) || nearMato(x, y, r, nm, Date.now()), get: id => id >= 9000000 ? getMato(id, Date.now()) : getFruit(id), take: id => id >= 9000000 ? eatMato(id, Date.now()) : eatFruit(id), drop });
 setOnExpire(fruitExpired); setFloraAll(o => all(o)); if (sameMap) loadSaps(store.saps);
 function hurt(p, d, by, atk) {   // tira vida; se zerar, quem morreu volta ao centro e todos veem no chat
   p.hp -= d; p.hurtAt = Date.now();

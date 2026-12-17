@@ -38,3 +38,23 @@ export function pickMato(me, key, now, send, all, cut) {
   if (q[2] === 1) me.hp = Math.max(1, me.hp - 2);   // espinhos
   send(me, { t: 'mg', k: it, n, e: q[2] === 1 ? 1 : 0 }); send(me, { t: 'inv', ...me.inv });
 }
+
+/* bichos comendo moita e cogumelo: cada um come o que come na vida real (urso e javali: avelã, amora, boleto; raposa: amora; esquilo: avelã e boleto; veado e filhote: avelã e amora) */
+let ALL = null, CUTM = null; export const setMatoEnv = (all, cutMap) => { ALL = all; CUTM = cutMap; };
+const DIET = { urso: [0, 1, 'm'], boar: [0, 1, 'm'], fox: [1], esquilo: [0, 'm'], deer: [0, 1], fawn: [0, 1] }, SEED = ['aveleira', 'amoreira', 'azevinho'];
+const free = (key, now) => {   // ainda tem comida nesse pé?
+  const q = shrubPos(key); if (!q || (CUTM && CUTM.has(key))) return null; const p = season(now);
+  if (key >= MU_KEY) return q[2] === 0 && mushOn(p) ? q : null;
+  return fruitOn(q[2], p) && pk.get(key) !== Math.floor(now / SEAS) ? q : null;
+};
+export function nearMato(x, y, r, nm, now) {
+  const d = DIET[nm]; if (!d) return null; let b = null, bd = r;
+  const scan = (L, base) => { for (let i = 0; i < L.length; i++) { const q = L[i]; if (Math.abs(q[0] - x) > r || Math.abs(q[1] - y) > r) continue; if (base === MU_KEY ? (q[2] !== 0 || !d.includes('m')) : !d.includes(q[2])) continue; const dd = Math.hypot(q[0] - x, q[1] - y); if (dd < bd && free(base + i, now)) { bd = dd; b = { id: base + i, x: q[0], y: q[1] }; } } };
+  scan(shrubs(), SH_KEY); scan(mushrooms(), MU_KEY); return b;
+}
+export const getMato = (key, now) => { const q = free(key, now); return q ? { id: key, x: q[0], y: q[1] } : null; };
+export function eatMato(key, now) {   // devolve { sp: semente que o bicho vai espalhar (ou null) }
+  const q = free(key, now); if (!q) return null;
+  if (key >= MU_KEY) { CUTM.set(key, now); if (ALL) ALL({ t: 'tg', k: key, g: 1 }); return { sp: null }; }
+  pk.set(key, Math.floor(now / SEAS)); if (ALL) ALL({ t: 'pk', k: [key] }); return { sp: SEED[q[2]] };
+}

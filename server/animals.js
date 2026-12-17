@@ -81,7 +81,7 @@ function wpTick(o, dt, dp, np) {   // pica-pau: bica o tronco e voa para outra �
 }
 let fruitHooks = null;   // { near(x, y, r) -> fruto | null, take(id) -> bool }: os frutos vivem em fruits.js (o servidor liga os dois)
 export const setFruitHooks = h => { fruitHooks = h; };
-const FRUITER = new Set(['boar', 'urso', 'deer', 'fawn', 'esquilo']);   // quem come castanha, noz e pinha caídas
+const FRUITER = new Set(['boar', 'urso', 'deer', 'fawn', 'esquilo', 'fox']);   // quem come castanha, noz e pinha caídas
 const nearLand = (x, y) => !blocked(x, y) || !blocked(x + 36, y) || !blocked(x - 36, y) || !blocked(x, y + 36) || !blocked(x, y - 36);
 
 /* nome, quantidade no mapa 300x300, andar, correr, modo rápido (igual ao jogo) */
@@ -193,7 +193,7 @@ function chooseAct(o) {   // fim de uma caminhada: decide o que fazer em seguida
     if (h.idle && Math.random() < .5) { setAc(o, 'idle', rnd(...h.idle)); return; }
     return;
   }
-  if (fruitHooks && FRUITER.has(o.nm) && !wet && Math.random() < .6) { const f = fruitHooks.near(o.x, o.y, 280); if (f) { o.fid = f.id; setAc(o, 'fruitgo', 12); return; } }   // fruto no chão por perto: vai comer
+  if (fruitHooks && FRUITER.has(o.nm) && !wet && Math.random() < .6) { const f = fruitHooks.near(o.x, o.y, 280, o.nm); if (f) { o.fid = f.id; setAc(o, 'fruitgo', 12); return; } }   // fruto no chão por perto: vai comer
   const opts = [['walk', o.nm === 'caranguejo' ? 1.5 : 5]];   // caranguejo anda pouco (a faixa de praia dele é estreita)
   if (h.idle) opts.push(['idle', o.nm === 'caranguejo' ? 4 : 2]);
   if (h.eat && !wet && (!GRAZER.has(o.nm) || grass(o.x, o.y))) opts.push(['eat', 3 * dd]);

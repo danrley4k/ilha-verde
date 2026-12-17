@@ -3,6 +3,7 @@ import { treeList, blocked } from './animals.js';
 
 const DUNG_LIFE = 360000, SPROUT_MIN = 60000, SPROUT_MAX = 120000, MAXD = 40, MAXS = 80, SPACE = 70;   // cocô some em 6 min; pode brotar entre 1 e 2 min
 export const GROW_MS = 2160000;   // 1,5 dia do jogo (36 min) até virar árvore adulta; metade disso é "muda", o resto "jovem" (o cliente calcula pela idade)
+const SHRUBS = new Set(['aveleira', 'amoreira', 'azevinho']);   // semente de moita nasce moita (fibra), não árvore
 export const saps = new Map(), dung = new Map();
 let ALL = null, sid = 0, did = 0;
 export const setFloraAll = f => { ALL = f; };
@@ -43,7 +44,7 @@ export function stepFlora(now) {
 export function chopSap(me, id, now, send, all) {
   const s = saps.get(id | 0); if (!s || Math.abs(s.x - me.x) > 90 || Math.abs(s.y - me.y) > 90) return;
   const adult = now - s.t0 >= GROW_MS; if (adult && ++s.hits < 5) { send(me, { t: 'xh', i: s.id, h: s.hits }); return; }
-  saps.delete(s.id); const g = adult ? { wood: 3, fiber: 1 } : { fiber: 1 };
+  saps.delete(s.id); const g = adult && !SHRUBS.has(s.sp) ? { wood: 3, fiber: 1 } : { fiber: 1 };
   for (const k in g) me.inv[k] = Math.min(999, (me.inv[k] | 0) + g[k]);
   all({ t: 'spx', i: s.id }); send(me, { t: 'inv', ...me.inv });
 }

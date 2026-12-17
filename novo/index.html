@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n222', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n223', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -930,6 +930,12 @@ const Shr = (() => {
       if (pkd) { if (v[0] === 'fruto') v[0] = 'base'; else if (q[2] === 1 && v[0] === 'base') v[0] = 'verde'; if (v[1] === 'fruto') v[1] = 'base'; else if (q[2] === 1 && v[1] === 'base') v[1] = 'verde'; }
       if (k > 0) ctx.globalAlpha = Math.min(1, 2 * (1 - k)); Ch.prop(N[v[0]], xi, yi, ph, still, 0); if (k > 0) { ctx.globalAlpha = Math.min(1, 2 * k); Ch.prop(N[v[1]], xi, yi, ph, still, 0); ctx.globalAlpha = 1; }
     },
+    drawSap(sp, st, id, o, x, y) {   /* muda de moita (nasceu de semente de bicho): pequena, média e adulta com as estações */
+      const ix = SP.indexOf(sp), N = window.__shr && window.__shr[sp]; if (ix < 0 || !N) return; const xi = Math.round(x), yi = Math.round(y), ph = hi(id, 5) & 7;
+      if (st < 2) { const f = Ch.fr(N.base, 0, true); if (!f) return; const sc = st ? .7 : .4, fr = f.f; ctx.imageSmoothingEnabled = false; ctx.drawImage(f.im, fr[0], fr[1], fr[2], fr[3], xi + Math.round(f.ox * sc), yi + Math.round(f.oy * sc), Math.round(fr[2] * sc), Math.round(fr[3] * sc)); return; }
+      const v = sq(ix, seasonP(), (hi(id, 91) % 1000 / 1000 - .5) * .24), k = v[2], still = Math.abs(o.x - P.x) > 460 || Math.abs(o.y - P.y) > 340;
+      if (k > 0) ctx.globalAlpha = Math.min(1, 2 * (1 - k)); Ch.prop(N[v[0]], xi, yi, ph, still, 0); if (k > 0) { ctx.globalAlpha = Math.min(1, 2 * k); Ch.prop(N[v[1]], xi, yi, ph, still, 0); ctx.globalAlpha = 1; }
+    },
     drawM(i, x, y) {
       const q = MUL[i], N = window.__shr && window.__shr[q && q[2] ? 'amanita' : 'boleto']; if (!q || !N) return; const f = Ch.fr(N.x, 0, true); if (!f) return;
       const a = muShow(seasonP()), xi = Math.round(x), yi = Math.round(y), sc = .7, fr = f.f; ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.6); ctx.imageSmoothingEnabled = false;
@@ -956,7 +962,7 @@ const Flora = (() => {
       for (let i = 0; i < DG.length; i++) { const o = DG[i]; if (o.x > cx - 20 && o.x < cx + vw + 20 && o.y > cy - 20 && o.y < cy + vh + 20) dpush(85000 + i, o.x, o.y); }
     },
     drawS(i, x, y) {
-      const o = SAP[i], N = window.__newTrees && window.__newTrees[o && o.sp]; if (!o || !N) return; const xi = Math.round(x), yi = Math.round(y), st = stage(o);
+      const o = SAP[i], N = window.__newTrees && window.__newTrees[o && o.sp]; if (o && !N) { Shr.drawSap(o.sp, stage(o), o.id, o, x, y); return; } if (!o || !N) return; const xi = Math.round(x), yi = Math.round(y), st = stage(o);
       const ph = hi(o.id * 7, o.id + 3) & 7, still = Math.abs(o.x - P.x) > 460 || Math.abs(o.y - P.y) > 340;
       if (st < 2) { if (N[st ? 'jo' : 'mu']) Ch.prop(N[st ? 'jo' : 'mu'], xi, yi, ph, still, 0); return; }
       const q = treeStO(N, o.x | 0, o.y | 0); if (!q) return; const k = q[2];
