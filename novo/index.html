@@ -452,7 +452,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n203', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n204', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1298,7 +1298,7 @@ const HUD = (() => {
     face(); $('ifood').appendChild(icon('hunger')); $('iwat').appendChild(icon('thirst'));
     const T = ['axe', 'pickaxe', 'spear', 'apple', 'bandage', 'rope', 'leather', 'coal', 'canteen', 'bone', 'feather', 'coin'], tl = $('tools'); tl.innerHTML = '';
     T.forEach((n, i) => { const d = document.createElement('div'); d.className = 'sl' + (i < 3 ? ' tl' : '') + (i === 0 ? ' eq' : ''); d.appendChild(icon(n)); if (i >= 3) { const b = document.createElement('b'); b.textContent = String(3 + i * 4); d.appendChild(b); } d.onclick = () => { if (i < 3) { tl.querySelectorAll('.eq').forEach(x => x.classList.remove('eq')); d.classList.add('eq'); } }; tl.appendChild(d); });
-    $('sk0').textContent = '🗡'; $('swapb').appendChild(icon('axe')); $('ctxb').appendChild(icon('apple')); paint(); window.__hudT = (performance.now() - th0) / 1000;
+    $('sk0').textContent = '🗡'; $('swapb').innerHTML = ''; $('swapb').appendChild(icon('axe')); $('ctxb').appendChild(icon('apple')); paint(); window.__hudT = (performance.now() - th0) / 1000;
   }
   setInterval(() => { S.t = (S.t + 1) % 1440; const off = !Net.live(); if (off) { S.food = Math.max(0, S.food - .07); S.wat = Math.max(0, S.wat - .11); }   /* fome e sede de verdade: ~24 min e ~15 min do cheio ao vazio; zerada tira vida, em dia regenera devagar */
     if (!off) { }   /* online: vida, fome e sede vêm do servidor */
@@ -1451,7 +1451,7 @@ const UI = (() => {
   }
   let hurtT = 0;
   const hunted = hr => {   /* resultado de um golpe ou flecha num bicho: o som de dano só toca se ele NÃO morreu (online espera a confirmação da caça) */
-    if (!hr.morreu) { clearTimeout(hurtT); hurtT = setTimeout(() => Ex.snd('ferimento', .5), Net.live() ? 300 : 0); toast('-' + hr.dano); return; }
+    if (!hr.morreu) { toast('-' + hr.dano); return; }
     clearTimeout(hurtT); inv.meat += hr.carne; inv.leather += hr.couro; const m = '🥩 +' + hr.carne + ' carne' + (hr.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + hr.nome + ' → ' + m); toast(m);
   };
   Arrow.onHit = hunted;

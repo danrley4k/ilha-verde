@@ -287,7 +287,7 @@ export function stepAnimals(dt, players, send) {
         o.run = d < 190; o.burst = d < 190;   // chega de mansinho (sem ser notado) e dispara no final
         if (d < 48 && o.cd > 0 && !(o.bt > 0)) { hold = true; o.dn = ((Math.round(want / .7854) % 8) + 8) & 7; }   // colado na presa esperando o próximo bote: fica parado (não corre no lugar)
         if (d < 48 && o.cd <= 0) {   // bote
-          o.cd = ACD[o.nm]; o.bt = .7; q.hp -= ADMG[o.nm]; q.flT = 3; q.fl = { x: o.x, y: o.y }; q.stun = .45;
+          o.cd = ACD[o.nm]; o.bt = .7; q.hp -= ADMG[o.nm]; q.hurtAt = Date.now(); q.flT = 3; q.fl = { x: o.x, y: o.y }; q.stun = .45;
           if (q.hp <= 0) { kill(q); STATS.kills++; o.prey = 0; o.eat = 15; o.sat = 240; o.run = false; hold = true; }
         }
         if (o.prey && o.huntT <= 0) { o.prey = 0; o.sat = 20; STATS.giveups++; }   // desistiu: a presa escapou
