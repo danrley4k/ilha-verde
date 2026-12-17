@@ -52,7 +52,7 @@ const all = o => { for (const p of players.values()) send(p, o); };
 const stat = (p, extra) => send(p, { t: 'st', hp: Math.round(p.hp * 10) / 10, food: Math.round(p.food * 10) / 10, wat: Math.round(p.wat * 10) / 10, ...extra });
 const SPAWN = [1037, 1658];   // praia do oeste, perto da jangada
 function hurt(p, d, by) {   // tira vida; se zerar, quem morreu volta ao centro e todos veem no chat
-  p.hp -= d;
+  p.hp -= d; p.hurtAt = Date.now();
   if (p.hp > 0) { stat(p); return; }
   p.hp = 60; p.food = Math.max(p.food, 50); p.wat = Math.max(p.wat, 50); p.x = SPAWN[0]; p.y = SPAWN[1]; p.grace = Date.now() + 5000; p.last = Date.now();
   send(p, { t: 'rs', x: p.x, y: p.y }); stat(p);
@@ -114,7 +114,7 @@ wss.on('connection', ws => {
       const d = dmgOf(me); send(v, { t: 'pd', d, n: me.name }); hurt(v, d, me);
     } else if (m.t === 'u') {   // comer, beber, curar
       const now = Date.now(), u = USE[m.k]; if (!u) return;
-      const wait = m.k === 'heal' ? 20000 : m.k === 'drink' && !me.inW ? 20000 : 700;   // bandagem e cantil têm espera; beber na água é livre
+      const wait = m.k === 'heal' ? 20000 : m.k === 'drink' ? 1500 : 700;   // bandagem e cantil têm espera; beber na água é livre
       if (now - (me.useAt[m.k] || 0) < wait) { stat(me); return; } me.useAt[m.k] = now;
       if (m.k === 'cook') { const f = nearS(me, 'fire', 170); if (!f || f.ex <= now || me.inv.meat <= 0) { send(me, { t: 'inv', ...me.inv }); stat(me); return; } me.inv.meat--; send(me, { t: 'inv', ...me.inv }); }
       if ((m.k === 'meat' || m.k === 'apple') && me.inv[m.k] <= 0) { send(me, { t: 'inv', ...me.inv }); stat(me); return; }   // sem o item: recusa e corrige o celular
@@ -183,7 +183,7 @@ setInterval(() => {   // 1 vez por segundo: fome, sede e vida de cada jogador (m
     if (p.food <= 0 || p.wat <= 0) {
       p.hp = Math.max(0, p.hp - (p.food <= 0 && p.wat <= 0 ? 1.2 : .6));
       if (now - p.warn > 20000) { p.warn = now; extra = { w: p.wat <= 0 ? 2 : 1 }; }
-    } else if (p.food > 30 && p.wat > 30 && p.hp < 100) p.hp = Math.min(100, p.hp + .25);
+    } else if (p.food > 30 && p.wat > 30 && p.hp < 100 && Date.now() - (p.hurtAt || 0) > 10000) p.hp = Math.min(100, p.hp + .25);
     if (p.hp <= 0) { p.hp = 40; p.food = 50; p.wat = 50; extra = { f: 1 }; }
     stat(p, extra);
   }

@@ -452,7 +452,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n202', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n203', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -877,7 +877,7 @@ const An = (() => {
       else if (pr && dp < 220 && performance.now() > (window.__playT || 1e15) && !(window.__inW && o.nm !== 'gator')) {   /* predador perseguindo e mordendo */
         const al = Math.atan2(dyp, dxp), nd = (Math.round(al / .7854) + 8) & 7, cd = Math.abs(((al - o.dn * .7854 + 9.4248) % 6.2832) - 3.1416); if (cd > .6 || o.dn === undefined) o.dn = nd;   /* só vira quando passa da faixa (sem tremer) */
         o.run = true; o.tm = .3; o.ch = 1;
-        if (dp < 40) { o.stop = 1; if (o.cd <= 0) { o.cd = pr[1]; o.bt = .7; HUD.S.hp = Math.max(0, HUD.S.hp - pr[0]); try { window.__toast('Ataque! -' + pr[0] + ' vida'); } catch (e) {} } }
+        if (dp < 40) { o.stop = 1; if (o.cd <= 0) { o.cd = pr[1]; o.bt = .7; HUD.S.hp = Math.max(0, HUD.S.hp - pr[0]); HUD.S.hurtAt = performance.now(); try { window.__toast('Ataque! -' + pr[0] + ' vida'); } catch (e) {} } }
       }
       else if (o.tm <= 0) { o.tm = rnd(1.5, 5); o.dn = (Math.random() * 8) | 0; o.run = Math.random() < .3; }
       if (o.tm <= 0) { o.tm = rnd(1.5, 5); }
@@ -1303,7 +1303,7 @@ const HUD = (() => {
   setInterval(() => { S.t = (S.t + 1) % 1440; const off = !Net.live(); if (off) { S.food = Math.max(0, S.food - .07); S.wat = Math.max(0, S.wat - .11); }   /* fome e sede de verdade: ~24 min e ~15 min do cheio ao vazio; zerada tira vida, em dia regenera devagar */
     if (!off) { }   /* online: vida, fome e sede vêm do servidor */
     else if (S.food <= 0 || S.wat <= 0) { S.hp = Math.max(0, S.hp - (S.food <= 0 && S.wat <= 0 ? 1.2 : .6)); if (!S.warn || performance.now() - S.warn > 20000) { S.warn = performance.now(); try { window.__toast(S.wat <= 0 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); } catch (e) {} } }
-    else if (S.food > 30 && S.wat > 30 && S.hp < 100) S.hp = Math.min(100, S.hp + .25);
+    else if (S.food > 30 && S.wat > 30 && S.hp < 100 && performance.now() - (S.hurtAt || -1e9) > 10000) S.hp = Math.min(100, S.hp + .25);
     if (off && S.hp <= 0) { S.hp = 40; S.food = 50; S.wat = 50; try { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } catch (e) {} }
     if (meta) paint(); }, 1000);
   init(); return { S, icon };
@@ -1471,7 +1471,7 @@ const UI = (() => {
   }
   window.__inv = () => inv; window.__setInv = m => { for (const k of ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft']) if (isFinite(m[k])) inv[k] = m[k] | 0; };   /* online: a mochila é a do servidor */
   window.__kill = m => { clearTimeout(hurtT); inv.meat += m.carne; inv.leather += m.couro; const t = '🥩 +' + m.carne + ' carne' + (m.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + m.nm + ' → ' + t); toast(t); };   /* online: caça confirmada pelo servidor */
-  window.__dmgIn = m => { HUD.S.hp = Math.max(0, HUD.S.hp - m.d); toast('Ataque! -' + m.d + ' vida'); };   /* online: mordida de bicho */
+  window.__dmgIn = m => { HUD.S.hp = Math.max(0, HUD.S.hp - m.d); HUD.S.hurtAt = performance.now(); toast('Ataque! -' + m.d + ' vida'); };   /* online: mordida de bicho */
   let bowT = 0;
   function attack() { if (P.act) return; const w = Ch.WEAP[Ch.weap]; if (w.id === 'torch' && !Ex.torchLit()) return Ex.lightTorch(); if (w.id === 'bow') { const n = performance.now(); if (n < bowT) return; bowT = n + 1300; } Ch.act(w.set, w.an, { hit: strike, at: .5 }); }
   const floors = new Set(); window.__floors = floors;
@@ -1484,8 +1484,9 @@ const UI = (() => {
   tap($('ctxb'), () => { if (window.__inW) drink(); else S.food(); });
   tap($('plv'), () => toast('Nível 1'));
   const S = { food() { if (inv.meat > 0) { inv.meat--; HUD.S.food = Math.min(100, HUD.S.food + 28); Net.use('meat'); toast('Você comeu carne (+28)'); } else if (inv.apple > 0) { inv.apple--; HUD.S.food = Math.min(100, HUD.S.food + 10); Net.use('apple'); toast('Você comeu uma maçã (+10)'); } else toast('Sem comida: cace ou colete'); } };   /* comer/beber/curar: sem animação no jogo até existir arte nova (as do atlas são do corpo antigo; veja em Animações) */
-  function heal() { HUD.S.hp = Math.min(100, HUD.S.hp + 10); Net.use('heal'); toast('Bandagem (+10 vida)'); }
-  function drink() { HUD.S.wat = Math.min(100, HUD.S.wat + 15); Net.use('drink'); toast('Você bebeu (+15)'); }
+  function heal() { const n = performance.now(); if (n - heT < 20000) return toast('Bandagem: espere ' + Math.ceil((20000 - (n - heT)) / 1000) + ' s'); heT = n; HUD.S.hp = Math.min(100, HUD.S.hp + 10); Net.use('heal'); toast('Bandagem (+10 vida)'); }
+  let drT = 0, heT = 0;
+  function drink() { const n = performance.now(); if (n - drT < 1500) return; drT = n; HUD.S.wat = Math.min(100, HUD.S.wat + 15); Net.use('drink'); toast('Você bebeu (+15)'); }
   setInterval(() => { if (auto) attack(); }, 600);
   for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
   document.addEventListener('touchmove', e => { if (e.target.closest && e.target.closest('#npanel .box, #chatp .cb')) return; e.preventDefault(); }, { passive: false });   /* painéis rolam */ document.addEventListener('contextmenu', e => e.preventDefault());
