@@ -454,7 +454,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n205', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n206', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1099,7 +1099,7 @@ function draw(smp) {
     else if (t >= 50000) Fall.draw(t - 50000, x, y);
     else if (t >= 40000) Ex.draw(t - 40000, x, y);
     else if (t >= 10) An.draw(t - 10, x, y);
-    else if (t < 3 && Ch.ok) { if (t === 1 && !TSP.length) continue; const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0, nm = t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], ga = t === 1 ? treeFade(nm, hx, hy) : 1; if (ga < 1) ctx.globalAlpha = ga; Ch.prop(nm, xi, yi, hi(hy, hx) & 7, t === 1 && (Math.abs(hx - P.x) > 260 || Math.abs(hy - P.y) > 260)); if (ga < 1) ctx.globalAlpha = 1; }
+    else if (t < 3 && Ch.ok) { if (t === 1 && !TSP.length) continue; const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0, nm = t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], ga = t === 1 ? treeFade(nm, hx, hy) : 1; if (ga < 1) ctx.globalAlpha = ga; Ch.prop(nm, xi, yi, hi(hy, hx) & 7, t === 1 && (Math.abs(hx - P.x) > 460 || Math.abs(hy - P.y) > 340)); if (ga < 1) ctx.globalAlpha = 1; }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
     else if (Ch.ok) Ch.draw(x, y);
