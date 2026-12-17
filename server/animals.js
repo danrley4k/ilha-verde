@@ -128,9 +128,10 @@ function make(nm, players, minPlayer, at, sx) {
   if (nm === 'woodpecker') { const t = findTree(x, y, 6); if (t) perch(o, t[0], t[1]); }
   A.set(o.id, o); return o;
 }
-export function dumpAnimals() { return { a: [...A.values()].filter(o => !o.dead).map(o => [o.nm, Math.round(o.x), Math.round(o.y), o.hp, o.dn, Math.round(o.hg), Math.round(o.th), o.sx, Math.round(o.age), Math.round(o.gest), Math.round(o.rest)]) }; }   // para o salvamento
+export function dumpAnimals() { return { a: [...A.values()].filter(o => !o.dead).map(o => [o.nm, Math.round(o.x), Math.round(o.y), o.hp, o.dn, Math.round(o.hg), Math.round(o.th), o.sx, Math.round(o.age), Math.round(o.gest), Math.round(o.rest)]), m: away.slice() }; }   // para o salvamento
 export function initAnimals(saved) {
   if (saved && Array.isArray(saved.a) && saved.a.length) {   // volta os bichos de onde estavam
+    for (const q of saved.m || []) if (MIGR.has(q[0])) away.push(q);
     for (const [nm, x, y, hp, dn, hg, th, sx, age, gest, rest] of saved.a) {
       if (!ROW.has(nm)) continue; const row = ROW.get(nm);
       const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: dn | 0, run: false, tm: rnd(.5, 4), hp: Math.min(hp, HPT[nm] || 20), mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0, sat: rnd(0, 30), eat: 0, dead: 0, ac: '', acT: 0, hg: isFinite(hg) ? hg : rnd(55, 100), th: isFinite(th) ? th : rnd(60, 100), sx: sx === 'm' || sx === 'f' ? sx : (Math.random() < .5 ? 'm' : 'f'), age: age > 0 ? age : (GROW[nm] ? rnd(0, GROW[nm][0] * 1440) : 0), gest: gest > 0 ? gest : 0, rest: rest > 0 ? rest : rnd(0, 900) };
@@ -278,6 +279,9 @@ const cnt0 = n => Math.max(1, Math.round(ROW.get(n)[1] * W * H / 45000));
 const CAP = {}; for (const nm in BREED) CAP[nm] = Math.ceil(1.1 * (cnt0(nm) + (BREED[nm][3] ? cnt0(BREED[nm][3]) : 0)));   // teto da população (comida e espaço)
 Object.assign(STATS, { nasc: 0, cresc: 0, migr: 0 });
 const migT = {};
+const HIBER = { urso: [2.1, 3.0], gator: [2.0, 3.1] };   // fase da estação (2 a 3 = inverno) em que hibernam
+const hibOn = (o, now) => { const r = HIBER[o.nm]; if (!r || now < (o.hibOff || 0)) return false; const ph = (now / 1440000) % 4; return ph >= r[0] && ph < r[1]; };
+const MIGR = new Set(['urubu', 'gull']), away = [];   // aves que vão embora no inverno e voltam na primavera
 function babyAt(nm, mom) {
   let bx = mom.x, by = mom.y; const wet = blocked(mom.x, mom.y);
   for (let k = 0; k < 8; k++) { const tx = mom.x + rnd(-26, 26), ty = mom.y + rnd(-26, 26); if (blocked(tx, ty) === wet && tx > EDGE && ty > EDGE && tx < (W - 3) * T && ty < (H - 3) * T) { bx = tx; by = ty; break; } }
@@ -309,8 +313,13 @@ function lifeStep(dt, players) {
       break;
     }
   }
+  if (MIGR.size) {
+    const inv = ph >= 2.15 && ph < 3.0;
+    if (inv) { for (const o of list) if (!o.dead && MIGR.has(o.nm) && Math.random() < dt / 40) { away.push([o.nm, o.sx]); A.delete(o.id); } }
+    else if (away.length && Math.random() < dt / 20) { const [nm, sx] = away.shift(); make(nm, players, 1800, null, sx); }
+  }
   for (const nm in BREED) {   // rede de segurança: se a espécie quase acabou, chega um bicho de fora do mapa
-    migT[nm] = (migT[nm] || 0) - dt; if (migT[nm] > 0) continue;
+    migT[nm] = (migT[nm] || 0) - dt; if (migT[nm] > 0 || (MIGR.has(nm) && away.some(q => q[0] === nm))) continue;
     const m = ml[nm] || 0, f = fm[nm] || 0, need = !m ? 'm' : !f ? 'f' : m + f < 4 ? (m < f ? 'm' : 'f') : null;
     if (need) { make(nm, players, 1800, null, need); STATS.migr++; migT[nm] = .5 * DAYS; }
   }
@@ -324,6 +333,11 @@ export function stepAnimals(dt, players, send) {
   if (!players.length) return;
   for (const o of A.values()) {
     if (o.dead) continue;
+    if (HIBER[o.nm] && hibOn(o, now)) {   // inverno: urso hiberna na toca e jacaré fica parado no frio; gastam quase nada e só acordam se alguém chegar muito perto
+      if (!o.hib) { o.hib = 1; o.prey = 0; o.run = false; o.fear = 0; o.flT = 0; o.bt = 0; o.alT = 0; o.hold = false; if (o.nm === 'urso' && !blocked(o.x, o.y)) { o.nap = false; setAc(o, 'sleep', 9999); } else o.ac = ''; }
+      const nd3 = need(o); o.hg = Math.max(0, o.hg - nd3[0] * dt / DAYS * .12); o.th = Math.max(0, o.th - nd3[1] * dt / DAYS * .12); o.run = false;
+      if (players.some(p => Math.hypot(p.x - o.x, p.y - o.y) < 70)) { o.hibOff = now + 90000; o.hib = 0; interrupt(o); } else continue;
+    } else if (o.hib) o.hib = 0;
     if (o.seed && now > o.seedAt) { if (fruitHooks && fruitHooks.drop) fruitHooks.drop(o.x, o.y, o.seed, o.nm); o.seed = null; }   // semente sai depois de um tempo, longe da árvore
     let np = null, nd = 1e9;   // jogador mais perto (mas fica no mesmo alvo enquanto ele estiver por perto, para não alternar entre dois jogadores)
     if (o.tp) { const q = players.find(p => p.id === o.tp); if (q) { const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < 420) { np = q; nd = d; } } }
@@ -441,7 +455,7 @@ export function stepAnimals(dt, players, send) {
 }
 
 /* bichos perto do jogador: [id, nome, x, y, direção, correndo, tempo de mordida, pousado, altura, estado (0 normal, 1 morto, 2 comendo), segundos desde a morte] */
-export function popAnimals() { const c = {}; let n = 0; for (const o of A.values()) if (!o.dead) { c[o.nm] = (c[o.nm] || 0) + 1; n++; } return { total: n, especies: c, nascidos: STATS.nasc, cresceram: STATS.cresc, migraram: STATS.migr, mortes: STATS.kills }; }
+export function popAnimals() { const c = {}; let n = 0; for (const o of A.values()) if (!o.dead) { c[o.nm] = (c[o.nm] || 0) + 1; n++; } return { total: n, especies: c, nascidos: STATS.nasc, cresceram: STATS.cresc, migraram: STATS.migr, foram_embora: away.length, mortes: STATS.kills }; }
 export function nearAnimals(p, rx = 1700, ry = 1400) {
   const out = [], now = Date.now();
   for (const o of A.values()) { if (Math.abs(o.x - p.x) > rx || Math.abs(o.y - p.y) > ry) continue; out.push([o.id, o.nm, Math.round(o.x), Math.round(o.y), o.dn, o.run ? 1 : 0, o.bt > 0 ? Math.round(o.bt * 100) / 100 : 0, o.pk ? 1 : 0, o.pk ? o.lift : 0, o.dead ? 1 : o.eat > 0 ? 2 : o.ac && ACODE[o.ac] ? ACODE[o.ac] : o.hold ? 3 : 0, o.dead ? Math.round((now - o.dead) / 100) / 10 : o.ac0 && o.ac && ACODE[o.ac] ? Math.round((now - o.ac0) / 100) / 10 : 0]); }
@@ -453,7 +467,7 @@ export function hitAnimal(p, id, dmg) {   // dmg já vem calculado pelo servidor
   const o = A.get(id); if (!o || o.dead) return null;
   if (Math.hypot(o.x - p.x, o.y - p.y) > (+p.wp === 4 ? 340 : 170)) return null;   // folga para lag (arco: a flecha voa até 300 px)
   dmg = Math.max(1, Math.min(30, +dmg || 6));
-  o.hp -= dmg; o.fear = PRED[o.nm] ? 0 : 3; if (PRED[o.nm]) o.cd = Math.min(o.cd, .3); o.prey = 0;
+  o.hibOff = Date.now() + 120000; o.hp -= dmg; o.fear = PRED[o.nm] ? 0 : 3; if (PRED[o.nm]) o.cd = Math.min(o.cd, .3); o.prey = 0;
   if (o.hp > 0) return { morreu: false };
   kill(o);
   return { morreu: true, nm: o.nm, carne: Math.max(1, Math.round(o.mhp / 30)), couro: o.mhp >= 45 ? 1 : 0 };
@@ -461,7 +475,7 @@ export function hitAnimal(p, id, dmg) {   // dmg já vem calculado pelo servidor
 
 const ES = { eat: 'comendo', fruitgo: 'indo comer', drink: 'bebendo', drinkgo: 'indo beber', sleep: 'dormindo', down: 'deitando', wake: 'acordando', idle: 'descansando', float: 'boiando', dive: 'pescando', fish: 'pescando', watergo: 'indo à água', landgo: 'pousando', hide: 'escondido' };
 function estado(o) {   // o que o bicho está fazendo agora (para o painel)
-  if (o.dead) return 'morto'; if (o.birthT > 0) return 'parindo'; if (o.mate > 0) return 'acasalando'; if (o.alT > 0) return 'alerta'; if (o.bt > 0) return 'atacando'; if (o.prey) return 'caçando'; if (o.flT > 0 || o.fear > 0) return 'fugindo'; if (o.eat > 0) return 'comendo a caça';
+  if (o.dead) return 'morto'; if (o.hib) return o.nm === 'urso' ? 'hibernando' : 'parado no frio'; if (o.birthT > 0) return 'parindo'; if (o.mate > 0) return 'acasalando'; if (o.alT > 0) return 'alerta'; if (o.bt > 0) return 'atacando'; if (o.prey) return 'caçando'; if (o.flT > 0 || o.fear > 0) return 'fugindo'; if (o.eat > 0) return 'comendo a caça';
   if (o.ac === 'eat' && o.scav) return 'comendo carniça'; if (o.ac === 'carriongo') return 'indo à carniça'; if (o.mom && o.mdist > 140 && !o.ac) return 'seguindo a mãe';
   if (o.ac === 'groom') return o.nm === 'wolf' ? 'uivando' : 'se limpando'; if (o.ac && ES[o.ac]) return ES[o.ac]; if (o.react > 0) return 'alerta'; if (o.gest > 0 && !o.run) return 'grávida'; return o.run ? 'correndo' : 'andando';
 }
