@@ -17,7 +17,8 @@ export function blocked(x, y) {   // mesma conta do jogo: água = bloqueado
 }
 const gm = new Uint8Array(fs.readFileSync(new URL('./gm.bin', import.meta.url)));   // 1 = grama (onde nascem árvores e moitas)
 const hi = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 22; };   // mesmo sorteio do jogo
-export const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return h < 470 ? 1 : h < 590 ? 2 : 0; };   // 1 árvore, 2 moita
+const NOTREES = true;
+export const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return NOTREES ? 0 : h < 470 ? 1 : h < 590 ? 2 : 0; };   /* 1 árvore, 2 moita (NOTREES: mundo sem árvores; troque para false para voltar) */
 const trunk = (tx, ty) => [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10)];
 export const cut = new Map();   // árvores/moitas cortadas: chave -> hora do corte (rebrotam depois de REGROW)
 const REGROW = 10 * 60 * 1000;
