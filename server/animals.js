@@ -95,7 +95,6 @@ const PRED = { wolf: [8, 1.8], urso: [16, 2.2], boar: [7, 1.8], lince: [6, 1.6],
 const ROW = new Map(SP.map(r => [r[0], r]));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const A = new Map();           // id -> bicho
-const respawn = [];            // { nm, t }
 let nextId = 1;
 
 const safe = (x, y, m = 34) => !blocked(x, y) && !blocked(x + m, y) && !blocked(x - m, y) && !blocked(x, y + m) && !blocked(x, y - m) && !blocked(x + m * .7, y + m * .7) && !blocked(x - m * .7, y - m * .7) && !blocked(x + m * .7, y - m * .7) && !blocked(x - m * .7, y + m * .7);   // em terra firme e longe da água
@@ -123,26 +122,25 @@ function place(nm, players, minPlayer) {
   }
   return [x, y];
 }
-function make(nm, players, minPlayer) {
-  const [x, y] = place(nm, players, minPlayer), row = ROW.get(nm);
-  const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), hp: HPT[nm] || 20, mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0, sat: rnd(0, 30), eat: 0, dead: 0, ac: '', acT: 0, hg: rnd(55, 100), th: rnd(60, 100) };
+function make(nm, players, minPlayer, at, sx) {
+  const [x, y] = at || place(nm, players, minPlayer), row = ROW.get(nm);
+  const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), hp: HPT[nm] || 20, mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0, sat: rnd(0, 30), eat: 0, dead: 0, ac: '', acT: 0, hg: rnd(55, 100), th: rnd(60, 100), sx: sx || (Math.random() < .5 ? 'm' : 'f'), age: 0, gest: 0, rest: rnd(0, 900) };
   if (nm === 'woodpecker') { const t = findTree(x, y, 6); if (t) perch(o, t[0], t[1]); }
   A.set(o.id, o); return o;
 }
-export function dumpAnimals() { return { a: [...A.values()].filter(o => !o.dead).map(o => [o.nm, Math.round(o.x), Math.round(o.y), o.hp, o.dn, Math.round(o.hg), Math.round(o.th)]), r: respawn.map(q => [q.nm, Math.round(q.t)]) }; }   // para o salvamento
+export function dumpAnimals() { return { a: [...A.values()].filter(o => !o.dead).map(o => [o.nm, Math.round(o.x), Math.round(o.y), o.hp, o.dn, Math.round(o.hg), Math.round(o.th), o.sx, Math.round(o.age), Math.round(o.gest), Math.round(o.rest)]) }; }   // para o salvamento
 export function initAnimals(saved) {
   if (saved && Array.isArray(saved.a) && saved.a.length) {   // volta os bichos de onde estavam
-    for (const [nm, x, y, hp, dn, hg, th] of saved.a) {
+    for (const [nm, x, y, hp, dn, hg, th, sx, age, gest, rest] of saved.a) {
       if (!ROW.has(nm)) continue; const row = ROW.get(nm);
-      const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: dn | 0, run: false, tm: rnd(.5, 4), hp: Math.min(hp, HPT[nm] || 20), mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0, sat: rnd(0, 30), eat: 0, dead: 0, ac: '', acT: 0, hg: isFinite(hg) ? hg : rnd(55, 100), th: isFinite(th) ? th : rnd(60, 100) };
+      const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: dn | 0, run: false, tm: rnd(.5, 4), hp: Math.min(hp, HPT[nm] || 20), mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0, sat: rnd(0, 30), eat: 0, dead: 0, ac: '', acT: 0, hg: isFinite(hg) ? hg : rnd(55, 100), th: isFinite(th) ? th : rnd(60, 100), sx: sx === 'm' || sx === 'f' ? sx : (Math.random() < .5 ? 'm' : 'f'), age: age > 0 ? age : (GROW[nm] ? rnd(0, GROW[nm][0] * 1440) : 0), gest: gest > 0 ? gest : 0, rest: rest > 0 ? rest : rnd(0, 900) };
       if (nm === 'woodpecker') { const t = findTree(x, y, 6); if (t) perch(o, t[0], t[1]); }
       A.set(o.id, o);
     }
-    for (const [nm, t] of saved.r || []) if (ROW.has(nm)) respawn.push({ nm, t });
     return A.size;
   }
   const start = [{ x: 1037, y: 1658 }];   // ninguém nasce em cima do ponto de início
-  for (const [nm, c0] of SP) { const c = Math.max(1, Math.round(c0 * W * H / 45000)); for (let k = 0; k < c; k++) make(nm, start, PRED[nm] ? 900 : 250); }
+  for (const [nm, c0] of SP) { const c = Math.max(1, Math.round(c0 * W * H / 45000)); for (let k = 0; k < c; k++) { const o = make(nm, start, PRED[nm] ? 900 : 250); if (GROW[nm]) o.age = rnd(0, GROW[nm][0] * 1440); } }
   return A.size;
 }
 
@@ -158,7 +156,7 @@ const NEED = { wolf: [30, 55, 0, 'c'], lince: [50, 40, 0, 'c'], fox: [80, 55, 2,
   deer: [140, 90, 3.5, 'h'], fawn: [150, 110, 3.5, 'h'], boar: [120, 100, 3, 'o'], lince_cria: [0, 40, 0, 'c'], woodpecker: [0, 0, 0, 'o'], rabbit: [150, 70, 3, 'h'], esquilo: [150, 60, 3, 'h'] };
 const need = o => NEED[o.nm] || NEED[String(o.nm).replace(/_cria$/, '')] || DEF_NEED;
 export const STATS = { hunts: 0, kills: 0, giveups: 0 };
-function kill(o) { o.dead = Date.now(); o.hp = 0; o.run = false; o.bt = 0; o.eat = 0; o.prey = 0; o.flT = 0; o.fear = 0; o.ac = ''; respawn.push({ nm: o.nm, t: 150 }); }
+function kill(o) { o.dead = Date.now(); o.hp = 0; o.run = false; o.bt = 0; o.eat = 0; o.prey = 0; o.flT = 0; o.fear = 0; o.ac = ''; }
 const angDiff = (a, b) => Math.abs(((a - b + 9.4248) % 6.2832) - 3.1416);
 const bad = (o, x, y) => x < EDGE || x > (W - 3) * T || y < EDGE || y > (H - 3) * T || (o.nm === 'gator' ? safe(x, y, 150) : o.fast !== 'fly' ? (o.nm === 'caranguejo' ? !safe(x, y, 14) || safe(x, y, 130) : !safe(x, y, o.mg || 30)) : (o.nm === 'gull' && !o.run && !o.ac && blocked(x, y)));   // gaivota andando fica em terra; só voando passa pela água   // jacaré vive na água e na beirada (nunca longe dela)
 
@@ -272,11 +270,56 @@ function sense(o) {
   }
 }
 
+/* reprodução: ninguém renasce do nada. Macho e fêmea adultos acasalam, a fêmea fica prenhe e pare; o filhote cresce e vira adulto */
+const BREED = { wolf: [.9, 1, 2, null], urso: [1.6, 1, 2, null], boar: [1, 2, 3, null], deer: [1.3, 1, 1, 'fawn'], rabbit: [.5, 2, 4, 'rabbit_cria'], fox: [.7, 2, 3, 'fox_cria'], esquilo: [.6, 2, 3, 'esquilo_cria'], lince: [.8, 1, 2, 'lince_cria'], gator: [1.2, 1, 2, null], woodpecker: [.4, 1, 2, null], urubu: [.5, 1, 1, null], gull: [.4, 1, 2, null], caranguejo: [.3, 2, 4, null] };   // dias de gestação (do jogo), filhotes min/máx, filhote
+const GROW = { fawn: [1.2, 'deer'], fox_cria: [.8, 'fox'], rabbit_cria: [.5, 'rabbit'], lince_cria: [1, 'lince'], esquilo_cria: [.5, 'esquilo'] };   // dias até virar adulto
+const famOf = nm => MOM[nm] || nm;
+const cnt0 = n => Math.max(1, Math.round(ROW.get(n)[1] * W * H / 45000));
+const CAP = {}; for (const nm in BREED) CAP[nm] = Math.ceil(1.1 * (cnt0(nm) + (BREED[nm][3] ? cnt0(BREED[nm][3]) : 0)));   // teto da população (comida e espaço)
+Object.assign(STATS, { nasc: 0, cresc: 0, migr: 0 });
+const migT = {};
+function babyAt(nm, mom) {
+  let bx = mom.x, by = mom.y; const wet = blocked(mom.x, mom.y);
+  for (let k = 0; k < 8; k++) { const tx = mom.x + rnd(-26, 26), ty = mom.y + rnd(-26, 26); if (blocked(tx, ty) === wet && tx > EDGE && ty > EDGE && tx < (W - 3) * T && ty < (H - 3) * T) { bx = tx; by = ty; break; } }
+  const b = make(nm, [], 0, [bx, by]); b.hg = 100; b.th = 90; b.mom = mom.id; return b;
+}
+function lifeStep(dt, players) {
+  const pop = {}, ml = {}, fm = {}, list = [...A.values()], ph = (Date.now() / 1440000) % 4;
+  for (const o of list) { if (o.dead) continue; const f = famOf(o.nm); pop[f] = (pop[f] || 0) + 1; if (BREED[o.nm]) { const m = o.sx === 'm' ? ml : fm; m[o.nm] = (m[o.nm] || 0) + 1; } }
+  for (const o of list) {
+    if (o.dead) continue;
+    if (o.mate > 0) o.mate -= dt; if (o.birthT > 0) o.birthT -= dt;
+    const gr = GROW[o.nm];
+    if (gr) { o.age += dt; if (o.age >= gr[0] * DAYS) { const a = make(gr[1], [], 0, [o.x, o.y], Math.random() < .5 ? 'm' : 'f'); a.hg = o.hg; a.th = o.th; a.hp = Math.max(1, a.mhp * o.hp / o.mhp); a.dn = o.dn; A.delete(o.id); STATS.cresc++; } continue; }
+    const br = BREED[o.nm]; if (!br || o.sx !== 'f') continue;
+    if (o.gest > 0) {
+      o.gest -= dt; if (o.gest > 0) continue;
+      let n = Math.min(br[1] + Math.floor(Math.random() * (br[2] - br[1] + 1)), CAP[o.nm] - (pop[o.nm] || 0));
+      if (n <= 0) { o.gest = 120; continue; }   // sem espaço/comida agora: espera mais um pouco
+      for (let k = 0; k < n; k++) babyAt(br[3] || o.nm, o); pop[o.nm] = (pop[o.nm] || 0) + n; STATS.nasc += n;
+      o.birthT = 3; o.gest = 0; o.rest = Math.max(.8, br[0] * 1.3) * DAYS; if (o.ac !== 'sleep') { o.run = false; o.tm = 3; } continue;
+    }
+    if (o.rest > 0) { o.rest -= dt; continue; }
+    if ((o.mt = (o.mt || 0) - dt) > 0) continue; o.mt = 3 + Math.random() * 2;
+    if (o.hg < 60 || o.th < 40 || o.hp < o.mhp * .7 || (ph > 1 && ph < 2.5) || (pop[o.nm] || 0) >= CAP[o.nm] || o.prey || o.fear > 0 || o.ac === 'sleep' || o.ac === 'down') continue;   // época: do fim do inverno ao verão
+    for (const q of list) {
+      if (q.nm !== o.nm || q.sx !== 'm' || q.dead || q.hg < 50 || Math.abs(q.x - o.x) > 160 || Math.abs(q.y - o.y) > 160 || Math.hypot(q.x - o.x, q.y - o.y) > 160 || q.prey || q.fear > 0 || q.ac === 'sleep') continue;
+      o.gest = br[0] * DAYS * rnd(.9, 1.15); o.mate = q.mate = 3;
+      for (const z of [o, q]) { const h = HAB[z.nm]; if (h && h.idle) setAc(z, 'idle', 3); }
+      break;
+    }
+  }
+  for (const nm in BREED) {   // rede de segurança: se a espécie quase acabou, chega um bicho de fora do mapa
+    migT[nm] = (migT[nm] || 0) - dt; if (migT[nm] > 0) continue;
+    const m = ml[nm] || 0, f = fm[nm] || 0, need = !m ? 'm' : !f ? 'f' : m + f < 4 ? (m < f ? 'm' : 'f') : null;
+    if (need) { make(nm, players, 1800, null, need); STATS.migr++; migT[nm] = .5 * DAYS; }
+  }
+}
 /* um passo de simulação; send(player, msg) avisa o jogador atacado */
 let hurtFn = null; export const setHurt = f => { hurtFn = f; };   // servidor: tira a vida do jogador mordido (o servidor é quem manda na vida)
 export function stepAnimals(dt, players, send) {
   const now = Date.now();
-  for (let k = respawn.length - 1; k >= 0; k--) { const q = respawn[k]; q.t -= dt; if (q.t <= 0) { respawn.splice(k, 1); make(q.nm, players, 1800); } }
+  lifeStep(dt, players);
   for (const [id, o] of A) if (o.dead && now - o.dead > DEAD_MS) A.delete(id);
   if (!players.length) return;
   for (const o of A.values()) {
@@ -417,8 +460,8 @@ export function hitAnimal(p, id, dmg) {   // dmg já vem calculado pelo servidor
 
 const ES = { eat: 'comendo', fruitgo: 'indo comer', drink: 'bebendo', drinkgo: 'indo beber', sleep: 'dormindo', down: 'deitando', wake: 'acordando', idle: 'descansando', float: 'boiando', dive: 'pescando', fish: 'pescando', watergo: 'indo à água', landgo: 'pousando', hide: 'escondido' };
 function estado(o) {   // o que o bicho está fazendo agora (para o painel)
-  if (o.dead) return 'morto'; if (o.alT > 0) return 'alerta'; if (o.bt > 0) return 'atacando'; if (o.prey) return 'caçando'; if (o.flT > 0 || o.fear > 0) return 'fugindo'; if (o.eat > 0) return 'comendo a caça';
+  if (o.dead) return 'morto'; if (o.birthT > 0) return 'parindo'; if (o.mate > 0) return 'acasalando'; if (o.alT > 0) return 'alerta'; if (o.bt > 0) return 'atacando'; if (o.prey) return 'caçando'; if (o.flT > 0 || o.fear > 0) return 'fugindo'; if (o.eat > 0) return 'comendo a caça';
   if (o.ac === 'eat' && o.scav) return 'comendo carniça'; if (o.ac === 'carriongo') return 'indo à carniça'; if (o.mom && o.mdist > 140 && !o.ac) return 'seguindo a mãe';
-  if (o.ac === 'groom') return o.nm === 'wolf' ? 'uivando' : 'se limpando'; if (o.ac && ES[o.ac]) return ES[o.ac]; if (o.react > 0) return 'alerta'; return o.run ? 'correndo' : 'andando';
+  if (o.ac === 'groom') return o.nm === 'wolf' ? 'uivando' : 'se limpando'; if (o.ac && ES[o.ac]) return ES[o.ac]; if (o.react > 0) return 'alerta'; if (o.gest > 0 && !o.run) return 'grávida'; return o.run ? 'correndo' : 'andando';
 }
 export function animalInfo(id) { const o = A.get(id | 0); if (!o || o.dead) return null; return { t: 'at', i: o.id, nm: o.nm, hp: Math.round(o.hp), mhp: o.mhp, hg: Math.round(o.hg), th: Math.round(o.th), es: estado(o) }; }
