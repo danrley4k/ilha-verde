@@ -257,6 +257,7 @@ export function stepAnimals(dt, players, send) {
   if (!players.length) return;
   for (const o of A.values()) {
     if (o.dead) continue;
+    if (o.seed && now > o.seedAt) { if (fruitHooks && fruitHooks.drop) fruitHooks.drop(o.x, o.y, o.seed, o.nm); o.seed = null; }   // semente sai depois de um tempo, longe da árvore
     let np = null, nd = 1e9;   // jogador mais perto (mas fica no mesmo alvo enquanto ele estiver por perto, para não alternar entre dois jogadores)
     if (o.tp) { const q = players.find(p => p.id === o.tp); if (q) { const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < 420) { np = q; nd = d; } } }
     if (!np) { o.tp = 0; for (const p of players) { const d = Math.hypot(p.x - o.x, p.y - o.y); if (d < nd) { nd = d; np = p; } } if (np && nd < 300) o.tp = np.id; }
@@ -298,7 +299,7 @@ export function stepAnimals(dt, players, send) {
       o.acT -= dt; const f = fruitHooks && fruitHooks.get(o.fid);
       if (!f || o.acT <= 0) { o.ac = ''; o.tm = rnd(2, 5); continue; }
       const a = Math.atan2(f.y - o.y, f.x - o.x);
-      if (Math.hypot(f.x - o.x, f.y - o.y) < 24) { if (fruitHooks.take(o.fid)) { o.dn = ((Math.round(a / .7854) % 8) + 8) & 7; setAc(o, 'eat', rnd(...HAB[o.nm].eat)); } else { o.ac = ''; o.tm = rnd(1, 3); } continue; }
+      if (Math.hypot(f.x - o.x, f.y - o.y) < 24) { const tkn = fruitHooks.take(o.fid); if (tkn) { o.seed = tkn.sp; o.seedAt = Date.now() + rnd(30000, 90000); o.dn = ((Math.round(a / .7854) % 8) + 8) & 7; setAc(o, 'eat', rnd(...HAB[o.nm].eat)); } else { o.ac = ''; o.tm = rnd(1, 3); } continue; }
       o.run = false; if (!move(o, a, o.w * dt, false)) { o.ac = ''; o.tm = rnd(2, 5); } continue;
     }
     if (o.ac === 'drinkgo') {   // anda até a beira da água

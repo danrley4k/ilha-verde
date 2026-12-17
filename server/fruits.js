@@ -41,4 +41,4 @@ export function pickFruit(me, id, now, send, all) {
 /* para os bichos: fruto pousado mais perto, pegar pelo id e comer (some para todos) */
 export const getFruit = id => { const f = fruits.get(id); return f && Date.now() - f.t0 > LAND ? f : null; };
 export function nearFruit(x, y, r) { let b = null, bd = r; const now = Date.now(); for (const f of fruits.values()) { if (now - f.t0 < LAND) continue; const d = Math.hypot(f.x - x, f.y - y); if (d < bd) { bd = d; b = f; } } return b; }
-export function eatFruit(id) { const f = getFruit(id); if (!f) return false; fruits.delete(id); if (ALL) ALL({ t: 'fp', i: id }); return true; }
+export function eatFruit(id) { const f = getFruit(id); if (!f) return null; fruits.delete(id); if (ALL) ALL({ t: 'fp', i: id }); return f; }   // devolve o fruto comido (o bicho solta a semente depois)
