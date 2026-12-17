@@ -114,16 +114,16 @@ function place(nm, players, minPlayer) {
 }
 function make(nm, players, minPlayer) {
   const [x, y] = place(nm, players, minPlayer), row = ROW.get(nm);
-  const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), hp: HPT[nm] || 20, mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0, sat: rnd(0, 30), eat: 0, dead: 0, ac: '', acT: 0 };
+  const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: (Math.random() * 8) | 0, run: false, tm: rnd(.5, 4), hp: HPT[nm] || 20, mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0, sat: rnd(0, 30), eat: 0, dead: 0, ac: '', acT: 0, hg: rnd(55, 100), th: rnd(60, 100) };
   if (nm === 'woodpecker') { const t = findTree(x, y, 6); if (t) perch(o, t[0], t[1]); }
   A.set(o.id, o); return o;
 }
-export function dumpAnimals() { return { a: [...A.values()].filter(o => !o.dead).map(o => [o.nm, Math.round(o.x), Math.round(o.y), o.hp, o.dn]), r: respawn.map(q => [q.nm, Math.round(q.t)]) }; }   // para o salvamento
+export function dumpAnimals() { return { a: [...A.values()].filter(o => !o.dead).map(o => [o.nm, Math.round(o.x), Math.round(o.y), o.hp, o.dn, Math.round(o.hg), Math.round(o.th)]), r: respawn.map(q => [q.nm, Math.round(q.t)]) }; }   // para o salvamento
 export function initAnimals(saved) {
   if (saved && Array.isArray(saved.a) && saved.a.length) {   // volta os bichos de onde estavam
-    for (const [nm, x, y, hp, dn] of saved.a) {
+    for (const [nm, x, y, hp, dn, hg, th] of saved.a) {
       if (!ROW.has(nm)) continue; const row = ROW.get(nm);
-      const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: dn | 0, run: false, tm: rnd(.5, 4), hp: Math.min(hp, HPT[nm] || 20), mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0, sat: rnd(0, 30), eat: 0, dead: 0, ac: '', acT: 0 };
+      const o = { id: nextId++, nm, w: row[2], r: row[3], fast: row[4] || 'run', x, y, dn: dn | 0, run: false, tm: rnd(.5, 4), hp: Math.min(hp, HPT[nm] || 20), mhp: HPT[nm] || 20, cd: 0, fear: 0, bt: 0, sat: rnd(0, 30), eat: 0, dead: 0, ac: '', acT: 0, hg: isFinite(hg) ? hg : rnd(55, 100), th: isFinite(th) ? th : rnd(60, 100) };
       if (nm === 'woodpecker') { const t = findTree(x, y, 6); if (t) perch(o, t[0], t[1]); }
       A.set(o.id, o);
     }
@@ -141,6 +141,11 @@ const THREAT = {}; for (const [pn, l] of Object.entries(PREY)) for (const n of l
 const SEE = { wolf: 420, urso: 360, lince: 340, fox: 300, gator: 150 }, ADMG = { wolf: 16, urso: 30, lince: 14, fox: 8, gator: 28 }, ACD = { wolf: 1.8, urso: 2.2, lince: 1.6, fox: 1.5, gator: 2.4 };
 const SMALL = new Set(['rabbit', 'esquilo', 'rabbit_cria', 'esquilo_cria', 'caranguejo']);
 const DEAD_MS = 45000;   // o corpo fica no chão por 45 s
+/* fome e sede de verdade: 100 = cheio, 0 = morrendo. Perda por dia do jogo (1 dia = 24 min reais): [fome, sede, ganho de fome por segundo comendo, tipo]. Carnívoro só enche a fome caçando; herbívoro come em várias rodadas por dia; bebe cerca de 1 vez por dia */
+const DAYS = 1440, DEF_NEED = [120, 60, 3, 'o'];
+const NEED = { wolf: [30, 55, 0, 'c'], lince: [50, 40, 0, 'c'], fox: [80, 55, 2, 'c'], urso: [70, 60, 3, 'o'], gator: [20, 25, 0, 'c'], urubu: [90, 45, 3, 'o'], gull: [120, 40, 3, 'o'], caranguejo: [100, 15, 3, 'o'],
+  deer: [140, 90, 3.5, 'h'], fawn: [150, 110, 3.5, 'h'], boar: [120, 100, 3, 'o'], lince_cria: [0, 40, 0, 'c'], woodpecker: [0, 0, 0, 'o'], rabbit: [150, 70, 3, 'h'], esquilo: [150, 60, 3, 'h'] };
+const need = o => NEED[o.nm] || NEED[String(o.nm).replace(/_cria$/, '')] || DEF_NEED;
 export const STATS = { hunts: 0, kills: 0, giveups: 0 };
 function kill(o) { o.dead = Date.now(); o.hp = 0; o.run = false; o.bt = 0; o.eat = 0; o.prey = 0; o.flT = 0; o.fear = 0; o.ac = ''; respawn.push({ nm: o.nm, t: 150 }); }
 const angDiff = (a, b) => Math.abs(((a - b + 9.4248) % 6.2832) - 3.1416);
@@ -193,12 +198,12 @@ function chooseAct(o) {   // fim de uma caminhada: decide o que fazer em seguida
     if (h.idle && Math.random() < .5) { setAc(o, 'idle', rnd(...h.idle)); return; }
     return;
   }
-  if (fruitHooks && FRUITER.has(o.nm) && !wet && Math.random() < .6) { const f = fruitHooks.near(o.x, o.y, 280, o.nm); if (f) { o.fid = f.id; setAc(o, 'fruitgo', 12); return; } }   // fruto no chão por perto: vai comer
+  if (fruitHooks && FRUITER.has(o.nm) && !wet && o.hg < 88 && Math.random() < .6) { const f = fruitHooks.near(o.x, o.y, 280, o.nm); if (f) { o.fid = f.id; setAc(o, 'fruitgo', 12); return; } }   // fruto no chão por perto: vai comer
   const opts = [['walk', o.nm === 'caranguejo' ? 1.5 : 5]];   // caranguejo anda pouco (a faixa de praia dele é estreita)
   if (h.idle) opts.push(['idle', o.nm === 'caranguejo' ? 4 : 2]);
-  if (h.eat && !wet && (!GRAZER.has(o.nm) || grass(o.x, o.y))) opts.push(['eat', 3 * dd]);
+  if (h.eat && !wet && (!GRAZER.has(o.nm) || grass(o.x, o.y))) { const nn = need(o); if (nn[2] > 0 || o.nm === 'gull') opts.push(['eat', 3 * dd * (o.hg < 40 ? 4 : o.hg < 70 ? 1.5 : o.hg < 90 ? .4 : .08)]); else opts.push(['eat', .15]); }   // carnívoro "come" de verdade só a caça
   if (h.groom) opts.push(['groom', 1.5]);
-  if (h.drink && !wet && !(o.nodrink > Date.now())) opts.push(['drink', 1.5 * dd]);
+  if (h.drink && !wet && !(o.nodrink > Date.now())) opts.push(['drink', 1.5 * dd * (o.th < 40 ? 5 : o.th < 70 ? 1.2 : o.th < 90 ? .3 : .05)]);
   if (h.float && !(o.nm === 'gull' && wet)) { opts.push(['float', 1.2]); opts.push(['fish', 1.2]); }
   if (o.nm === 'gull') { for (const q of opts) if (q[0] === 'eat') q[1] = 6; }   // gaivota passa mais tempo bicando na areia
   if (h.sleep && !wet) opts.push(['sleep', .15]);   // soneca rápida fora da hora
@@ -240,11 +245,11 @@ function sense(o) {
   const th = THREAT[o.nm];
   if (th) {   // presa: só percebe o predador faminto quando ele chega perto (ou se ele a estiver caçando)
     let best = null, bd = SMALL.has(o.nm) ? 190 : 220;
-    for (const q of A.values()) { if (q === o || q.dead || q.eat > 0 || !th.has(q.nm)) continue; if (Math.abs(q.x - o.x) > bd || Math.abs(q.y - o.y) > bd) continue; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < bd && (!(q.sat > 0) || q.prey === o.id)) { bd = d; best = q; } }
+    for (const q of A.values()) { if (q === o || q.dead || q.eat > 0 || !th.has(q.nm)) continue; if (Math.abs(q.x - o.x) > bd || Math.abs(q.y - o.y) > bd) continue; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < bd && ((!(q.sat > 0) && q.hg < 45) || q.prey === o.id)) { bd = d; best = q; } }
     if (best && !(o.calm > Date.now())) { if (!(o.flT > 0)) o.react = .35; o.fl = { x: best.x, y: best.y }; o.flT = Math.max(o.flT || 0, 1.6); }
   }
   const pl = PREY[o.nm];
-  if (pl && !(o.sat > 0) && !o.prey && !inWin(o.nm)) {   // predador faminto: escolhe a presa viva mais perto
+  if (pl && !(o.sat > 0) && o.hg < 45 && !o.prey && !inWin(o.nm)) {   // predador faminto: escolhe a presa viva mais perto
     let best = null, bd = SEE[o.nm];
     for (const q of A.values()) { if (q.dead || !pl.includes(q.nm)) continue; if (Math.abs(q.x - o.x) > bd || Math.abs(q.y - o.y) > bd) continue; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < bd) { bd = d; best = q; } }
     if (best) { o.prey = best.id; o.huntT = 25; STATS.hunts++; }
@@ -275,6 +280,13 @@ export function stepAnimals(dt, players, send) {
       }
       continue;
     }
+    if (!(o.hg >= 0)) o.hg = rnd(55, 100); if (!(o.th >= 0)) o.th = rnd(60, 100);
+    { const nd2 = need(o), sl = o.ac === 'sleep' || o.ac === 'down', wetN = blocked(o.x, o.y);   // fome e sede
+      o.hg = Math.max(0, o.hg - nd2[0] * dt / DAYS * (sl ? .5 : 1)); o.th = Math.max(0, o.th - nd2[1] * dt / DAYS * (sl ? .5 : 1));
+      if ((o.ac === 'eat' || o.ac === 'peck') && nd2[2] && !wetN) o.hg = Math.min(100, o.hg + nd2[2] * dt);
+      if ((o.ac === 'drink' && !wetN) || (wetN && (o.nm === 'gator' || o.nm === 'gull' || o.nm === 'caranguejo'))) o.th = Math.min(100, o.th + 6 * dt);
+      if (o.hg <= 0 || o.th <= 0) { o.hp -= o.mhp * dt / (2 * DAYS); if (o.hp <= 0) { kill(o); continue; } }   // sem comer ou beber por muito tempo: perde vida (leva dias)
+      else if (o.hg > 60 && o.th > 40 && o.hp < o.mhp) o.hp = Math.min(o.mhp, o.hp + o.mhp * dt / DAYS); }   // bem alimentado: se cura em um dia
     o.tm -= dt; o.cd -= dt; if (o.sat > 0) o.sat -= dt; if (o.stun > 0) { o.stun -= dt; continue; }
     if (o.nm === 'woodpecker' && wpTick(o, dt, nd, np)) continue;
     const pr = PRED[o.nm], onPlayer = pr && nd < 220 && now > np.grace && !(np.inW && o.nm !== 'gator');
@@ -302,7 +314,7 @@ export function stepAnimals(dt, players, send) {
       o.acT -= dt; const f = fruitHooks && fruitHooks.get(o.fid);
       if (!f || o.acT <= 0) { o.ac = ''; o.tm = rnd(2, 5); continue; }
       const a = Math.atan2(f.y - o.y, f.x - o.x);
-      if (Math.hypot(f.x - o.x, f.y - o.y) < 24) { const tkn = fruitHooks.take(o.fid); if (tkn) { o.seed = tkn.sp; o.seedAt = Date.now() + rnd(30000, 90000); o.dn = ((Math.round(a / .7854) % 8) + 8) & 7; setAc(o, 'eat', rnd(...HAB[o.nm].eat)); } else { o.ac = ''; o.tm = rnd(1, 3); } continue; }
+      if (Math.hypot(f.x - o.x, f.y - o.y) < 24) { const tkn = fruitHooks.take(o.fid); if (tkn) { o.hg = Math.min(100, o.hg + 12); o.seed = tkn.sp; o.seedAt = Date.now() + rnd(30000, 90000); o.dn = ((Math.round(a / .7854) % 8) + 8) & 7; setAc(o, 'eat', rnd(...HAB[o.nm].eat)); } else { o.ac = ''; o.tm = rnd(1, 3); } continue; }
       o.run = false; if (!move(o, a, o.w * dt, false)) { o.ac = ''; o.tm = rnd(2, 5); } continue;
     }
     if (o.ac === 'drinkgo') {   // anda até a beira da água
@@ -326,7 +338,7 @@ export function stepAnimals(dt, players, send) {
         if (d < 48 && o.cd > 0 && !(o.bt > 0)) { hold = true; o.dn = ((Math.round(want / .7854) % 8) + 8) & 7; }   // colado na presa esperando o próximo bote: fica parado (não corre no lugar)
         if (d < 48 && o.cd <= 0) {   // bote
           o.cd = ACD[o.nm]; o.bt = .7; q.hp -= ADMG[o.nm]; q.hurtAt = Date.now(); q.flT = 3; q.fl = { x: o.x, y: o.y }; q.stun = .45;
-          if (q.hp <= 0) { kill(q); STATS.kills++; o.prey = 0; o.eat = 15; o.sat = 240; o.run = false; hold = true; }
+          if (q.hp <= 0) { kill(q); STATS.kills++; o.prey = 0; o.eat = 15; o.sat = 240; o.hg = Math.min(100, o.hg + 70); o.th = Math.min(100, o.th + 20); o.run = false; hold = true; }
         }
         if (o.prey && o.huntT <= 0) { o.prey = 0; o.sat = 20; STATS.giveups++; }   // desistiu: a presa escapou
       }
@@ -366,3 +378,10 @@ export function hitAnimal(p, id, dmg) {   // dmg já vem calculado pelo servidor
   kill(o);
   return { morreu: true, nm: o.nm, carne: Math.max(1, Math.round(o.mhp / 30)), couro: o.mhp >= 45 ? 1 : 0 };
 }
+
+const ES = { eat: 'comendo', fruitgo: 'indo comer', drink: 'bebendo', drinkgo: 'indo beber', sleep: 'dormindo', down: 'deitando', wake: 'acordando', idle: 'descansando', float: 'boiando', dive: 'pescando', fish: 'pescando', watergo: 'indo à água', landgo: 'pousando', hide: 'escondido' };
+function estado(o) {   // o que o bicho está fazendo agora (para o painel)
+  if (o.dead) return 'morto'; if (o.bt > 0) return 'atacando'; if (o.prey) return 'caçando'; if (o.flT > 0 || o.fear > 0) return 'fugindo'; if (o.eat > 0) return 'comendo a caça';
+  if (o.ac === 'groom') return o.nm === 'wolf' ? 'uivando' : 'se limpando'; if (o.ac && ES[o.ac]) return ES[o.ac]; if (o.react > 0) return 'alerta'; return o.run ? 'correndo' : 'andando';
+}
+export function animalInfo(id) { const o = A.get(id | 0); if (!o || o.dead) return null; return { t: 'at', i: o.id, nm: o.nm, hp: Math.round(o.hp), mhp: o.mhp, hg: Math.round(o.hg), th: Math.round(o.th), es: estado(o) }; }

@@ -3,7 +3,7 @@
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import { initFish, stepFish, nearFish } from './fish.js';
-import { setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
+import { setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, animalInfo, cut, cutTree, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
 import { stepFruits, fruitsFor, pickFruit, nearFruit, getFruit, eatFruit, setOnExpire } from './fruits.js';
 import { pickMato, pkList, nearMato, getMato, eatMato, setMatoEnv } from './shrubs.js';
@@ -131,6 +131,8 @@ wss.on('connection', ws => {
       me[u[0]] = Math.min(100, me[u[0]] + u[1]); if (m.k === 'amanita') { me.hp = Math.max(1, me.hp - 20); stat(me, { a: 20 }); } else stat(me);   // cogumelo vermelho é venenoso
     } else if (m.t === 'pf') {   // pegou um fruto do chão (o servidor confere)
       const nowP = Date.now(); if (nowP - (me.useAt.pf || 0) < 250) return; me.useAt.pf = nowP; pickFruit(me, m.i, nowP, send, all);
+    } else if (m.t === 'tg') {   // escolheu um bicho como alvo (o painel mostra vida, sede e fome)
+      me.tg = m.i | 0; const inf = animalInfo(me.tg); send(me, inf || { t: 'at', i: me.tg, gone: 1 });
     } else if (m.t === 'pm') {   // colheu fruto de moita ou cogumelo
       const nowM = Date.now(); if (nowM - (me.useAt.pm || 0) < 400) return; me.useAt.pm = nowM; pickMato(me, m.k | 0, nowM, send, all, cut);
     } else if (m.t === 'xs') {   // cortar muda ou árvore nascida no jogo
@@ -186,6 +188,7 @@ setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogado
     }
     send(me, { t: 'p', ts: nowA - SRV0, p: out });
     if (tk % 2 === 0) send(me, { t: 'a', ts: nowA - SRV0, a: nearAnimals(me) });
+    if (me.tg && tk % 3 === 0) { const inf = animalInfo(me.tg); send(me, inf || { t: 'at', i: me.tg, gone: 1 }); if (!inf) me.tg = 0; }
     if (tk % 2 === 1) send(me, { t: 'f', ts: nowA - SRV0, f: nearFish(me) });   // peixes: também 5 por segundo, alternando com os bichos   // bichos andam devagar: 5 envios por segundo bastam e economizam internet
   }
   const d = performance.now() - tm0; metr.sum += d; metr.n++; if (d > metr.max) metr.max = d;
