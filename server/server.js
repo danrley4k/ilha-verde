@@ -3,9 +3,9 @@
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import { initFish, stepFish, nearFish } from './fish.js';
-import { setHurt, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
+import { setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, cut, cutTree, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
-import { stepFruits, fruitsFor, pickFruit } from './fruits.js';
+import { stepFruits, fruitsFor, pickFruit, nearFruit, getFruit, eatFruit } from './fruits.js';
 
 const PORT = +process.env.PORT || 8787;
 const MAX = +process.env.MAX_PLAYERS || 60;
@@ -54,6 +54,7 @@ const stat = (p, extra) => send(p, { t: 'st', hp: Math.round(p.hp * 10) / 10, fo
 const SPAWN = [1037, 1658];
    // praia do oeste, perto da jangada
 setHurt((p, d) => hurt(p, d, null, 1));
+setFruitHooks({ near: nearFruit, get: getFruit, take: eatFruit });
 function hurt(p, d, by, atk) {   // tira vida; se zerar, quem morreu volta ao centro e todos veem no chat
   p.hp -= d; p.hurtAt = Date.now();
   if (p.hp > 0) { stat(p, atk ? { a: d } : undefined); return; }

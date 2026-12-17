@@ -76,6 +76,9 @@ function wpTick(o, dt, dp, np) {   // pica-pau: bica o tronco e voa para outra �
   else { dx = Math.cos(o.dn * .7854); dy = Math.sin(o.dn * .7854); }
   o.x += dx * 95 * dt; o.y += dy * 95 * dt; return true;
 }
+let fruitHooks = null;   // { near(x, y, r) -> fruto | null, take(id) -> bool }: os frutos vivem em fruits.js (o servidor liga os dois)
+export const setFruitHooks = h => { fruitHooks = h; };
+const FRUITER = new Set(['boar', 'urso', 'deer', 'fawn', 'esquilo']);   // quem come castanha, noz e pinha caídas
 const nearLand = (x, y) => !blocked(x, y) || !blocked(x + 36, y) || !blocked(x - 36, y) || !blocked(x, y + 36) || !blocked(x, y - 36);
 
 /* nome, quantidade no mapa 300x300, andar, correr, modo rápido (igual ao jogo) */
@@ -187,6 +190,7 @@ function chooseAct(o) {   // fim de uma caminhada: decide o que fazer em seguida
     if (h.idle && Math.random() < .5) { setAc(o, 'idle', rnd(...h.idle)); return; }
     return;
   }
+  if (fruitHooks && FRUITER.has(o.nm) && !wet && Math.random() < .6) { const f = fruitHooks.near(o.x, o.y, 280); if (f) { o.fid = f.id; setAc(o, 'fruitgo', 12); return; } }   // fruto no chão por perto: vai comer
   const opts = [['walk', o.nm === 'caranguejo' ? 1.5 : 5]];   // caranguejo anda pouco (a faixa de praia dele é estreita)
   if (h.idle) opts.push(['idle', o.nm === 'caranguejo' ? 4 : 2]);
   if (h.eat && !wet && (!GRAZER.has(o.nm) || grass(o.x, o.y))) opts.push(['eat', 3 * dd]);
@@ -259,7 +263,7 @@ export function stepAnimals(dt, players, send) {
     if (!np || nd > 2400) {   // longe de todos: não anda, mas segue a rotina do dia (dorme à noite, acorda de manhã) para estar certo quando alguém chegar
       if ((o.fz = (o.fz || 0) - dt) <= 0 && !o.pk) {
         o.fz = 3 + Math.random() * 2; const h = HAB[o.nm], sl = o.ac === 'sleep' || o.ac === 'down' || o.ac === 'wake';
-        if (o.ac === 'drinkgo' || o.ac === 'watergo' || o.ac === 'landgo') o.ac = '';
+        if (o.ac === 'drinkgo' || o.ac === 'watergo' || o.ac === 'landgo' || o.ac === 'fruitgo') o.ac = '';
         if (o.eat > 0) o.eat -= 4;
         if (h && h.sleep && inWin(o.nm) && !sl && !blocked(o.x, o.y)) { o.nap = false; o.run = false; o.hold = false; setAc(o, 'sleep', Math.max(20, winLeft(o.nm))); }   // hora de dormir: já amanhece dormindo
         else if (o.ac === 'sleep' && !o.nap && !inWin(o.nm) && !inWin(o.nm, 12)) { o.ac = ''; o.tm = rnd(1, 4); }   // amanheceu: acorda
@@ -279,7 +283,7 @@ export function stepAnimals(dt, players, send) {
     if (urgent && o.ac) interrupt(o);
     if (o.ac === 'sleep' && nd < 100) interrupt(o);   // jogador chegou perto: acorda
     if (o.ac === 'sleep' && !o.nap) { if (o.wk === undefined) o.wk = rnd(0, 25); if (!inWin(o.nm) && !inWin(o.nm, o.wk)) { o.wk = undefined; interrupt(o); } }   // amanheceu (ou anoiteceu, para os noturnos): acorda, cada um num momento
-    if (o.ac && o.ac !== 'drinkgo' && o.ac !== 'watergo' && o.ac !== 'landgo' && o.ac !== 'wake') { if ((o.acT -= dt) <= 0) endAct(o); continue; }   // comendo, bebendo, parado, se limpando, dormindo
+    if (o.ac && o.ac !== 'drinkgo' && o.ac !== 'watergo' && o.ac !== 'landgo' && o.ac !== 'fruitgo' && o.ac !== 'wake') { if ((o.acT -= dt) <= 0) endAct(o); continue; }   // comendo, bebendo, parado, se limpando, dormindo
     if (o.ac === 'wake') { continue; }
     let want = null, wander = false, hold = false; o.hold = false;
     { const pq = o.prey && A.get(o.prey); o.near = o.ac === 'drinkgo' || !!(pq && pq.nm === 'caranguejo'); o.mg = o.near ? 12 : 30; if (!safe(o.x, o.y, o.mg)) o.mg = safe(o.x, o.y, 12) ? 12 : 3; }   // se já está colado na água, deixa andar para sair em vez de ficar preso   // beber ou caçar caranguejo: pode chegar bem perto da água
@@ -289,6 +293,13 @@ export function stepAnimals(dt, players, send) {
       if (arrived) { if (o.ac === 'watergo') { o.run = false; setAc(o, o.then === 'fish' ? 'dive' : 'float', o.then === 'fish' ? 1 : rnd(...HAB.gull.float)); } else { o.ac = ''; o.run = false; o.tm = rnd(2, 5); } continue; }
       if (o.acT <= 0) { o.ac = ''; o.run = false; o.tm = rnd(2, 4); continue; }
       move(o, a, o.r * .7 * dt, false); continue;
+    }
+    if (o.ac === 'fruitgo') {   // anda até o fruto; chegando, come (o fruto some para todos)
+      o.acT -= dt; const f = fruitHooks && fruitHooks.get(o.fid);
+      if (!f || o.acT <= 0) { o.ac = ''; o.tm = rnd(2, 5); continue; }
+      const a = Math.atan2(f.y - o.y, f.x - o.x);
+      if (Math.hypot(f.x - o.x, f.y - o.y) < 24) { if (fruitHooks.take(o.fid)) { o.dn = ((Math.round(a / .7854) % 8) + 8) & 7; setAc(o, 'eat', rnd(...HAB[o.nm].eat)); } else { o.ac = ''; o.tm = rnd(1, 3); } continue; }
+      o.run = false; if (!move(o, a, o.w * dt, false)) { o.ac = ''; o.tm = rnd(2, 5); } continue;
     }
     if (o.ac === 'drinkgo') {   // anda até a beira da água
       o.acT -= dt; const a = o.dd * .7854, c = Math.cos(a), sn = Math.sin(a);

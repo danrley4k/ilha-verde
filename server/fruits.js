@@ -8,13 +8,15 @@ const KIND = {                                // espécie (ordem do jogo: abeto,
   4: { sp: 'castanheiro', it: 'chestnut', n: 2, h: 148, life: 25000, a: 1, b: 1.75 },
 };
 const MAXF = 28, EVERY = 1100, LAND = 2300;   // no máximo 28 frutos no chão; um sorteio a cada 1,1 s; só pega depois de pousar
-export const fruits = new Map();              // id -> fruto
+export const fruits = new Map();
+let ALL = null, onExpire = null;
+export const setOnExpire = fn => { onExpire = fn; };   // fruto que ninguém pegou nem comeu (pode virar muda)              // id -> fruto
 let seq = 0, nextAt = 0;
 const season = now => (now / SEAS) % 4;
 
 /* sorteia um fruto perto de algum jogador (só onde alguém vê) e manda para todos */
 export function stepFruits(now, list, all) {
-  for (const [id, f] of fruits) if (now - f.t0 > f.life + 1500) fruits.delete(id);
+  ALL = all; for (const [id, f] of fruits) if (now - f.t0 > f.life + 1500) { fruits.delete(id); if (onExpire) onExpire(f); }
   if (now < nextAt || !list.length || fruits.size >= MAXF) return; nextAt = now + EVERY; if (Math.random() > .8) return;
   const me = list[(Math.random() * list.length) | 0], ph = season(now), c = [];
   for (const t of treeList()) {
@@ -35,3 +37,8 @@ export function pickFruit(me, id, now, send, all) {
   fruits.delete(f.id); me.inv[f.it] = Math.min(999, me.inv[f.it] + f.n);
   all({ t: 'fp', i: f.id }); send(me, { t: 'fg', k: f.it, n: f.n }); send(me, { t: 'inv', ...me.inv });
 }
+
+/* para os bichos: fruto pousado mais perto, pegar pelo id e comer (some para todos) */
+export const getFruit = id => { const f = fruits.get(id); return f && Date.now() - f.t0 > LAND ? f : null; };
+export function nearFruit(x, y, r) { let b = null, bd = r; const now = Date.now(); for (const f of fruits.values()) { if (now - f.t0 < LAND) continue; const d = Math.hypot(f.x - x, f.y - y); if (d < bd) { bd = d; b = f; } } return b; }
+export function eatFruit(id) { const f = getFruit(id); if (!f) return false; fruits.delete(id); if (ALL) ALL({ t: 'fp', i: id }); return true; }
