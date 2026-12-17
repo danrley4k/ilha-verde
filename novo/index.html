@@ -454,7 +454,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n208', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n209', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -602,8 +602,23 @@ const Wat = (() => {
   return { build, lily, fish, net: netFish, pat: null, t0: 0, v: 0, x: 0, dir: 1, n: 0, get at() { return at; }, get cm() { return cm; }, get fo() { return fo; }, get sp() { return sp; } };
 })();
 const GR = ['#3f7a2e', '#44822f', '#3b742b', '#478634'];
-const NOTREES = true;
-const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || Ter.gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return NOTREES ? 0 : h < 470 ? 1 : h < 590 ? 2 : 0; };   /* 1 árvore, 2 moita (NOTREES: mundo sem árvores; troque para false para voltar) */
+const NTREE = 160;   /* 8 espécies x 20 árvores, espalhadas (mesmo sorteio no cliente e no servidor) */
+let TSET = null;
+function treeSet(gmv) {
+  if (TSET) return TSET; if (!gmv || !gmv.length) return null;
+  for (const gap of [3, 2, 1]) {
+    const S = new Map(), pts = [];
+    for (let i = 0; i < 40000 && S.size < NTREE; i++) {
+      const tx = hi(i * 5 + 1, 77) % W, ty = hi(i * 9 + 2, 91) % H;
+      if (gmv[ty * W + tx] !== 1 || Math.abs(tx - 16) < 4 && Math.abs(ty - 25) < 4) continue;
+      let ok = true; for (const q of pts) if (Math.abs(q[0] - tx) < gap && Math.abs(q[1] - ty) < gap) { ok = false; break; }
+      if (!ok) continue; pts.push([tx, ty]); S.set(tx * 100000 + ty, (S.size) % 8);
+    }
+    if (S.size >= NTREE || gap === 1) { TSET = S; break; }
+  }
+  return TSET;
+}
+const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H) return 0; const S = treeSet(Ter.gm); return S && S.has(tx * 100000 + ty) ? 1 : 0; };   /* 1 árvore (sem moitas) */
 const treeHit = (x, y, r) => { const cx = Math.floor(x / T), cy = Math.floor(y / T); for (let ty = cy - 1; ty <= cy + 1; ty++) for (let tx = cx - 1; tx <= cx + 1; tx++) { if (obj(tx, ty) !== 1 || gone.has(tx * 100000 + ty)) continue; const qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return false; };   /* tronco da árvore (círculo); copa livre */
 const P = { x: SX, y: SY, dir: 1 };
 let keys = {}, jx = 0, jy = 0, KH = 0;   /* KH: há quantos segundos o teclado (WASD/setas) está pressionado */ const CTL = { eng: false, sx: 0, sy: 0 };
@@ -1047,7 +1062,7 @@ const ord = new Int32Array(8192), dl = new Float64Array(8192 * 3); let dn = 0; c
 const TREES = [],   /* só árvores de floresta de verdade (saíram: carvalho alto, cedro, outono, salgueiro) */
        BUSH = ['ft_arbusto1', 'ft_arbusto2'], TSP = [];
 window.__addTrees = sp => { TREES.length = 0; TSP.length = 0; for (const n in sp) { TSP.push(sp[n]); for (const v of sp[n]) TREES.push(v); } };   /* as 8 espécies do atlas novo substituem as 4 antigas (se o arquivo falhar, ficam as antigas) */   /* 10 espécies novas, cada uma com 8 direções sorteadas por árvore */
-const treeName = (hx, hy) => { if (!TSP.length) return null; const s = TSP[hi(hx, hy) % TSP.length]; return s[hi(hy + 5, hx + 11) % s.length]; };
+const treeName = (hx, hy) => { if (!TSP.length) return null; const S = treeSet(Ter.gm), sp = S ? S.get(Math.floor(hx / 64) * 100000 + Math.floor(hy / 64)) : 0, s = TSP[(sp == null ? hi(hx, hy) : sp) % TSP.length]; return s[hi(hy + 5, hx + 11) % s.length]; };
 /* copa transparente quando o jogador está atrás da árvore (como no jogo antigo): vai a 50% e volta devagar */
 const TFA = new Map();
 const treeFade = (nm, hx, hy) => {

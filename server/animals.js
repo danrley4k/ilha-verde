@@ -17,8 +17,23 @@ export function blocked(x, y) {   // mesma conta do jogo: água = bloqueado
 }
 const gm = new Uint8Array(fs.readFileSync(new URL('./gm.bin', import.meta.url)));   // 1 = grama (onde nascem árvores e moitas)
 const hi = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 22; };   // mesmo sorteio do jogo
-const NOTREES = true;
-export const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H || gm[ty * W + tx] === 0) return 0; const h = hi(tx * 7 + 1, ty * 13 + 5); return NOTREES ? 0 : h < 470 ? 1 : h < 590 ? 2 : 0; };   /* 1 árvore, 2 moita (NOTREES: mundo sem árvores; troque para false para voltar) */
+const NTREE = 160;   /* 8 espécies x 20 árvores, espalhadas (mesmo sorteio no cliente e no servidor) */
+let TSET = null;
+function treeSet(gmv) {
+  if (TSET) return TSET; if (!gmv || !gmv.length) return null;
+  for (const gap of [3, 2, 1]) {
+    const S = new Map(), pts = [];
+    for (let i = 0; i < 40000 && S.size < NTREE; i++) {
+      const tx = hi(i * 5 + 1, 77) % W, ty = hi(i * 9 + 2, 91) % H;
+      if (gmv[ty * W + tx] !== 1 || Math.abs(tx - 16) < 4 && Math.abs(ty - 25) < 4) continue;
+      let ok = true; for (const q of pts) if (Math.abs(q[0] - tx) < gap && Math.abs(q[1] - ty) < gap) { ok = false; break; }
+      if (!ok) continue; pts.push([tx, ty]); S.set(tx * 100000 + ty, (S.size) % 8);
+    }
+    if (S.size >= NTREE || gap === 1) { TSET = S; break; }
+  }
+  return TSET;
+}
+export const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H) return 0; const S = treeSet(gm); return S && S.has(tx * 100000 + ty) ? 1 : 0; };
 const trunk = (tx, ty) => [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10)];
 export const cut = new Map();   // árvores/moitas cortadas: chave -> hora do corte (rebrotam depois de REGROW)
 const REGROW = 10 * 60 * 1000;
