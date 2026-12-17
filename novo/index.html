@@ -452,7 +452,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n201', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n202', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); const gone = new Set(); let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -794,7 +794,7 @@ const Fall = (() => {
   const L = [], HOLD = 45, FADE = 3;   /* a árvore deitada com o toco fica 45 s no chão e some devagar */
   const hasF = nm => !!Ch.M.meta.frames[nm + '/fall/_/0'];
   return {
-    add(tx, ty) { if (obj(tx, ty) !== 1) return; const qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10); if (L.length > 24) L.shift(); const nm = treeName(qx | 0, qy | 0); L.push({ x: qx, y: qy, t: 0, s: qx >= P.x ? 1 : -1, nm, fr: hasF(nm) }); },
+    add(tx, ty) { if (obj(tx, ty) !== 1 || !TSP.length) return; const qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10); if (L.length > 24) L.shift(); const nm = treeName(qx | 0, qy | 0); L.push({ x: qx, y: qy, t: 0, s: qx >= P.x ? 1 : -1, nm, fr: hasF(nm) }); },
     tick(dt) { for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.t += dt; if (o.t > (o.fr ? 1.4 + HOLD + FADE : 1.5)) L.splice(i, 1); } },
     collect(cx, cy, vw, vh) { for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.x > cx - 200 && o.x < cx + vw + 200 && o.y > cy - 100 && o.y < cy + vh + 300) dpush(50000 + i, o.x, o.y); } },
     draw(i, x, y) {
@@ -1041,10 +1041,10 @@ let SHA = 1;   /* sombra dos animais: 0 desligada, 1 círculo, 2 projetada (sepa
 let WAT = 3;   /* água: 0 original, 1 degradê, 2 + brilhos, 3 + vitória-régia e peixes */
 let SHM = 1;   /* sombras: 0 desligado, 1 simples, 2 projetada */
 const ord = new Int32Array(8192), dl = new Float64Array(8192 * 3); let dn = 0; const dpush = (a, b, c) => { if (dn < 8192) { const k = dn++ * 3; dl[k] = a; dl[k + 1] = b; dl[k + 2] = c; } };
-const TREES = ['ft_pinho_alto', 'ft_betula', 'ft_faia', 'ft_bordo'],   /* só árvores de floresta de verdade (saíram: carvalho alto, cedro, outono, salgueiro) */
-       BUSH = ['ft_arbusto1', 'ft_arbusto2'], TSP = [['ft_pinho_alto'], ['ft_betula'], ['ft_faia'], ['ft_bordo']];
+const TREES = [],   /* só árvores de floresta de verdade (saíram: carvalho alto, cedro, outono, salgueiro) */
+       BUSH = ['ft_arbusto1', 'ft_arbusto2'], TSP = [];
 window.__addTrees = sp => { TREES.length = 0; TSP.length = 0; for (const n in sp) { TSP.push(sp[n]); for (const v of sp[n]) TREES.push(v); } };   /* as 8 espécies do atlas novo substituem as 4 antigas (se o arquivo falhar, ficam as antigas) */   /* 10 espécies novas, cada uma com 8 direções sorteadas por árvore */
-const treeName = (hx, hy) => { const s = TSP[hi(hx, hy) % TSP.length]; return s[hi(hy + 5, hx + 11) % s.length]; };
+const treeName = (hx, hy) => { if (!TSP.length) return null; const s = TSP[hi(hx, hy) % TSP.length]; return s[hi(hy + 5, hx + 11) % s.length]; };
 /* copa transparente quando o jogador está atrás da árvore (como no jogo antigo): vai a 50% e volta devagar */
 const TFA = new Map();
 const treeFade = (nm, hx, hy) => {
@@ -1085,7 +1085,7 @@ function draw(smp) {
   for (let a = 1; a < n; a++) { const v = ord[a], key = dl[v * 3 + 2]; let b = a - 1; while (b >= 0 && dl[ord[b] * 3 + 2] > key) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = v; }   /* ordenação por inserção: quase pronta (lista já vem por linhas), sem criar vetores */ const m2 = performance.now();
   if ((SHM || SHA) && Ch.ok) {
     sunUpdate(); ctx.fillStyle = 'rgba(0,0,0,.22)'; const proj = SHM === 2; if (proj) ctx.globalAlpha = SUN.a;
-    for (let ps = 0; ps < 3; ps++) { for (let k = 0; k < n; k++) { const i = ord[k], t = dl[i * 3]; if (t >= 10) { if (t < 40000 && (ps === 2 ? SHA === 2 : (ps === 0 && SHA === 1))) An.shadow(t - 10, (dl[i * 3 + 1] - cx) | 0, (dl[i * 3 + 2] - cy) | 0); continue; } if (t < 3 && SHM && ps < 2) { if ((t === 1) !== (ps === 0)) continue; if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } } }
+    for (let ps = 0; ps < 3; ps++) { for (let k = 0; k < n; k++) { const i = ord[k], t = dl[i * 3]; if (t >= 10) { if (t < 40000 && (ps === 2 ? SHA === 2 : (ps === 0 && SHA === 1))) An.shadow(t - 10, (dl[i * 3 + 1] - cx) | 0, (dl[i * 3 + 2] - cy) | 0); continue; } if (t < 3 && SHM && ps < 2) { if ((t === 1) !== (ps === 0)) continue; if (t === 1 && !TSP.length) continue; if (proj && t === 1 && SUN.a <= 0) continue; const x = (dl[i * 3 + 1] - cx) | 0, y = (dl[i * 3 + 2] - cy) | 0, hx = (x + cx) | 0, hy = (y + cy) | 0; Ch.shadow(t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], x, y, hi(hy, hx) & 7, t === 1 ? SHM : 1); } } }
     ctx.globalAlpha = 1;
   }
   const m2b = performance.now();
@@ -1097,7 +1097,7 @@ function draw(smp) {
     else if (t >= 50000) Fall.draw(t - 50000, x, y);
     else if (t >= 40000) Ex.draw(t - 40000, x, y);
     else if (t >= 10) An.draw(t - 10, x, y);
-    else if (t < 3 && Ch.ok) { const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0, nm = t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], ga = t === 1 ? treeFade(nm, hx, hy) : 1; if (ga < 1) ctx.globalAlpha = ga; Ch.prop(nm, xi, yi, hi(hy, hx) & 7, window.__lite && t === 1 && (Math.abs(hx - P.x) > 260 || Math.abs(hy - P.y) > 260)); if (ga < 1) ctx.globalAlpha = 1; }
+    else if (t < 3 && Ch.ok) { if (t === 1 && !TSP.length) continue; const xi = x | 0, yi = y | 0, hx = (xi + cx) | 0, hy = (yi + cy) | 0, nm = t === 1 ? treeName(hx, hy) : BUSH[hi(hx, hy) % BUSH.length], ga = t === 1 ? treeFade(nm, hx, hy) : 1; if (ga < 1) ctx.globalAlpha = ga; Ch.prop(nm, xi, yi, hi(hy, hx) & 7, t === 1 && (Math.abs(hx - P.x) > 260 || Math.abs(hy - P.y) > 260)); if (ga < 1) ctx.globalAlpha = 1; }
     else if (t === 1) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 30, 10, 32); ctx.fillStyle = '#1f5a22'; ctx.beginPath(); ctx.arc(x, y - 48, 26, 0, 6.283); ctx.fill(); }
     else if (t === 2) { ctx.fillStyle = '#2d6a25'; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fill(); }
     else if (Ch.ok) Ch.draw(x, y);
@@ -1455,6 +1455,7 @@ const UI = (() => {
     clearTimeout(hurtT); inv.meat += hr.carne; inv.leather += hr.couro; const m = '🥩 +' + hr.carne + ' carne' + (hr.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + hr.nome + ' → ' + m); toast(m);
   };
   Arrow.onHit = hunted;
+  const CHOP = new Map(), TREE_HITS = 5;   /* golpes de machado para derrubar uma árvore */
   function strike() {
     const w = Ch.WEAP[Ch.weap];
     if (w.id === 'bow') { const fx = P.fx || 0, fy = P.fy || 0; Arrow.shoot(fx || fy ? fx : 0, fx || fy ? fy : 1); return; }   /* arco: solta uma flecha de verdade (o dano vem quando ela acerta) */
@@ -1464,6 +1465,7 @@ const UI = (() => {
     const tg = w.id === 'axe' ? nearest(1) : w.id === 'facao' ? nearest(2) : null;
     if (w.id === 'pickaxe') return toast('Nenhuma pedra por aqui');
     if (!tg) return;
+    if (tg[2] === 1) { const kk = tg[0] * 100000 + tg[1], c = (CHOP.get(kk) || 0) + 1; if (c < TREE_HITS) { CHOP.set(kk, c); Ex.snd('machado', .8); toast('🪓 Golpe ' + c + '/' + TREE_HITS); return; } CHOP.delete(kk); }
     Ex.snd(w.id === 'axe' ? 'machado' : 'coletar', .8); gone.add(tg[0] * 100000 + tg[1]); Fall.add(tg[0], tg[1]); Net.cut(tg[0] * 100000 + tg[1]);
     if (tg[2] === 1) { inv.wood += 2; Chat.log('info', '🪵 +2 madeira'); toast('+2 madeira'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); }
   }
@@ -1720,14 +1722,14 @@ const Ex = (() => {
   const ffl = (t, s) => .55 + .45 * Math.sin(t * 9 + s) * Math.sin(t * 5.3 + s * 2.1) * .6 + .1 * Math.sin(t * 17 + s);
   function night(cx, cy) {
     const n = nightK(), du = duskK(), dw0 = dawnK(); if (n < .02 && du < .02 && dw0 < .02) return;
-    const Q = 4, dw = Math.ceil(vw / Q), dh = Math.ceil(vh / Q); if (!dC) { dC = document.createElement('canvas'); dG = dC.getContext('2d'); } if (dC.width !== dw || dC.height !== dh) { dC.width = dw; dC.height = dh; }
+    const Q = 6, dw = Math.ceil(vw / Q), dh = Math.ceil(vh / Q); if (!dC) { dC = document.createElement('canvas'); dG = dC.getContext('2d'); } if (dC.width !== dw || dC.height !== dh) { dC.width = dw; dC.height = dh; }
     const g = dG, L = lightSprite(), t = T0; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, dw, dh);
     if (n > .02) {
-      g.fillStyle = 'rgba(2,5,22,' + n + ')'; g.fillRect(0, 0, dw, dh); const vg = g.createRadialGradient(dw / 2, dh * .55, Math.min(dw, dh) * .22, dw / 2, dh * .55, Math.max(dw, dh) * .72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(2,5,26,' + (.4 * n).toFixed(3) + ')'); g.fillStyle = vg; g.fillRect(0, 0, dw, dh);
+      g.fillStyle = 'rgba(6,12,38,' + (n * .62).toFixed(3) + ')'; g.fillRect(0, 0, dw, dh); const vg = g.createRadialGradient(dw / 2, dh * .55, Math.min(dw, dh) * .22, dw / 2, dh * .55, Math.max(dw, dh) * .72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,8,30,' + (.22 * n).toFixed(3) + ')'); g.fillStyle = vg; g.fillRect(0, 0, dw, dh);
       g.globalCompositeOperation = 'destination-out'; g.imageSmoothingEnabled = true; const light = (x, y, r, a) => { g.globalAlpha = a; g.drawImage(L, (x - r) / Q, (y - r) / Q, r * 2 / Q, r * 2 / Q); };
       const px = P.x - cx, py = P.y - cy, lit = torchLit(); let near = lit; if (!near) for (const o of live()) if (o.k === 'fire' && !isOut(o) && Math.hypot(o.x - P.x, o.y - P.y) < 200) { near = true; break; }
       const dtt = Math.min(.1, Math.max(0, t - (night.t0 || t))); night.t0 = t; adapt = near ? Math.max(0, adapt - dtt / 2) : Math.min(1, adapt + dtt / 20);   /* os olhos se acostumam em ~20 s; fogo e tocha desfazem */
-      light(px, py - 30, 150 * (1 + .5 * adapt), (.5) * (.75 + .25 * adapt));
+      light(px, py - 30, 260 * (1 + .45 * adapt), .85 * (.8 + .2 * adapt)); light(px, py - 30, 120, .5);
       let tfl = 1; if (lit) {
         const k6 = Math.min(1, dtt * 5); const [ffx, ffy] = face(); tfx += (ffx - tfx) * k6; tfy += (ffy - tfy) * k6; tfl = clamp(.55 + .45 * ffl(t, 1.7) + .12, .12, 1); const cxp = px, cyp = py - 28, ff = ffl(t, 1.7);
         light(cxp, cyp, 95 * (.7 + .3 * tfl), .55 * tfl + .05); light(cxp + tfx * 62, cyp + tfy * 46, (225 + Math.sin(t * 9) * 6) * (.55 + .45 * tfl), (.95 * tfl + .05) * (.9 + .1 * ff)); light(cxp + tfx * 95, cyp + tfy * 70, 135 * (.6 + .4 * tfl), .8 * tfl * (.9 + .1 * ff)); }
