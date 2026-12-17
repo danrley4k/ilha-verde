@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n217', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n218', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -837,7 +837,7 @@ const Fall = (() => {
 })();
 /* frutos caindo (só visual, no cliente): no outono o castanheiro solta ouriços, a nogueira solta nozes e o abeto solta pinhas. A árvore balança, o fruto cai com gravidade, quica 2 vezes, o ouriço abre e some depois de alguns segundos */
 const Fruit = (() => {
-  const L = [], SH = new Map(), G = 340, N = 28, KIND = { castanheiro: ['fruto_ourico_fechado', 'fruto_ourico_aberto'], nogueira: ['fruto_noz', 'fruto_noz'], abeto: ['fruto_pinha', 'fruto_pinha'] }; let acc = 0;
+  const L = [], SH = new Map(), G = 340, N = 28, KIND = { castanheiro: [['fruto_ourico_fechado', 'fruto_ourico_aberto'], 'chestnut', 2], nogueira: [['fruto_noz', 'fruto_noz'], 'walnut', 1], abeto: [['fruto_pinha', 'fruto_pinha'], null, 0] }; let acc = 0;
   const pick = () => {
     const S = treeSet(Ter.gm); if (!S || !TSP.length || L.length >= N) return; const ph = seasonP(), c = [];
     for (const k of S.keys()) { const tx = Math.floor(k / 100000), ty = k % 100000, qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10);
@@ -849,9 +849,10 @@ const Fruit = (() => {
     }
     if (!c.length) return; const t = c[(Math.random() * c.length) | 0], q = Ch.fr(t[4], 0, true), hh = q ? q.f[3] : 120;
     SH.set(t[0], .7);   /* a árvore balança e, no meio do balanço, o fruto solta */
-    L.push({ k: t[0], x: t[1] + (Math.random() - .5) * 70, y: t[2] + 2 + Math.random() * 24, z: hh * (.35 + Math.random() * .35), vz: 0, d: .3 + Math.random() * .25, b: 0, rest: 0, a: KIND[t[3]], open: false });
+    L.push({ k: t[0], x: t[1] + (Math.random() - .5) * 70, y: t[2] + 2 + Math.random() * 24, z: hh * (.35 + Math.random() * .35), vz: 0, d: .3 + Math.random() * .25, b: 0, rest: 0, a: KIND[t[3]][0], it: KIND[t[3]][1], n: KIND[t[3]][2], life: KIND[t[3]][1] ? 25 : 10, open: false });
   };
   return {
+    list: () => L,
     shake(k) { const v = SH.get(k); return v > 0 ? Math.min(1, v / .45) : 0; },
     tick(dt) {
       acc += dt; if (acc > 1.1) { acc = 0; if (Math.random() < .8) pick(); }
@@ -859,12 +860,12 @@ const Fruit = (() => {
       for (let i = L.length - 1; i >= 0; i--) { const o = L[i];
         if (o.d > 0) { o.d -= dt; continue; }
         if (o.z > 0 || o.vz > 0) { o.vz -= G * dt; o.z += o.vz * dt; if (o.z <= 0) { o.z = 0; if (Math.abs(o.vz) > 40 && o.b < 2) { o.vz = -o.vz * .38; o.b++; } else { o.vz = 0; o.rest = 0; } } }
-        else { o.rest += dt; if (o.rest > .6) o.open = true; if (o.rest > 7) L.splice(i, 1); } }
+        else { o.rest += dt; if (o.rest > .6) o.open = true; if (o.it && o.rest > (o.it === 'chestnut' ? .7 : .4) && Math.abs(o.x - P.x) < 26 && Math.abs(o.y - P.y) < 22) { L.splice(i, 1); try { if (window.__pickFruit) window.__pickFruit(o.it, o.n); } catch (e) {} continue; } if (o.rest > o.life) L.splice(i, 1); } }
     },
     collect(cx, cy, vw, vh) { for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.d <= 0 && o.x > cx - 40 && o.x < cx + vw + 40 && o.y > cy - 40 && o.y < cy + vh + 140) dpush(70000 + i, o.x, o.y); } },
     draw(i, x, y) {
       const o = L[i]; if (!o) return; const xi = Math.round(x), yi = Math.round(y), r = Math.max(3, 7 - o.z / 14);
-      ctx.save(); const fade = o.rest > 5.5 ? Math.max(0, 1 - (o.rest - 5.5) / 1.5) : 1; ctx.globalAlpha = fade;
+      ctx.save(); const fade = o.rest > o.life - 1.5 ? Math.max(0, 1 - (o.rest - (o.life - 1.5)) / 1.5) : 1; ctx.globalAlpha = fade;
       ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(xi, yi, r, r * .42, 0, 0, 6.283); ctx.fill();
       const q = Ch.fr(o.open ? o.a[1] : o.a[0], 0, true);
       if (q) { const f = q.f; ctx.imageSmoothingEnabled = false; ctx.drawImage(q.im, f[0], f[1], f[2], f[3], xi + Math.round(q.ox * .5), yi - Math.round(o.z) + Math.round(q.oy * .5), f[2] >> 1, f[3] >> 1); }
@@ -1386,6 +1387,7 @@ const HUD = (() => {
   function paint() { $('php').textContent = Math.round(S.hp); $('pbar').style.width = S.hp + '%'; $('pxp').style.width = S.xp + '%'; $('pfood').textContent = Math.round(S.food); $('pwat').textContent = Math.round(S.wat); const t = Math.floor(S.t) % 1440; { const h = Math.floor(t / 60); $('dialt').textContent = ((h % 12) || 12) + ':' + String(t % 60).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); } }
   async function init() {
     const th0 = performance.now(); try { meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'HUD: não achei assets/atlas.json'); return; }
+    try { const T2 = await (await fetch(AS + 'trees2.json')).json(); Object.assign(meta.sprites, T2.sprites); Object.assign(meta.frames, T2.frames); meta.pages.V = { file: 'trees2.png' }; } catch (e) {}   /* ícones dos frutos */
     face(); $('ifood').appendChild(icon('hunger')); $('iwat').appendChild(icon('thirst'));
     const T = ['axe', 'pickaxe', 'spear', 'apple', 'bandage', 'rope', 'leather', 'coal', 'canteen', 'bone', 'feather', 'coin'], tl = $('tools'); tl.innerHTML = '';
     T.forEach((n, i) => { const d = document.createElement('div'); d.className = 'sl' + (i < 3 ? ' tl' : '') + (i === 0 ? ' eq' : ''); d.appendChild(icon(n)); if (i >= 3) { const b = document.createElement('b'); b.textContent = String(3 + i * 4); d.appendChild(b); } d.onclick = () => { if (i < 3) { tl.querySelectorAll('.eq').forEach(x => x.classList.remove('eq')); d.classList.add('eq'); } }; tl.appendChild(d); });
@@ -1402,7 +1404,7 @@ const HUD = (() => {
 
 /* ===== botões, configurações e vários toques ===== */
 const UI = (() => {
-  const $ = id => document.getElementById(id), box = document.querySelector('#npanel .box'), pnl = $('npanel'), inv = { wood: 0, fiber: 0, apple: 3, meat: 0, leather: 0, campfire: 0, bench: 0, plank: 0, rope: 0, raft: 1 }, TOOLS = ['axe', 'pickaxe', 'spear']; let eq = 0, auto = false, shield = false, tt = 0;
+  const $ = id => document.getElementById(id), box = document.querySelector('#npanel .box'), pnl = $('npanel'), inv = { wood: 0, fiber: 0, apple: 3, meat: 0, leather: 0, campfire: 0, bench: 0, plank: 0, rope: 0, raft: 1, chestnut: 0, walnut: 0 }, TOOLS = ['axe', 'pickaxe', 'spear']; let eq = 0, auto = false, shield = false, tt = 0;
   const cfg = (() => { try { return JSON.parse(localStorage.getItem('n_cfg') || '{}'); } catch (e) { return {}; } })();
   const save = () => { try { localStorage.setItem('n_cfg', JSON.stringify(cfg)); } catch (e) {} };
   window.__toast = m => toast(m);
@@ -1461,7 +1463,7 @@ const UI = (() => {
   const BI = [   /* chave, nome, descrição, tipo, ícone, índice da arma */
     ['axe', 'Machado', 'Corta árvores e machuca mais.', 'tool', 'axe', 0], ['pickaxe', 'Picareta', 'Quebra pedras.', 'tool', 'pickaxe', 1], ['spear', 'Lança', 'Ataque longo e forte.', 'tool', 'spear', 2],
     ['facao', 'Facão', 'Corta moitas e fibra.', 'tool', 'facao', 3], ['bow', 'Arco', 'Atire flechas à distância.', 'tool', 'flecha', 4], ['torch', 'Tocha', 'Ilumina a noite.', 'tool', 'tocha_chao', 5],
-    ['apple', 'Maçã', 'Comida: +10 de fome.', 'food', 'apple'], ['meat', 'Carne', 'Comida: +28 de fome.', 'food', 'meat1'], ['canteen', 'Cantil', 'Beba água: +15 de sede.', 'drink', 'canteen'],
+    ['apple', 'Maçã', 'Comida: +10 de fome.', 'food', 'apple'], ['meat', 'Carne', 'Comida: +28 de fome.', 'food', 'meat1'], ['chestnut', 'Castanha', 'Comida: +12 de fome. Cai dos ouriços do castanheiro, no outono.', 'food', 'fruto_ourico_aberto'], ['walnut', 'Noz', 'Comida: +10 de fome. Cai da nogueira, no outono.', 'food', 'fruto_noz'], ['canteen', 'Cantil', 'Beba água: +15 de sede.', 'drink', 'canteen'],
     ['bandage', 'Bandagem', 'Cura: +10 de vida.', 'heal', 'bandage'], ['campfire', 'Fogueira', 'Coloque no chão: ilumina, esquenta e assa carne.', 'place', 'campfogueira'], ['bench', 'Mesa de criação', 'Coloque no chão: com ela por perto se faz tábua e o barco.', 'place', 'campmesa'], ['plank', 'Tábua', 'Madeira serrada (para o barco).', 'res', 'plank_stack'], ['rope', 'Corda', 'Fibra trançada (para o barco).', 'res', 'rope'], ['wood', 'Madeira', 'Material de criação e lenha.', 'res', 'log'], ['fiber', 'Fibra', 'Material de criação.', 'res', 'fiber_icon'], ['leather', 'Couro', 'Material de criação.', 'res', 'leather']];
   const bagEl = (() => { const d = document.createElement('div'); d.id = 'bag'; document.body.appendChild(d); return d; })();
   let bagOpen = false, bsel = null, LAY = []; try { LAY = JSON.parse(localStorage.getItem('n_lay') || '[]'); if (!Array.isArray(LAY)) LAY = []; } catch (e) { LAY = []; }
@@ -1492,7 +1494,7 @@ const UI = (() => {
   function bact(a) {
     if (!bsel) return; const it = bit(bsel);
     if (a === 'eq') equip(it[5]); else if (a === 'uneq') equip(Ch.WEAP.length - 1);
-    else if (a === 'eat') { if (bsel === 'meat' && inv.meat > 0) { inv.meat--; HUD.S.food = Math.min(100, HUD.S.food + 28); Net.use('meat'); toast('Você comeu carne (+28)'); } else if (bsel === 'apple' && inv.apple > 0) { inv.apple--; HUD.S.food = Math.min(100, HUD.S.food + 10); Net.use('apple'); toast('Você comeu uma maçã (+10)'); } if (!(bcount(bsel) > 0)) bsel = null; }
+    else if (a === 'eat') { if (bsel === 'meat' && inv.meat > 0) { inv.meat--; HUD.S.food = Math.min(100, HUD.S.food + 28); Net.use('meat'); toast('Você comeu carne (+28)'); } else if (bsel === 'apple' && inv.apple > 0) { inv.apple--; HUD.S.food = Math.min(100, HUD.S.food + 10); Net.use('apple'); toast('Você comeu uma maçã (+10)'); } else if (bsel === 'chestnut' && inv.chestnut > 0) { inv.chestnut--; HUD.S.food = Math.min(100, HUD.S.food + 12); Net.use('chestnut'); toast('Você comeu uma castanha (+12)'); } else if (bsel === 'walnut' && inv.walnut > 0) { inv.walnut--; HUD.S.food = Math.min(100, HUD.S.food + 10); Net.use('walnut'); toast('Você comeu uma noz (+10)'); } if (!(bcount(bsel) > 0)) bsel = null; }
     else if (a === 'drink') drink(); else if (a === 'heal') heal(); else if (a === 'place') { Ex.place(bsel); bclose(); }
     brender();
   }
@@ -1560,7 +1562,8 @@ const UI = (() => {
     Ex.snd(w.id === 'axe' ? 'machado' : 'coletar', .8); gone.add(tg[0] * 100000 + tg[1]); Fall.add(tg[0], tg[1]); Net.cut(tg[0] * 100000 + tg[1]);
     if (tg[2] === 1) { inv.wood += 2; inv.fiber += 1; Chat.log('info', '🪵 +2 madeira · 🌿 +1 fibra'); toast('+2 madeira · +1 fibra'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); }
   }
-  window.__inv = () => inv; window.__setInv = m => { for (const k of ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft']) if (isFinite(m[k])) inv[k] = m[k] | 0; };   /* online: a mochila é a do servidor */
+  window.__inv = () => inv; window.__setInv = m => { for (const k of ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft', 'chestnut', 'walnut']) if (isFinite(m[k])) inv[k] = m[k] | 0; };
+  window.__pickFruit = (k, n) => { inv[k] = Math.min(999, (inv[k] | 0) + n); Net.send({ t: 'pf', k, n }); toast('+' + n + (k === 'chestnut' ? (n > 1 ? ' castanhas' : ' castanha') : ' noz')); if (bagOpen) brender(); };   /* pegou fruto do chão */   /* online: a mochila é a do servidor */
   window.__kill = m => { clearTimeout(hurtT); inv.meat += m.carne; inv.leather += m.couro; const t = '🥩 +' + m.carne + ' carne' + (m.couro ? ' · +1 couro' : ''); Chat.log('info', '⚔ Caçou: ' + m.nm + ' → ' + t); toast(t); };   /* online: caça confirmada pelo servidor */
   window.__dmgIn = m => { HUD.S.hp = Math.max(0, HUD.S.hp - m.d); HUD.S.hurtAt = performance.now(); toast('Ataque! -' + m.d + ' vida'); };   /* online: mordida de bicho */
   let bowT = 0;

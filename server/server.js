@@ -19,7 +19,7 @@ const metr = { sum: 0, n: 0, max: 0, bytes: 0, t0: Date.now() };   // medidor: t
 const store = load(), profiles = store.players;   // código do aparelho -> perfil salvo
 const sameMap = store.map === MAPID;   // mapa mudou: árvores cortadas e bichos antigos não valem
 if (sameMap) for (const [k, t] of store.cut) cut.set(k, t);
-const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft'];
+const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft', 'chestnut', 'walnut'];
 const cleanInv = i => { const o = {}; for (const k of ITEMS) o[k] = Math.floor(num(i && i[k], k === 'raft' ? 1 : 0, k === 'raft' ? 3 : 999, k === 'apple' ? 3 : k === 'raft' ? 1 : 0)); return o; };
 // estruturas colocadas (fogueira e mesa de criação): ficam no mundo para todos, guardadas no arquivo de salvamento
 const structs = new Map(); let nextSid = 1;
@@ -62,7 +62,7 @@ function hurt(p, d, by, atk) {   // tira vida; se zerar, quem morreu volta ao ce
 }
 const DMG = [14, 12, 24, 18, 16, 5, 6];   // dano por arma, na ordem do jogo: machado, picareta, lança, facão, arco, tocha, mãos
 const dmgOf = p => DMG[+p.wp] ?? 6;
-const USE = { meat: ['food', 28], apple: ['food', 10], drink: ['wat', 15], heal: ['hp', 10], cook: ['food', 40] };
+const USE = { meat: ['food', 28], apple: ['food', 10], chestnut: ['food', 12], walnut: ['food', 10], drink: ['wat', 15], heal: ['hp', 10], cook: ['food', 40] };
 
 wss.on('connection', ws => {
   let me = null;
@@ -119,9 +119,13 @@ wss.on('connection', ws => {
       const wait = m.k === 'heal' ? 20000 : m.k === 'drink' ? 1500 : 700;   // bandagem e cantil têm espera; beber na água é livre
       if (now - (me.useAt[m.k] || 0) < wait) { stat(me); return; } me.useAt[m.k] = now;
       if (m.k === 'cook') { const f = nearS(me, 'fire', 170); if (!f || f.ex <= now || me.inv.meat <= 0) { send(me, { t: 'inv', ...me.inv }); stat(me); return; } me.inv.meat--; send(me, { t: 'inv', ...me.inv }); }
-      if ((m.k === 'meat' || m.k === 'apple') && me.inv[m.k] <= 0) { send(me, { t: 'inv', ...me.inv }); stat(me); return; }   // sem o item: recusa e corrige o celular
-      if (m.k === 'meat' || m.k === 'apple') { me.inv[m.k]--; send(me, { t: 'inv', ...me.inv }); }
+      if ((m.k === 'meat' || m.k === 'apple' || m.k === 'chestnut' || m.k === 'walnut') && me.inv[m.k] <= 0) { send(me, { t: 'inv', ...me.inv }); stat(me); return; }   // sem o item: recusa e corrige o celular
+      if (m.k === 'meat' || m.k === 'apple' || m.k === 'chestnut' || m.k === 'walnut') { me.inv[m.k]--; send(me, { t: 'inv', ...me.inv }); }
       me[u[0]] = Math.min(100, me[u[0]] + u[1]); stat(me);
+    } else if (m.t === 'pf') {   // pegou fruto do chão (castanha/noz): só no outono (mesmo relógio das estações do cliente) e no máximo 3 por segundo
+      const now = Date.now(), ph = (now / 1440000) % 4, k = m.k, mx = k === 'chestnut' ? 3 : k === 'walnut' ? 1 : 0;
+      if (!mx || now - (me.useAt.pf || 0) < 330 || ph < .9 || ph > 2.3) { send(me, { t: 'inv', ...me.inv }); return; }
+      me.useAt.pf = now; me.inv[k] = Math.min(999, me.inv[k] + Math.max(1, Math.min(mx, m.n | 0))); send(me, { t: 'inv', ...me.inv });
     } else if (m.t === 'craft') {   // criar item (só perto da mesa, quando a receita pede)
       const r = RECIPES[String(m.r)], now = Date.now(); if (!r || now - (me.crT || 0) < 250) return; me.crT = now;
       const fail = msg => { send(me, { t: 'cr', m: msg }); send(me, { t: 'inv', ...me.inv }); };
