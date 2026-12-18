@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n243', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n244', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -708,7 +708,13 @@ const Ch = (() => {
   C.fr = (name, ph, still) => {
     let c = PC.get(name);
     if (!c) { const fs = [], a = M.meta.sprites[name].anchor, a0 = a; for (let i = 0; i < 8; i++) { const f = M.meta.frames[name + '/sway/_/' + i]; if (!f) break; const im = page(f[6]); if (!rdy(im)) return null; fs.push({ f, im, ox: f[4] - a[0], oy: f[5] - a[1], sh: [], last: null, blk: null }); } const r = M.meta.frames[name + '/rot/_/0']; if (!r) return null; const im = page(r[6]); if (!rdy(im)) return null; c = { rot: { f: r, im, ox: r[4] - a[0], oy: r[5] - a[1], sh: [], last: null, blk: null }, sw: fs }; const wd = []; if (window.__vento) for (let i = 0; i < 8; i++) { const f = M.meta.frames[name + '/wind/_/' + i]; if (!f) break; const im = page(f[6]); if (!rdy(im)) { wd.length = 0; break; } wd.push({ f, im, ox: f[4] - a0[0], oy: f[5] - a0[1], sh: [], last: null, blk: null, w: 1 }); } c.wd = wd; PC.set(name, c); }
-    if (!still && c.wd.length) return c.wd[(CW + ph) % c.wd.length];
+    if (!still && c.wd.length) {
+      if (window.__ventoK && window.__ventom) {   /* vento forte (real ou tempestade): quadros do vento médio, carregados quando precisa */
+        if (c.wm === undefined) { const wm = [], a1 = M.meta.sprites[name].anchor; let okk = true; for (let i = 0; i < 8; i++) { const f = M.meta.frames[name + '/windm/_/' + i]; if (!f) break; const im = page(f[6]); if (!rdy(im)) { okk = false; break; } wm.push({ f, im, ox: f[4] - a1[0], oy: f[5] - a1[1], sh: [], last: null, blk: null, w: 1 }); } if (okk) c.wm = wm; }
+        if (c.wm && c.wm.length) return c.wm[(CW + ph) % c.wm.length];
+      }
+      return c.wd[(CW + ph) % c.wd.length];
+    }
     return C.sway && !still && c.sw.length ? c.sw[(CT + ph) % c.sw.length] : c.rot;
   };
   C.propTr = (a, b, k, x, y) => {   /* troca de estação: toca o clipe a>b (9 quadros) conforme o progresso k (0 a 1), misturando dois quadros vizinhos; false se ainda não carregou */
@@ -808,7 +814,7 @@ const Ch = (() => {
   (async () => {
     const t0 = performance.now();
     try { M.meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'Personagem: ' + e); return; }
-    try { const T2 = await (await fetch(AS + 'trees2.json')).json(); Object.assign(M.meta.sprites, T2.sprites); Object.assign(M.meta.frames, T2.frames); M.meta.pages.V = { file: 'trees2.png' }; window.__newTrees = T2.species; try { const W2 = await (await fetch(AS + 'vento.json')).json(); Object.assign(M.meta.frames, W2.frames); M.meta.pages.W = { file: 'vento.png' }; window.__vento = true; } catch (e) { window.__vento = false; } try { const X2 = await (await fetch(AS + 'trans.json')).json(); Object.assign(M.meta.frames, X2.frames); Object.assign(M.meta.pages, X2.pages); window.__trans = true; } catch (e) { window.__trans = false; } } catch (e) { Chat.log('err', 'Árvores novas: ' + e); }
+    try { const T2 = await (await fetch(AS + 'trees2.json')).json(); Object.assign(M.meta.sprites, T2.sprites); Object.assign(M.meta.frames, T2.frames); M.meta.pages.V = { file: 'trees2.png' }; window.__newTrees = T2.species; try { const W2 = await (await fetch(AS + 'vento.json')).json(); Object.assign(M.meta.frames, W2.frames); M.meta.pages.W = { file: 'vento.png' }; window.__vento = true; } catch (e) { window.__vento = false; } try { const V2 = await (await fetch(AS + 'ventom.json')).json(); Object.assign(M.meta.frames, V2.frames); M.meta.pages.X = { file: 'ventom.png' }; window.__ventom = true; } catch (e) { window.__ventom = false; } try { const X2 = await (await fetch(AS + 'trans.json')).json(); Object.assign(M.meta.frames, X2.frames); Object.assign(M.meta.pages, X2.pages); window.__trans = true; } catch (e) { window.__trans = false; } } catch (e) { Chat.log('err', 'Árvores novas: ' + e); }
     try { const T3 = await (await fetch(AS + 'mato.json')).json(); Object.assign(M.meta.sprites, T3.sprites); Object.assign(M.meta.frames, T3.frames); M.meta.pages.M = { file: 'mato.png' }; window.__shr = T3.species; } catch (e) { Chat.log('err', 'Mato: ' + e); }
     /* centralização: o centro do corpo de cada animação medido nos pixels do atlas; só as que fugiam mais de 2 px do ponto do chão são deslocadas (dx, dy) */
     { const FX = { ft_carvalho_alto: { '*': [2, 0] }, ft_bordo: { '*': [-3, 0] }, ft_outono: { '*': [3, 0] }, woodpecker: { '*': [-3, 0] }, rabbit: { walk: [-6, -6], idle: [-6, -6], run: [-6, -6] }, hm: { eat: [2, 0], bandage: [2, 0], drinkc: [2, 0], workbench: [2, 0] }, hm_mach: { idle: [-2, 0], stand: [-2, 0], walk: [-2, 0], rattack: [-2, 0] } };
@@ -894,10 +900,10 @@ const Seca = (() => {
 
 /* ===== Poças e lagoas da chuva (n238): o servidor lê a chuva real e manda onde há água; aparecem, enchem e secam. O mar e os rios do mapa não mudam. ===== */
 const Poca = (() => {
-  const M = new Map(); let off = 0, real = 0, rain = 0, mm = 0;
+  const M = new Map(); let off = 0, real = 0, rain = 0, mm = 0, ws = 0;
   const lv = p => { const now = Date.now() + off; let k = Math.min(1, Math.max(0, (now - p.t0) / 90000)); if (p.end) k = Math.min(k, Math.max(0, 1 - (now - p.end) / 90000)); return k; };
   const hz2 = (a, b) => { let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  function net(m) { off = (m.now || Date.now()) - Date.now(); real = m.real ? 1 : 0; rain = m.rain ? 1 : 0; mm = m.m || 0; M.clear(); for (const q of m.pl || []) { const p = { id: q[0], x: q[1], y: q[2], r: q[3], t0: q[4], end: q[5], v: [] }; for (let i = 0; i < 14; i++) p.v.push(.82 + hz2(p.id * 31 + i, 7) * .36); M.set(p.id, p); } }
+  function net(m) { off = (m.now || Date.now()) - Date.now(); real = m.real ? 1 : 0; rain = m.rain ? 1 : 0; mm = m.m || 0; ws = m.ws || 0; M.clear(); for (const q of m.pl || []) { const p = { id: q[0], x: q[1], y: q[2], r: q[3], t0: q[4], end: q[5], v: [] }; for (let i = 0; i < 14; i++) p.v.push(.82 + hz2(p.id * 31 + i, 7) * .36); M.set(p.id, p); } }
   function blob(g, p, x, y, k, sq) { const n = p.v.length; g.beginPath(); for (let i = 0; i <= n; i++) { const a = (i % n) / n * 6.2832, r = p.r * k * p.v[i % n]; const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * sq; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); }
   const rc = (u, a) => { const c = Wat.ramp(u); return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')'; };
   function draw(g, cx, cy, vw, vh, tm, ice) {   /* mesma água do mar: degradê raso, riscos brancos que andam, brilhos em cruz e espuma na borda */
@@ -921,7 +927,7 @@ const Poca = (() => {
       if (k > .5 && Math.hypot(P.x - p.x, (P.y - p.y) / .6) < p.r * .9) window.__pocaW = true;   /* o jogador está na poça: pode beber */
     }
   }
-  return { net, draw, get real() { return real; }, get rain() { return rain; }, get m() { return mm; }, get n() { return M.size; }, M };
+  return { net, draw, get real() { return real; }, get rain() { return rain; }, get m() { return mm; }, get ws() { return ws; }, get n() { return M.size; }, M };
 })();
 
 const Fruit = (() => {
@@ -2128,7 +2134,8 @@ const Ex = (() => {
     for (let i = 0; i < n; i++) { const x = Math.random() * 256, y = Math.random() * 256; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx - len * .34, y + dy + len); g.stroke(); } } return ctx.createPattern(c, 'repeat'); }
   const wxState = () => { const b = Math.floor(Date.now() / 300000); return hz(b * 7 + 3) < .28 ? 1 : 0; };   /* a cada 5 min: ~28% de chance de chuva (igual para todos) */
   function rainTick(dt) {
-    RAIN.tg = CF().wx === 0 || snowK() > .02 ? 0 : (Poca.real ? Poca.rain : wxState()); RAIN.k += (RAIN.tg - RAIN.k) * Math.min(1, dt * .4); if (Math.abs(RAIN.k - RAIN.tg) < .004) RAIN.k = RAIN.tg;
+    RAIN.tg = CF().wx === 0 || snowK() > .02 ? 0 : (Poca.real ? Poca.rain : wxState());
+    { const ws = Poca.real ? Poca.ws : -1, on = window.__ventoK; window.__ventoK = ws >= 0 ? (on ? (ws >= 16 ? 1 : 0) : (ws >= 22 ? 1 : 0)) : (on ? (RAIN.k > .4 ? 1 : 0) : (RAIN.k > .7 ? 1 : 0)); }   /* n244: vento forte quando o vento real passa de ~22 km/h (ou, sem internet, na tempestade) */ RAIN.k += (RAIN.tg - RAIN.k) * Math.min(1, dt * .4); if (Math.abs(RAIN.k - RAIN.tg) < .004) RAIN.k = RAIN.tg;
     if (RAIN.k > .6 && CF().wx !== 0) { const bk = Math.floor(Date.now() / 12000); if (bk !== RAIN.tb) { RAIN.tb = bk; if (hz(bk * 13 + 5) < .55) { RAIN.ft = -hz(bk * 3 + 1) * 8; RAIN.pend = 1; } } }   /* raio: ~55% dos blocos de 12 s da tempestade */
     if (RAIN.pend && RAIN.ft >= 0) { RAIN.pend = 0; RAIN.flash = 1; RAIN.fl0 = 0; const bx = rnd(.1, .9) * vw, pts = [[bx, 0]]; let x = bx, y = 0, hh = rnd(vh * .5, vh * .85); while (y < hh) { y += rnd(14, 34); x += rnd(-20, 20); pts.push([x, y]); } RAIN.bolt = pts; RAIN.thT = rnd(.5, 2.6); }
     RAIN.ft += dt; if (RAIN.flash > 0) { RAIN.fl0 += dt; const f = RAIN.fl0; RAIN.flash = f < .12 ? 1 : f < .2 ? .25 : f < .3 ? .9 : Math.max(0, 1 - (f - .3) * 2.2); if (RAIN.flash <= 0) RAIN.bolt = null; }

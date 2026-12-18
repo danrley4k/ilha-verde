@@ -4,14 +4,14 @@
 const LAT = -23.55, LON = -46.63;                 // São Paulo
 const FETCH_MS = 20 * 60 * 1000, GROW_MS = 90000, MAXP = 12, MINSEP = 320;
 export const pools = new Map();                    // id -> { id, x, y, r, t0, end }
-export const clima = { m: .3, rain: 0, at: 0, real: false };
+export const clima = { m: .3, rain: 0, ws: 0, at: 0, real: false };
 let ENV = null, ALL = null, pid = 0, lastFetch = 0, lastSpawn = 0, lastShrink = 0;
 export const stress = new Map(), mortas = new Map();   // árvore (chave) -> estresse de sede 0..1 / hora da morte
 let lastSeca = 0, secaSig = '', wetC = null, wetPools = '';
 export const setAguaEnv = (env, all) => { ENV = env; ALL = all; };
 
 const pub = p => [p.id, p.x, p.y, p.r, p.t0, p.end || 0];
-export const aguaMsg = () => ({ t: 'agua', m: Math.round(clima.m * 100) / 100, rain: clima.rain, real: clima.real ? 1 : 0, now: Date.now(), pl: [...pools.values()].map(pub) });
+export const aguaMsg = () => ({ t: 'agua', m: Math.round(clima.m * 100) / 100, rain: clima.rain, ws: clima.ws, real: clima.real ? 1 : 0, now: Date.now(), pl: [...pools.values()].map(pub) });
 export const dumpAgua = () => ({ m: clima.m, pl: [...pools.values()].map(pub), st: [...stress.entries()].map(([k, v]) => [k, Math.round(v * 1000) / 1000]), dd: [...mortas.entries()] });
 export function loadAgua(d) { if (!d) return; for (const q of d.st || []) stress.set(q[0], q[1]); for (const q of d.dd || []) mortas.set(q[0], q[1]); if (typeof d.m === 'number') clima.m = d.m; for (const q of d.pl || []) { pools.set(q[0], { id: q[0], x: q[1], y: q[2], r: q[3], t0: q[4], end: q[5] || 0 }); if (q[0] > pid) pid = q[0]; } }
 const push = () => { if (ALL) ALL(aguaMsg()); };
@@ -29,12 +29,12 @@ export function poolNear(x, y, R) {
 async function fetchWx(now) {
   lastFetch = now;
   try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=precipitation&current=precipitation&past_days=3&forecast_days=1&timezone=UTC`;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=precipitation&current=precipitation,wind_speed_10m,wind_gusts_10m&past_days=3&forecast_days=1&timezone=UTC`;
     const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('http ' + r.status);
     const j = await r.json(), T = j.hourly.time, P = j.hourly.precipitation; let s = 0;
     for (let i = 0; i < T.length; i++) { const h = (now - Date.parse(T[i] + 'Z')) / 3600000; if (h < 0 || h > 72 || P[i] == null) continue; s += P[i] * Math.pow(.5, h / 36); }   // chuva de 36 horas atrás vale metade
-    clima.m = Math.max(0, Math.min(1, 1 - Math.exp(-s / 15))); clima.rain = (j.current && j.current.precipitation > .05) ? 1 : 0; clima.at = now; clima.real = true;
-    console.log('clima real: umidade', clima.m.toFixed(2), 'chovendo', clima.rain, '(', s.toFixed(1), 'mm ponderados )');
+    clima.m = Math.max(0, Math.min(1, 1 - Math.exp(-s / 15))); clima.rain = (j.current && j.current.precipitation > .05) ? 1 : 0; clima.ws = Math.round(Math.max(j.current.wind_speed_10m || 0, (j.current.wind_gusts_10m || 0) * .6)); clima.at = now; clima.real = true;
+    console.log('clima real: umidade', clima.m.toFixed(2), 'chovendo', clima.rain, 'vento', clima.ws, 'km/h', '(', s.toFixed(1), 'mm ponderados )');
   } catch (e) { console.log('clima: sem resposta (' + e.message + '), mantém a umidade anterior'); clima.real = false; }
   push();
 }
