@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n246', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n247', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1356,7 +1356,7 @@ const TREES = [],   /* só árvores de floresta de verdade (saíram: carvalho al
 const TORD = ['abeto', 'tilia', 'nogueira', 'alamo', 'castanheiro', 'olmo', 'freixo', 'carvalho', 'betula', 'faia', 'salgueiro'];   /* mesma ordem de antes: a espécie de cada árvore não muda */
 window.__addTrees = sp => { TREES.length = 0; TSP.length = 0; for (const n of TORD) { const o = sp[n]; if (!o) continue; TSP.push(o); for (const k of ['v', 'o', 'ox', 'i', 'n', 'f']) if (o[k] && !TREES.includes(o[k])) TREES.push(o[k]); } };
 /* estações: 4 estações de 1 dia do jogo (24 min) cada, todo mundo vê a mesma; cada árvore muda num horário um pouco diferente e a troca é suave (v verão, o outono, ox outono com frutos, n nua, i inverno com neve, f flor) */
-const SQ_DEC = [[0, 'v'], [1, 'o'], [1.75, 'n'], [2, 'i'], [3, 'f']], SQ_NOG = [[0, 'v'], [1, 'ox'], [1.45, 'o'], [1.75, 'n'], [2, 'i'], [3, 'f']], SQ_EVER = [[0, 'v'], [2, 'i'], [3, 'f']], TS = ['', '', 0], FADEK = .06;
+const SQ_DEC = [[0, 'v'], [1, 'o'], [1.75, 'n'], [2.3, 'i', .38], [3.35, 'f', .35]], SQ_NOG = [[0, 'v'], [1, 'ox'], [1.45, 'o'], [1.75, 'n'], [2.3, 'i', .38], [3.35, 'f', .35]], SQ_EVER = [[0, 'v'], [2.3, 'i', .38], [3.35, 'f', .35]], TS = ['', '', 0], FADEK = .06;
 let SPH = 0, SPT = 0; const SEASON_NAMES = ['Verão', 'Outono', 'Inverno', 'Primavera'];
 const seasonP = () => { const n = performance.now(); if (n - SPT > 400) { SPT = n; SPH = window.__estF != null ? window.__estF : (Date.now() / 1440000) % 4; } return SPH; };
 const treeSp = (hx, hy) => { if (!TSP.length) return null; const S = treeSet(Ter.gm), sp = S ? S.get(Math.floor(hx / 64) * 100000 + Math.floor(hy / 64)) : 0; return TSP[(sp == null ? hi(hx, hy) : sp) % TSP.length]; };
@@ -1365,7 +1365,7 @@ const treeStO = (o, hx, hy) => {   /* TS = [sprite agora, sprite seguinte, mistu
   if (!o) return null;
   const ph = (seasonP() + (hi(hy + 3, hx + 17) % 1000 / 1000 - .5) * .24 + 4) % 4, tb = o.ox ? SQ_NOG : o.o ? SQ_DEC : SQ_EVER;
   let i = tb.length - 1; while (i > 0 && ph < tb[i][0]) i--;
-  const nx = tb[(i + 1) % tb.length], end = i + 1 < tb.length ? nx[0] : 4, k = (ph - (end - FADEK)) / FADEK;
+  const nx = tb[(i + 1) % tb.length], end = i + 1 < tb.length ? nx[0] : 4, fw = nx[2] || FADEK, k = (ph - (end - fw)) / fw;   /* neve acumula nos galhos de 1.92 a 2.3 (junto com o chão) e derrete de 3.0 a 3.35 */
   TS[0] = o[tb[i][1]]; TS[1] = o[nx[1]]; TS[2] = k > 0 ? k : 0;
   if (Seca.dead.size || Seca.sick.size) {   /* seca: árvore morta fica seca o ano todo; doente amarela no verão */
     const key = Math.floor(hx / 64) * 100000 + Math.floor(hy / 64);
