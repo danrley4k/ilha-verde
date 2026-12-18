@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n241', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n242', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -632,6 +632,23 @@ function treeSet(gmv) {
 }
 const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H) return 0; const S = treeSet(Ter.gm); return S && S.has(tx * 100000 + ty) ? 1 : 0; };   /* 1 árvore (sem moitas) */
 const treeHit = (x, y, r) => { const cx = Math.floor(x / T), cy = Math.floor(y / T); for (let ty = cy - 1; ty <= cy + 1; ty++) for (let tx = cx - 1; tx <= cx + 1; tx++) { if (obj(tx, ty) !== 1 || gone.has(tx * 100000 + ty)) continue; const qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return Flora.adult(x, y, r) || Shr.hit(x, y, r) || Logs.hit(x, y, Math.min(r, 14)); };   /* tronco da árvore (círculo); copa livre */
+/* n242: diagnóstico de parede invisível. Quando algo bloqueia o personagem, o jogo avisa no chat o que é (árvore, muda, moita, toco ou água) e marca o lugar com um círculo vermelho por 4 s. */
+const BLK = (() => {
+  let at = -99, bx = 0, by = 0, ba = -99;
+  const why = (x, y, r) => {
+    const cx = Math.floor(x / T), cy = Math.floor(y / T);
+    for (let ty = cy - 1; ty <= cy + 1; ty++) for (let tx = cx - 1; tx <= cx + 1; tx++) { if (obj(tx, ty) !== 1 || gone.has(tx * 100000 + ty)) continue; const qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return ['árvore ' + (tx * 100000 + ty), qx, qy]; }
+    for (const o of Flora.sap) if (Math.abs(o.x - x) < r + 4 && Math.abs(o.y - y) < r + 4 && Flora.stage(o) === 2 && (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < r * r) return ['muda adulta #' + o.id + ' (' + o.sp + ')', o.x, o.y];
+    for (const k of Logs.keys()) { const o = Logs.at(k); if (o && (x - o.x) * (x - o.x) + (y - o.y) * (y - o.y) < 14 * 14) return ['toco ' + k, o.x, o.y]; }
+    if (Shr.hit(x, y, r)) return ['moita', x, y];
+    return null;
+  };
+  return {
+    blocked(x, y) { const n = performance.now(); if (n - at < 2500) return; const w = why(x, y, 20); if (!w) return; at = n; ba = n; bx = w[1]; by = w[2]; try { Chat.log('info', 'Bloqueio: ' + w[0]); } catch (e) {} },
+    water(x, y) { const n = performance.now(); if (n - at < 2500) return; at = n; ba = n; bx = x; by = y; try { Chat.log('info', 'Sem correr: é água aqui'); } catch (e) {} },
+    draw(g, cx, cy) { if (performance.now() - ba > 4000) return; g.save(); g.strokeStyle = '#ff3030'; g.lineWidth = 3; g.beginPath(); g.ellipse(bx - cx, by - cy, 22, 14, 0, 0, 6.283); g.stroke(); g.restore(); }
+  };
+})();
 const P = { x: SX, y: SY, dir: 1 };
 let keys = {}, jx = 0, jy = 0, KH = 0;   /* KH: há quantos segundos o teclado (WASD/setas) está pressionado */ const CTL = { eng: false, sx: 0, sy: 0 };
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
@@ -856,7 +873,7 @@ const Logs = (() => {
   const pos = k => { const tx = Math.floor(k / 100000), ty = k % 100000; return [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10), hi(tx, ty + 5) & 1 ? 1 : -1]; };
   return {
     add(k, old) { if (M.has(k)) return; const S = treeSet(Ter.gm), si = S ? S.get(k) : null, spn = TORD[(si == null ? 0 : si) % TORD.length]; const tx = Math.floor(k / 100000); if (!(k > 0) || k >= 9000000 || !(tx >= 0)) return; const q = pos(k); M.set(k, { x: q[0], y: q[1], s: q[2], sp: spn, t: old ? -99 : performance.now() / 1000 }); },
-    del(k) { M.delete(k); }, set(a) { M.clear(); for (const k of a) this.add(k, true); }, keys: () => [...M.keys()],
+    at: k => M.get(k), del(k) { M.delete(k); }, set(a) { M.clear(); for (const k of a) this.add(k, true); }, keys: () => [...M.keys()],
     hit(x, y, r) { if (!ok || !FR) return false; for (const o of M.values()) if ((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y) < r * r) return true; return false; },
     near(px, py, fx, fy) { let b = null, bd = 56; for (const [k, o] of M) { const dx = o.x - px, dy = o.y - py, d = Math.hypot(dx, dy); if (d < bd && (dx * fx + dy * fy) > -20) { bd = d; b = k; } } return b; },
     collect(cx, cy, vw, vh) { V.length = 0; for (const o of M.values()) if (o.x > cx - 80 && o.x < cx + vw + 80 && o.y > cy - 40 && o.y < cy + vh + 80) { V.push(o); dpush(55000 + V.length - 1, o.x, o.y); } },
@@ -1308,10 +1325,10 @@ function update(dt) {
   const sprint = !!keys.shift || sl > .85 || KH >= 1, k = 1 - Math.exp(-dt / .035); CTL.sx += (x - CTL.sx) * k; CTL.sy += (y - CTL.sy) * k; if (!x && !y && Math.hypot(CTL.sx, CTL.sy) < .08) CTL.sx = CTL.sy = 0;
   const len = Math.hypot(CTL.sx, CTL.sy); window.__mlen = P.mv ? Math.min(1, len) : 1; Ch.tick(dt); Net.tick(dt); Ex.tick(dt); An.tick(dt); Fall.tick(dt); Fruit.tick(dt); Tgt.tick(); Arrow.tick(dt); An.clock(dt);
   if (P.act) { P.mv = false; P.run = false; return; }
-  P.mv = len > (P.mv ? .04 : .1); P.run = P.mv && sprint && !P.inW && !P.rf;
+  P.mv = len > (P.mv ? .04 : .1); P.run = P.mv && sprint && !P.inW && !P.rf; if (P.mv && sprint && P.inW && !P.rf) BLK.water(P.x, P.y);
   if (P.mv) { P.fx = CTL.sx / len; P.fy = CTL.sy / len; P.dn = (Math.round(Math.atan2(CTL.sy, CTL.sx) / .7854) + 8) % 8; }
   P.inW = Ter.blocked(P.x, P.y) && !P.rf;
-  if (P.mv) { const sp = 80 * (P.run ? 1.6 : 1) * Math.min(1, len) * (P.inW ? .65 : 1); { const nx = Math.max(T, Math.min(W * T - T, P.x + CTL.sx / len * sp * dt)), ny = Math.max(T, Math.min(H * T - T, P.y + CTL.sy / len * sp * dt)), was = treeHit(P.x, P.y, 20); if (P.rf) { if (Ex.rok(nx, ny)) { P.x = nx; P.y = ny; } else if (Ex.rok(nx, P.y)) P.x = nx; else if (Ex.rok(P.x, ny)) P.y = ny; } else if (was || !treeHit(nx, ny, 20)) { P.x = nx; P.y = ny; } else if (!treeHit(nx, P.y, 20)) P.x = nx; else if (!treeHit(P.x, ny, 20)) P.y = ny; } P.inW = Ter.blocked(P.x, P.y) && !P.rf; }
+  if (P.mv) { const sp = 80 * (P.run ? 1.6 : 1) * Math.min(1, len) * (P.inW ? .65 : 1); { const nx = Math.max(T, Math.min(W * T - T, P.x + CTL.sx / len * sp * dt)), ny = Math.max(T, Math.min(H * T - T, P.y + CTL.sy / len * sp * dt)), was = treeHit(P.x, P.y, 20); if (P.rf) { if (Ex.rok(nx, ny)) { P.x = nx; P.y = ny; } else if (Ex.rok(nx, P.y)) P.x = nx; else if (Ex.rok(P.x, ny)) P.y = ny; } else if (was || !treeHit(nx, ny, 20)) { P.x = nx; P.y = ny; } else { BLK.blocked(nx, ny); if (!treeHit(nx, P.y, 20)) P.x = nx; else if (!treeHit(P.x, ny, 20)) P.y = ny; } } P.inW = Ter.blocked(P.x, P.y) && !P.rf; }
 }
 /* tela de carregamento: some quando personagem, animais e pré-carga terminarem (ou após 60 s, por segurança) */
 (() => { const L = document.getElementById('load'), B = document.getElementById('lbar'), X = document.getElementById('ltxt'), t0 = performance.now(); let off = false;
@@ -1397,6 +1414,7 @@ function draw(smp) {
     const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o === 1) dpush(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
   Poca.draw(ctx, cx, cy, vw, vh, m0, ICE);
+  BLK.draw(ctx, cx, cy);
   if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
   const PW = !!P.inW; window.__inW = PW;   /* personagem na água (flutuando): vale para beber */
   An.collect(cx, cy); Fall.collect(cx, cy, vw, vh); Logs.collect(cx, cy, vw, vh); Fruit.collect(cx, cy, vw, vh); Flora.collect(cx, cy, vw, vh); Shr.collect(cx, cy, vw, vh); Arrow.collect(cx, cy, vw, vh); dpush(3, P.x, P.y); Net.collect(cx, cy, vw, vh); Ex.collect(cx, cy, vw, vh); const m1 = performance.now();
