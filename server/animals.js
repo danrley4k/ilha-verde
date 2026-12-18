@@ -58,7 +58,7 @@ export function cutTree(p, key) {   // 1 cortou, 2 já estava cortada, 0 inváli
   if (key >= SH_KEY) { const q = shrubPos(key); if (!q || Math.hypot(q[0] - p.x, q[1] - p.y) > 260) return 0; if (cut.has(key)) return 2; cut.set(key, Date.now()); return 1; }   // moita ou cogumelo
   const tx = Math.floor(key / 100000), ty = key % 100000;
   if (!(key > 0) || !obj(tx, ty)) return 0;
-  const [qx, qy] = trunk(tx, ty); if (Math.hypot(qx - p.x, qy - p.y) > 260) return 0;
+  const [qx, qy] = trunk(tx, ty); if (Math.hypot(qx - p.x, qy - p.y) > 160) return 0;
   if (cut.has(key)) return 2; cut.set(key, Date.now()); logs.set(key, Date.now()); return 1;
 }
 export function removeLog(p, key) {   // 1 tirou o tronco e o toco, 0 inválido
