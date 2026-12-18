@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n240', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n241', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -857,14 +857,13 @@ const Logs = (() => {
   return {
     add(k, old) { if (M.has(k)) return; const S = treeSet(Ter.gm), si = S ? S.get(k) : null, spn = TORD[(si == null ? 0 : si) % TORD.length]; const tx = Math.floor(k / 100000); if (!(k > 0) || k >= 9000000 || !(tx >= 0)) return; const q = pos(k); M.set(k, { x: q[0], y: q[1], s: q[2], sp: spn, t: old ? -99 : performance.now() / 1000 }); },
     del(k) { M.delete(k); }, set(a) { M.clear(); for (const k of a) this.add(k, true); }, keys: () => [...M.keys()],
-    hit(x, y, r) { for (const o of M.values()) if ((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y) < r * r) return true; return false; },
+    hit(x, y, r) { if (!ok || !FR) return false; for (const o of M.values()) if ((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y) < r * r) return true; return false; },
     near(px, py, fx, fy) { let b = null, bd = 56; for (const [k, o] of M) { const dx = o.x - px, dy = o.y - py, d = Math.hypot(dx, dy); if (d < bd && (dx * fx + dy * fy) > -20) { bd = d; b = k; } } return b; },
     collect(cx, cy, vw, vh) { V.length = 0; for (const o of M.values()) if (o.x > cx - 80 && o.x < cx + vw + 80 && o.y > cy - 40 && o.y < cy + vh + 80) { V.push(o); dpush(55000 + V.length - 1, o.x, o.y); } },
     draw(i, x, y) {
       const o = V[i]; if (!o || !ok || !FR) return; const xi = Math.round(x), yi = Math.round(y); ctx.imageSmoothingEnabled = false;
       const F = FR[o.sp] || FR.carvalho, a = F.toco; ctx.drawImage(img, a[0], a[1], a[2], a[3], xi - (a[2] >> 1), yi - a[3] + 4, a[2], a[3]);
-      if (performance.now() / 1000 - o.t < 1.5) return;   /* o tronco só aparece depois que a árvore bate no chão */
-      const g = F.tronco; ctx.save(); ctx.translate(xi + o.s * 38, yi + 4); ctx.scale(o.s, 1); ctx.drawImage(img, g[0], g[1], g[2], g[3], -(g[2] >> 1), -g[3] + 2, g[2], g[3]); ctx.restore();
+      /* n241: só o toco (o tronco que já é da árvore) fica no chão; o tronco deitado não aparece mais */
     }
   };
 })();
