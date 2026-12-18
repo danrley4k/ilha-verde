@@ -51,15 +51,20 @@ export const treeList = () => {   // [chave, espécie (0..6), x, y, desvio da es
 };
 export const cut = new Map();   // árvores/moitas cortadas: chave -> hora do corte (rebrotam depois de REGROW)
 const REGROW = 10 * 60 * 1000;
+export const logs = new Map();   // árvores derrubadas: o toco e o tronco ficam no chão até um jogador tirar (e a árvore só rebrota depois disso)
 import { shrubPos, SH_KEY } from './shrubs.js';
 export function cutTree(p, key) {   // 1 cortou, 2 já estava cortada, 0 inválido
   if (key >= SH_KEY) { const q = shrubPos(key); if (!q || Math.hypot(q[0] - p.x, q[1] - p.y) > 260) return 0; if (cut.has(key)) return 2; cut.set(key, Date.now()); return 1; }   // moita ou cogumelo
   const tx = Math.floor(key / 100000), ty = key % 100000;
   if (!(key > 0) || !obj(tx, ty)) return 0;
   const [qx, qy] = trunk(tx, ty); if (Math.hypot(qx - p.x, qy - p.y) > 260) return 0;
-  if (cut.has(key)) return 2; cut.set(key, Date.now()); return 1;
+  if (cut.has(key)) return 2; cut.set(key, Date.now()); logs.set(key, Date.now()); return 1;
 }
-export function regrow(broadcast) { const now = Date.now(); for (const [k, t] of cut) if (now - t > REGROW) { cut.delete(k); broadcast({ t: 'tg', k, g: 0 }); } }
+export function removeLog(p, key) {   // 1 tirou o tronco e o toco, 0 inválido
+  if (!logs.has(key)) return 0; const tx = Math.floor(key / 100000), ty = key % 100000, [qx, qy] = trunk(tx, ty);
+  if (Math.hypot(qx - p.x, qy - p.y) > 200) return 0; logs.delete(key); cut.set(key, Date.now()); return 1;
+}
+export function regrow(broadcast) { const now = Date.now(); for (const [k, t] of cut) if (now - t > REGROW && !logs.has(k)) { cut.delete(k); broadcast({ t: 'tg', k, g: 0 }); } }
 function findTree(x, y, rad, minD, fx, fy) {
   const cx = Math.floor(x / T), cy = Math.floor(y / T); let best = null, bn = 0;
   for (let ty = cy - rad; ty <= cy + rad; ty++) for (let tx = cx - rad; tx <= cx + rad; tx++) {

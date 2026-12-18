@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n231', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n232', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -631,7 +631,7 @@ function treeSet(gmv) {
   return TSET;
 }
 const obj = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= W || ty >= H) return 0; const S = treeSet(Ter.gm); return S && S.has(tx * 100000 + ty) ? 1 : 0; };   /* 1 árvore (sem moitas) */
-const treeHit = (x, y, r) => { const cx = Math.floor(x / T), cy = Math.floor(y / T); for (let ty = cy - 1; ty <= cy + 1; ty++) for (let tx = cx - 1; tx <= cx + 1; tx++) { if (obj(tx, ty) !== 1 || gone.has(tx * 100000 + ty)) continue; const qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return Flora.adult(x, y, r) || Shr.hit(x, y, r); };   /* tronco da árvore (círculo); copa livre */
+const treeHit = (x, y, r) => { const cx = Math.floor(x / T), cy = Math.floor(y / T); for (let ty = cy - 1; ty <= cy + 1; ty++) for (let tx = cx - 1; tx <= cx + 1; tx++) { if (obj(tx, ty) !== 1 || gone.has(tx * 100000 + ty)) continue; const qx = tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), qy = ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return Flora.adult(x, y, r) || Shr.hit(x, y, r) || Logs.hit(x, y, Math.min(r, 14)); };   /* tronco da árvore (círculo); copa livre */
 const P = { x: SX, y: SY, dir: 1 };
 let keys = {}, jx = 0, jy = 0, KH = 0;   /* KH: há quantos segundos o teclado (WASD/setas) está pressionado */ const CTL = { eng: false, sx: 0, sy: 0 };
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
@@ -841,6 +841,24 @@ const Fall = (() => {
       ctx.save(); ctx.translate(xi, yi); ctx.rotate(ang + o.s * bounce); if (o.t > 1.1) ctx.globalAlpha = Math.max(0, 1 - (o.t - 1.1) / .4);
       try { Ch.prop(o.nm, 0, 0, hi(hy, hx) & 7); } catch (e) {}
       ctx.restore();
+    }
+  };
+})();
+/* árvore derrubada: o toco e o tronco ficam no chão até o jogador tirar com o machado (3 golpes); a árvore só rebrota depois disso */
+const Logs = (() => {
+  const M = new Map(), V = [], img = new Image(); let ok = false, FR = null; img.onload = () => { ok = true; }; img.src = '../assets/lenha.png'; fetch('../assets/lenha.json').then(r => r.json()).then(j => { FR = j; }).catch(() => {});
+  const pos = k => { const tx = Math.floor(k / 100000), ty = k % 100000; return [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10), hi(tx, ty + 5) & 1 ? 1 : -1]; };
+  return {
+    add(k, old) { if (M.has(k)) return; const tx = Math.floor(k / 100000); if (!(k > 0) || k >= 9000000 || !(tx >= 0)) return; const q = pos(k); M.set(k, { x: q[0], y: q[1], s: q[2], t: old ? -99 : performance.now() / 1000 }); },
+    del(k) { M.delete(k); }, set(a) { M.clear(); for (const k of a) this.add(k, true); }, keys: () => [...M.keys()],
+    hit(x, y, r) { for (const o of M.values()) if ((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y) < r * r) return true; return false; },
+    near(px, py, fx, fy) { let b = null, bd = 56; for (const [k, o] of M) { const dx = o.x - px, dy = o.y - py, d = Math.hypot(dx, dy); if (d < bd && (dx * fx + dy * fy) > -20) { bd = d; b = k; } } return b; },
+    collect(cx, cy, vw, vh) { V.length = 0; for (const o of M.values()) if (o.x > cx - 80 && o.x < cx + vw + 80 && o.y > cy - 40 && o.y < cy + vh + 80) { V.push(o); dpush(55000 + V.length - 1, o.x, o.y); } },
+    draw(i, x, y) {
+      const o = V[i]; if (!o || !ok || !FR) return; const xi = Math.round(x), yi = Math.round(y); ctx.imageSmoothingEnabled = false;
+      const a = FR.toco; ctx.drawImage(img, a[0], a[1], a[2], a[3], xi - 25, yi - 44, a[2], a[3]);
+      if (performance.now() / 1000 - o.t < 1.5) return;   /* o tronco só aparece depois que a árvore bate no chão */
+      const g = FR.tronco; ctx.save(); ctx.translate(xi + o.s * 38, yi + 4); ctx.scale(o.s, 1); ctx.drawImage(img, g[0], g[1], g[2], g[3], -38, -33, g[2], g[3]); ctx.restore();
     }
   };
 })();
@@ -1330,7 +1348,7 @@ function draw(smp) {
   }
   if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
   const PW = !!P.inW; window.__inW = PW;   /* personagem na água (flutuando): vale para beber */
-  An.collect(cx, cy); Fall.collect(cx, cy, vw, vh); Fruit.collect(cx, cy, vw, vh); Flora.collect(cx, cy, vw, vh); Shr.collect(cx, cy, vw, vh); Arrow.collect(cx, cy, vw, vh); dpush(3, P.x, P.y); Net.collect(cx, cy, vw, vh); Ex.collect(cx, cy, vw, vh); const m1 = performance.now();
+  An.collect(cx, cy); Fall.collect(cx, cy, vw, vh); Logs.collect(cx, cy, vw, vh); Fruit.collect(cx, cy, vw, vh); Flora.collect(cx, cy, vw, vh); Shr.collect(cx, cy, vw, vh); Arrow.collect(cx, cy, vw, vh); dpush(3, P.x, P.y); Net.collect(cx, cy, vw, vh); Ex.collect(cx, cy, vw, vh); const m1 = performance.now();
   if (SW > 0) { const a = Math.atan2(P.fy || 1, P.fx || 0), k = 1 - SW / .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.globalAlpha = SW / .25; ctx.beginPath(); ctx.arc(P.x - cx, P.y - cy - 18, 42, a - 1 + k * 2, a - .4 + k * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const n = dn; for (let i = 0; i < n; i++) ord[i] = i;
   for (let a = 1; a < n; a++) { const v = ord[a], key = dl[v * 3 + 2]; let b = a - 1; while (b >= 0 && dl[ord[b] * 3 + 2] > key) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = v; }   /* ordenação por inserção: quase pronta (lista já vem por linhas), sem criar vetores */ const m2 = performance.now();
@@ -1350,6 +1368,7 @@ function draw(smp) {
     else if (t >= 70000) Fruit.draw(t - 70000, x, y);
     else if (t >= 65000) Shr.drawM(t - 65000, x, y);
     else if (t >= 60000) Shr.drawS(t - 60000, x, y);
+    else if (t >= 55000) Logs.draw(t - 55000, x, y);
     else if (t >= 50000) Fall.draw(t - 50000, x, y);
     else if (t >= 40000) Ex.draw(t - 40000, x, y);
     else if (t >= 10) An.draw(t - 10, x, y);
@@ -1448,7 +1467,9 @@ const Net = (() => {
       else if (m.t === 'dgx') { Flora.goneD(m.i); }
       else if (m.t === 'xh') { try { window.__toast('🪓 Golpe ' + m.h + '/5'); } catch (e) {} }
       else if (m.t === 'fg') { try { window.__toast('+' + m.n + (m.k === 'chestnut' ? (m.n > 1 ? ' castanhas' : ' castanha') : ' noz')); } catch (e) {} }
-      else if (m.t === 'tg') { if (m.g) { if (!gone.has(m.k)) Fall.add(Math.floor(m.k / 100000), m.k % 100000); gone.add(m.k); } else gone.delete(m.k); }
+      else if (m.t === 'tg') { if (m.g) { if (!gone.has(m.k)) Fall.add(Math.floor(m.k / 100000), m.k % 100000); gone.add(m.k); if (m.k < 9000000 && obj(Math.floor(m.k / 100000), m.k % 100000) === 1) Logs.add(m.k); } else { gone.delete(m.k); Logs.del(m.k); } }
+      else if (m.t === 'logs') Logs.set(m.g);
+      else if (m.t === 'lg') { if (m.g) Logs.add(m.k); else Logs.del(m.k); }
       else if (m.t === 'st') { const S = HUD.S; if (m.hp < S.hp - .5) S.hurtAt = performance.now(); if (m.a) { try { window.__toast('Ataque! -' + m.a + ' vida'); } catch (e) {} } S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
       else if (m.t === 'inv') { try { window.__setInv(m); } catch (e) {} }
       else if (m.t === 'pg') { ping = Math.round(performance.now() - m.n); }
@@ -1739,11 +1760,12 @@ const UI = (() => {
       if (sh && Shr.fruiting(sh.sp, ph) && !Shr.picked(sh.key)) { Ex.snd('coletar', .7); if (Net.live()) Net.send({ t: 'pm', k: sh.key }); else { Shr.pk([sh.key]); const n = 2 + (Math.random() * 3 | 0); const IT = sh.sp === 0 ? 'hazelnut' : sh.sp === 4 ? 'raspberry' : sh.sp === 9 ? 'blueberry' : 'blackberry'; inv[IT] += n; toast('+' + n + ' ' + ({ hazelnut: 'avelãs', raspberry: 'framboesas', blueberry: 'mirtilos', blackberry: 'amoras' })[IT]); } return; } }
     if (w.id === 'facao') { const sh = Shr.near(P.x, P.y, P.fx || 0, P.fy || 1, false); if (sh) { Ex.snd('coletar', .8); gone.add(sh.key); Net.cut(sh.key); inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); return; } }
     { const sp = (w.id === 'axe' || w.id === 'facao') && Net.live() ? Flora.near(P.x, P.y, P.fx || 0, P.fy || 1) : null; if (sp && (w.id === 'axe' || Flora.stage(sp) < 2)) { Ex.snd(w.id === 'axe' ? 'machado' : 'coletar', .8); Net.send({ t: 'xs', i: sp.id }); return; } }   /* muda ou árvore nascida no jogo (o servidor conta os golpes) */
+    if (w.id === 'axe') { const lk = Logs.near(P.x, P.y, P.fx || 0, P.fy || 1); if (lk != null) { const c = (CHOP.get(lk) || 0) + 1; if (c < 3) { CHOP.set(lk, c); Ex.snd('machado', .8); toast('🪓 Tronco ' + c + '/3'); return; } CHOP.delete(lk); Ex.snd('machado', .8); if (Net.live()) Net.send({ t: 'xl', k: lk }); else { Logs.del(lk); inv.wood += 3; } toast('+3 madeira'); return; } }   /* toco e tronco no chão: 3 golpes para tirar */
     const tg = w.id === 'axe' ? nearest(1) : w.id === 'facao' ? nearest(2) : null;
     if (w.id === 'pickaxe') return toast('Nenhuma pedra por aqui');
     if (!tg) return;
     if (tg[2] === 1) { const kk = tg[0] * 100000 + tg[1], c = (CHOP.get(kk) || 0) + 1; if (c < TREE_HITS) { CHOP.set(kk, c); Ex.snd('machado', .8); toast('🪓 Golpe ' + c + '/' + TREE_HITS); return; } CHOP.delete(kk); }
-    Ex.snd(w.id === 'axe' ? 'machado' : 'coletar', .8); gone.add(tg[0] * 100000 + tg[1]); Fall.add(tg[0], tg[1]); Net.cut(tg[0] * 100000 + tg[1]);
+    Ex.snd(w.id === 'axe' ? 'machado' : 'coletar', .8); gone.add(tg[0] * 100000 + tg[1]); Fall.add(tg[0], tg[1]); if (tg[2] === 1) Logs.add(tg[0] * 100000 + tg[1]); Net.cut(tg[0] * 100000 + tg[1]);
     if (tg[2] === 1) { inv.wood += 2; inv.fiber += 1; Chat.log('info', '🪵 +2 madeira · 🌿 +1 fibra'); toast('+2 madeira · +1 fibra'); } else { inv.fiber += 1; Chat.log('info', '🌿 +1 fibra'); toast('+1 fibra'); }
   }
   window.__inv = () => inv; window.__setInv = m => { for (const k of ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft', 'chestnut', 'walnut', 'blackberry', 'hazelnut', 'boleto', 'amanita', 'raspberry', 'blueberry']) if (isFinite(m[k])) inv[k] = m[k] | 0; };
@@ -1771,9 +1793,9 @@ const UI = (() => {
   addEventListener('keydown', e => { if (e.code === 'Space') attack(); if (e.key === 'Escape') { close(); bclose(); } if ((e.key === 'b' || e.key === 'i') && !e.repeat) bag(); });
   /* save automático: posição, status, hora do dia, arma, mochila, árvores cortadas e pisos; grava a cada 4 s e ao sair da página */
   const SK = 'n_save';
-  try { const d = JSON.parse(localStorage.getItem(SK) || 'null'); if (d) { if (isFinite(d.x) && isFinite(d.y)) { P.x = d.x; P.y = d.y; P.dir = d.dir == null ? P.dir : d.dir; } if (d.S) for (const k of ['hp', 'food', 'wat', 'xp', 't']) if (isFinite(d.S[k])) HUD.S[k] = d.S[k]; if (d.inv) { inv.wood = d.inv.wood | 0; inv.fiber = d.inv.fiber | 0; for (const k of ['campfire', 'bench', 'plank', 'rope']) inv[k] = d.inv[k] | 0; inv.raft = Math.max(1, Math.min(3, d.inv.raft | 0 || 1)); } for (const g of d.gone || []) gone.add(g); for (const f of d.floors || []) floors.add(f); if (d.weap != null && Ch.WEAP && Ch.WEAP[d.weap]) { Ch.weap = d.weap; try { equip(d.weap); } catch (e) {} } Chat.log('info', '💾 Save carregado'); } } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem(SK) || 'null'); if (d) { if (isFinite(d.x) && isFinite(d.y)) { P.x = d.x; P.y = d.y; P.dir = d.dir == null ? P.dir : d.dir; } if (d.S) for (const k of ['hp', 'food', 'wat', 'xp', 't']) if (isFinite(d.S[k])) HUD.S[k] = d.S[k]; if (d.inv) { inv.wood = d.inv.wood | 0; inv.fiber = d.inv.fiber | 0; for (const k of ['campfire', 'bench', 'plank', 'rope']) inv[k] = d.inv[k] | 0; inv.raft = Math.max(1, Math.min(3, d.inv.raft | 0 || 1)); } for (const g of d.gone || []) gone.add(g); for (const g of d.logs || []) Logs.add(g, true); for (const f of d.floors || []) floors.add(f); if (d.weap != null && Ch.WEAP && Ch.WEAP[d.weap]) { Ch.weap = d.weap; try { equip(d.weap); } catch (e) {} } Chat.log('info', '💾 Save carregado'); } } catch (e) {}
   if (P.x < T * 2 || P.y < T * 2 || P.x > (W - 2) * T || P.y > (H - 2) * T || Ter.blocked(P.x, P.y)) { P.x = SX; P.y = SY; }   /* save antigo de mundo maior: volta ao centro */
-  const saveGame = () => { if (window.__noSave) return; try { localStorage.setItem(SK, JSON.stringify({ x: Math.round(P.x), y: Math.round(P.y), dir: P.dir, S: { hp: HUD.S.hp, food: HUD.S.food, wat: HUD.S.wat, xp: HUD.S.xp, t: HUD.S.t }, inv, gone: [...gone], floors: [...floors], weap: Ch.weap })); } catch (e) {} };
+  const saveGame = () => { if (window.__noSave) return; try { localStorage.setItem(SK, JSON.stringify({ x: Math.round(P.x), y: Math.round(P.y), dir: P.dir, S: { hp: HUD.S.hp, food: HUD.S.food, wat: HUD.S.wat, xp: HUD.S.xp, t: HUD.S.t }, inv, gone: [...gone], logs: Logs.keys(), floors: [...floors], weap: Ch.weap })); } catch (e) {} };
   setInterval(saveGame, 4000); addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   window.__save = saveGame;
   /* auto atualizar: checa versão nova ao abrir e a cada 90 s; avisa, salva e recarrega em 10 s */

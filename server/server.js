@@ -3,7 +3,7 @@
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import { initFish, stepFish, nearFish } from './fish.js';
-import { setPoison, setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, popAnimals, animalInfo, cut, cutTree, regrow, obj, blocked } from './animals.js';
+import { setPoison, setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, popAnimals, animalInfo, cut, cutTree, removeLog, logs, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
 import { stepFruits, fruitsFor, pickFruit, nearFruit, getFruit, eatFruit, setOnExpire } from './fruits.js';
 import { pickMato, pkList, nearMato, getMato, eatMato, setMatoEnv } from './shrubs.js';
@@ -21,7 +21,7 @@ const players = new Map();                  // id -> jogador
 const metr = { sum: 0, n: 0, max: 0, bytes: 0, t0: Date.now() };   // medidor: tempo de cada ciclo e bytes enviados (zera a cada leitura do health)
 const store = load(), profiles = store.players;   // código do aparelho -> perfil salvo
 const sameMap = store.map === MAPID;   // mapa mudou: árvores cortadas e bichos antigos não valem
-if (sameMap) for (const [k, t] of store.cut) cut.set(k, t);
+if (sameMap) { for (const [k, t] of store.cut) cut.set(k, t); for (const [k, t] of store.logs || []) logs.set(k, t); }
 const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft', 'chestnut', 'walnut', 'blackberry', 'hazelnut', 'boleto', 'amanita', 'raspberry', 'blueberry'];
 const cleanInv = i => { const o = {}; for (const k of ITEMS) o[k] = Math.floor(num(i && i[k], k === 'raft' ? 1 : 0, k === 'raft' ? 3 : 999, k === 'apple' ? 3 : k === 'raft' ? 1 : 0)); return o; };
 // estruturas colocadas (fogueira e mesa de criação): ficam no mundo para todos, guardadas no arquivo de salvamento
@@ -37,7 +37,7 @@ const sendS = p => send(p, { t: 'S', s: sList() }), allS = () => { for (const p 
 const nearS = (p, k, r) => { for (const q of structs.values()) if ((!k || q.k === k) && Math.hypot(q.x - p.x, q.y - p.y) <= r) return q; return null; };
 function flush() {   // grava árvores cortadas e todos os perfis (os de quem está online vêm do estado atual)
   for (const p of players.values()) if (p.tok) profiles[p.tok] = { name: p.name, x: Math.round(p.x), y: Math.round(p.y), hp: p.hp, food: p.food, wat: p.wat, inv: p.inv, ts: Date.now() };
-  try { save({ map: MAPID, cut: [...cut.entries()], players: profiles, animals: dumpAnimals(), structs: [...structs.values()], saps: dumpSaps() }); } catch (e) { console.log('erro ao salvar', e.message); }
+  try { save({ map: MAPID, cut: [...cut.entries()], logs: [...logs.entries()], players: profiles, animals: dumpAnimals(), structs: [...structs.values()], saps: dumpSaps() }); } catch (e) { console.log('erro ao salvar', e.message); }
 }
 let nextId = 1;
 
@@ -93,7 +93,7 @@ wss.on('connection', ws => {
       }
       players.set(me.id, me);
       send(me, { t: 'welcome', id: me.id, name, online: players.size });
-      send(me, { t: 'trees', g: [...cut.keys()] }); { const fl = fruitsFor(Date.now()); if (fl.length) send(me, { t: 'fr', f: fl }); const sl = sapsFor(Date.now()); if (sl.length) send(me, { t: 'sp', s: sl }); const dl = dungFor(); if (dl.length) send(me, { t: 'dg', d: dl }); const pl = pkList(Date.now()); if (pl.length) send(me, { t: 'pk', k: pl }); } stat(me); send(me, { t: 'inv', ...me.inv }); sendS(me); if (pr) send(me, { t: 'pos', x: me.x, y: me.y });
+      send(me, { t: 'trees', g: [...cut.keys()] }); send(me, { t: 'logs', g: [...logs.keys()] }); { const fl = fruitsFor(Date.now()); if (fl.length) send(me, { t: 'fr', f: fl }); const sl = sapsFor(Date.now()); if (sl.length) send(me, { t: 'sp', s: sl }); const dl = dungFor(); if (dl.length) send(me, { t: 'dg', d: dl }); const pl = pkList(Date.now()); if (pl.length) send(me, { t: 'pk', k: pl }); } stat(me); send(me, { t: 'inv', ...me.inv }); sendS(me); if (pr) send(me, { t: 'pos', x: me.x, y: me.y });
       for (const p of players.values()) if (p !== me) send(p, { t: 'j', id: me.id, name: me.name });
       for (const p of players.values()) if (p !== me) send(me, { t: 'j', id: p.id, name: p.name });
       console.log(`+ ${name} (${players.size} online)`);
@@ -117,6 +117,9 @@ wss.on('connection', ws => {
       const k = m.k | 0, r = cutTree(me, k);
       if (r === 1) { all({ t: 'tg', k, g: 1 }); if (obj(Math.floor(k / 100000), k % 100000) === 1) { me.inv.wood = Math.min(999, me.inv.wood + 2); me.inv.fiber = Math.min(999, me.inv.fiber + 1); } else me.inv.fiber = Math.min(999, me.inv.fiber + 1); } else send(me, { t: 'tg', k, g: r === 2 ? 1 : 0 });
       send(me, { t: 'inv', ...me.inv });
+    } else if (m.t === 'xl') {   // tirou o tronco e o toco de uma árvore derrubada
+      const nowL = Date.now(); if (nowL - (me.useAt.xl || 0) < 400) return; me.useAt.xl = nowL;
+      const k = m.k | 0; if (removeLog(me, k)) { all({ t: 'lg', k, g: 0 }); me.inv.wood = Math.min(999, me.inv.wood + 3); send(me, { t: 'inv', ...me.inv }); }
     } else if (m.t === 'pp') {   // golpe em outro jogador
       const now = Date.now(); if (now - me.hitT < 250) return; me.hitT = now;
       const v = players.get(m.id | 0); if (!v || v === me || now < v.grace) return;
