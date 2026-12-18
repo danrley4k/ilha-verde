@@ -5,6 +5,8 @@ const SEAS = 1440000;                         // 1 estação = 1 dia do jogo = 2
 const KIND = {                                // espécie (ordem do jogo: abeto, tília, nogueira, álamo, castanheiro, olmo, freixo)
   0: { sp: 'abeto', it: null, n: 0, h: 150, life: 10000, a: 1, b: 2 },
   2: { sp: 'nogueira', it: 'walnut', n: 1, h: 150, life: 25000, a: 1, b: 1.45 },
+  7: { sp: 'carvalho', it: null, n: 0, h: 150, life: 25000, a: 1, b: 1.45 },
+  9: { sp: 'faia', it: null, n: 0, h: 150, life: 25000, a: 1, b: 1.45 },
   4: { sp: 'castanheiro', it: 'chestnut', n: 2, h: 148, life: 25000, a: 1, b: 1.75 },
 };
 const MAXF = 28, EVERY = 1100, LAND = 2300;   // no máximo 28 frutos no chão; um sorteio a cada 1,1 s; só pega depois de pousar

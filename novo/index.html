@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n227', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n228', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -607,7 +607,7 @@ const Wat = (() => {
   return { build, lily, fish, net: netFish, pat: null, t0: 0, v: 0, x: 0, dir: 1, n: 0, get at() { return at; }, get cm() { return cm; }, get fo() { return fo; }, get sp() { return sp; } };
 })();
 const GR = ['#3f7a2e', '#44822f', '#3b742b', '#478634'];
-const NTREE = 140;   /* 7 espécies x 20 árvores, espalhadas (mesmo sorteio no cliente e no servidor) */
+const NTREE = 140, NEXTRA = 60;   /* 7 espécies x 20 árvores, espalhadas (mesmo sorteio no cliente e no servidor) */
 let TSET = null;
 function treeSet(gmv) {
   if (TSET) return TSET; if (!gmv || !gmv.length) return null;
@@ -619,7 +619,14 @@ function treeSet(gmv) {
       let ok = true; for (const q of pts) if (Math.abs(q[0] - tx) < gap && Math.abs(q[1] - ty) < gap) { ok = false; break; }
       if (!ok) continue; pts.push([tx, ty]); S.set(tx * 100000 + ty, (S.size) % 7);
     }
-    if (S.size >= NTREE || gap === 1) { TSET = S; break; }
+    if (S.size >= NTREE || gap === 1) {
+      for (let i = 40000; i < 90000 && S.size < NTREE + NEXTRA; i++) {   /* árvores extras (carvalho, bétula, faia, salgueiro): sorteio à parte, as 140 de antes ficam onde e como estavam */
+        const tx = hi(i * 5 + 1, 77) % W, ty = hi(i * 9 + 2, 91) % H;
+        if (gmv[ty * W + tx] !== 1 || Math.abs(tx - 16) < 4 && Math.abs(ty - 25) < 4) continue;
+        let ok = true; for (const q of pts) if (Math.abs(q[0] - tx) < 2 && Math.abs(q[1] - ty) < 2) { ok = false; break; }
+        if (!ok) continue; pts.push([tx, ty]); S.set(tx * 100000 + ty, 7 + (S.size - NTREE) % 4);
+      }
+      TSET = S; break; }
   }
   return TSET;
 }
@@ -838,7 +845,7 @@ const Fall = (() => {
 })();
 /* frutos caindo no outono: o castanheiro solta ouriços, a nogueira solta nozes e o abeto solta pinhas. Online o SERVIDOR sorteia e avisa (todos veem os mesmos e o primeiro a chegar pega); offline o jogo sorteia sozinho. A árvore balança, o fruto cai com gravidade, quica 2 vezes, o ouriço abre e some depois de um tempo */
 const Fruit = (() => {
-  const L = [], SH = new Map(), G = 340, N = 28, KIND = { castanheiro: [['fruto_ourico_fechado', 'fruto_ourico_aberto'], 'chestnut', 2, 25], nogueira: [['fruto_noz', 'fruto_noz'], 'walnut', 1, 25], abeto: [['fruto_pinha', 'fruto_pinha'], null, 0, 10] }; let acc = 0;
+  const L = [], SH = new Map(), G = 340, N = 28, KIND = { castanheiro: [['fruto_ourico_fechado', 'fruto_ourico_aberto'], 'chestnut', 2, 25], nogueira: [['fruto_noz', 'fruto_noz'], 'walnut', 1, 25], abeto: [['fruto_pinha', 'fruto_pinha'], null, 0, 10], carvalho: [['fruto_bolota', 'fruto_bolota'], null, 0, 25], faia: [['fruto_faine', 'fruto_faine'], null, 0, 25] }; let acc = 0;
   const mk = (sp, k, x, y, z, d, id) => { const K = KIND[sp]; return { id, k, x, y, z, vz: 0, d, b: 0, rest: 0, a: K[0], it: K[1], n: K[2], life: K[3], open: false, ask: 0 }; };
   const step = (o, dt) => {   /* um passo da física do fruto: espera, cai, quica, fica parado (abre) */
     if (o.d > 0) { o.d -= dt; return; }
@@ -851,7 +858,7 @@ const Fruit = (() => {
       if (Math.abs(qx - P.x) > 420 || Math.abs(qy - P.y) > 300 || gone.has(k) || SH.has(k)) continue;
       const st = treeSt(qx | 0, qy | 0); if (!st) continue; const sp = st[0].split('_')[0], nm = st[0];
       if (!KIND[sp] || st[2] > 0) continue;
-      if (sp === 'castanheiro' ? !nm.endsWith('_o') : sp === 'nogueira' ? !nm.endsWith('_ox') : !(ph >= 1 && ph < 2)) continue;
+      if (sp === 'castanheiro' ? !nm.endsWith('_o') : sp === 'nogueira' || sp === 'carvalho' || sp === 'faia' ? !nm.endsWith('_ox') : !(ph >= 1 && ph < 2)) continue;
       c.push([k, qx, qy, sp, nm]);
     }
     if (!c.length) return; const t = c[(Math.random() * c.length) | 0], q = Ch.fr(t[4], 0, true), hh = q ? q.f[3] : 120;
@@ -1245,8 +1252,8 @@ let SHM = 1;   /* sombras: 0 desligado, 1 simples, 2 projetada */
 const ord = new Int32Array(8192), dl = new Float64Array(8192 * 3); let dn = 0; const dpush = (a, b, c) => { if (dn < 8192) { const k = dn++ * 3; dl[k] = a; dl[k + 1] = b; dl[k + 2] = c; } };
 const TREES = [],   /* só árvores de floresta de verdade (saíram: carvalho alto, cedro, outono, salgueiro) */
        BUSH = ['ft_arbusto1', 'ft_arbusto2'], TSP = [];
-const TORD = ['abeto', 'tilia', 'nogueira', 'alamo', 'castanheiro', 'olmo', 'freixo'];   /* mesma ordem de antes: a espécie de cada árvore não muda */
-window.__addTrees = sp => { TREES.length = 0; TSP.length = 0; for (const n of TORD) { const o = sp[n]; if (!o) continue; TSP.push(o); for (const k of ['v', 'o', 'ox', 'i', 'n', 'f']) if (o[k]) TREES.push(o[k]); } };
+const TORD = ['abeto', 'tilia', 'nogueira', 'alamo', 'castanheiro', 'olmo', 'freixo', 'carvalho', 'betula', 'faia', 'salgueiro'];   /* mesma ordem de antes: a espécie de cada árvore não muda */
+window.__addTrees = sp => { TREES.length = 0; TSP.length = 0; for (const n of TORD) { const o = sp[n]; if (!o) continue; TSP.push(o); for (const k of ['v', 'o', 'ox', 'i', 'n', 'f']) if (o[k] && !TREES.includes(o[k])) TREES.push(o[k]); } };
 /* estações: 4 estações de 1 dia do jogo (24 min) cada, todo mundo vê a mesma; cada árvore muda num horário um pouco diferente e a troca é suave (v verão, o outono, ox outono com frutos, n nua, i inverno com neve, f flor) */
 const SQ_DEC = [[0, 'v'], [1, 'o'], [1.75, 'n'], [2, 'i'], [3, 'f']], SQ_NOG = [[0, 'v'], [1, 'ox'], [1.45, 'o'], [1.75, 'n'], [2, 'i'], [3, 'f']], SQ_EVER = [[0, 'v'], [2, 'i'], [3, 'f']], TS = ['', '', 0], FADEK = .06;
 let SPH = 0, SPT = 0; const SEASON_NAMES = ['Verão', 'Outono', 'Inverno', 'Primavera'];

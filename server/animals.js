@@ -17,7 +17,7 @@ export function blocked(x, y) {   // mesma conta do jogo: água = bloqueado
 }
 const gm = new Uint8Array(fs.readFileSync(new URL('./gm.bin', import.meta.url)));   // 1 = grama (onde nascem árvores e moitas)
 const hi = (x, y) => { let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 22; };   // mesmo sorteio do jogo
-const NTREE = 140;   /* 7 espécies x 20 árvores, espalhadas (mesmo sorteio no cliente e no servidor) */
+const NTREE = 140, NEXTRA = 60;   /* 7 espécies x 20 árvores, espalhadas (mesmo sorteio no cliente e no servidor) */
 let TSET = null;
 function treeSet(gmv) {
   if (TSET) return TSET; if (!gmv || !gmv.length) return null;
@@ -29,7 +29,14 @@ function treeSet(gmv) {
       let ok = true; for (const q of pts) if (Math.abs(q[0] - tx) < gap && Math.abs(q[1] - ty) < gap) { ok = false; break; }
       if (!ok) continue; pts.push([tx, ty]); S.set(tx * 100000 + ty, (S.size) % 7);
     }
-    if (S.size >= NTREE || gap === 1) { TSET = S; break; }
+    if (S.size >= NTREE || gap === 1) {
+      for (let i = 40000; i < 90000 && S.size < NTREE + NEXTRA; i++) {   // árvores extras (carvalho, bétula, faia, salgueiro): igual ao cliente
+        const tx = hi(i * 5 + 1, 77) % W, ty = hi(i * 9 + 2, 91) % H;
+        if (gmv[ty * W + tx] !== 1 || Math.abs(tx - 16) < 4 && Math.abs(ty - 25) < 4) continue;
+        let ok = true; for (const q of pts) if (Math.abs(q[0] - tx) < 2 && Math.abs(q[1] - ty) < 2) { ok = false; break; }
+        if (!ok) continue; pts.push([tx, ty]); S.set(tx * 100000 + ty, 7 + (S.size - NTREE) % 4);
+      }
+      TSET = S; break; }
   }
   return TSET;
 }
@@ -39,7 +46,7 @@ const trunk = (tx, ty) => [tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), 
 let TLIST = null;
 export const treeList = () => {   // [chave, espécie (0..6), x, y, desvio da estação] de cada árvore, igual ao jogo
   if (TLIST) return TLIST; const S = treeSet(gm); if (!S) return []; TLIST = [];
-  for (const [k, sp] of S) { const tx = Math.floor(k / 100000), ty = k % 100000, q = trunk(tx, ty); TLIST.push([k, sp % 7, q[0], q[1], (hi(Math.floor(q[1]) + 3, Math.floor(q[0]) + 17) % 1000 / 1000 - .5) * .24]); }
+  for (const [k, sp] of S) { const tx = Math.floor(k / 100000), ty = k % 100000, q = trunk(tx, ty); TLIST.push([k, sp % 11, q[0], q[1], (hi(Math.floor(q[1]) + 3, Math.floor(q[0]) + 17) % 1000 / 1000 - .5) * .24]); }
   return TLIST;
 };
 export const cut = new Map();   // árvores/moitas cortadas: chave -> hora do corte (rebrotam depois de REGROW)
