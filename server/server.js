@@ -5,7 +5,7 @@ import http from 'node:http';
 import { initFish, stepFish, nearFish } from './fish.js';
 import { setPoison, setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, popAnimals, animalInfo, cut, cutTree, removeLog, logs, regrow, obj, blocked, treeList } from './animals.js';
 import { load, save, where } from './store.js';
-import { setAguaEnv, loadAgua, dumpAgua, stepAgua, aguaMsg } from './agua.js';
+import { setAguaEnv, loadAgua, dumpAgua, stepAgua, aguaMsg, secaMsg } from './agua.js';
 import { stepFruits, fruitsFor, pickFruit, nearFruit, getFruit, eatFruit, setOnExpire } from './fruits.js';
 import { pickMato, pkList, nearMato, getMato, eatMato, setMatoEnv } from './shrubs.js';
 import { setFloraAll, loadSaps, dumpSaps, sapsFor, dungFor, stepFlora, fruitExpired, drop, chopSap } from './flora.js';
@@ -61,7 +61,7 @@ setPoison(p => { p.pois = 5; });   // veneno da cobra: 2 de vida por segundo dur
 setMatoEnv(o => all(o), cut);
 setFruitHooks({ near: (x, y, r, nm) => nearFruit(x, y, r) || nearMato(x, y, r, nm, Date.now()), get: id => id >= 9000000 ? getMato(id, Date.now()) : getFruit(id), take: id => id >= 9000000 ? eatMato(id, Date.now()) : eatFruit(id), drop });
 setOnExpire(fruitExpired); setFloraAll(o => all(o)); if (sameMap) loadSaps(store.saps);
-setAguaEnv({ W, H, T, blocked, trees: treeList }, o => all(o)); if (sameMap) loadAgua(store.agua);
+setAguaEnv({ W, H, T, blocked, trees: treeList, cut }, o => all(o)); if (sameMap) loadAgua(store.agua);
 function hurt(p, d, by, atk) {   // tira vida; se zerar, quem morreu volta ao centro e todos veem no chat
   p.hp -= d; p.hurtAt = Date.now();
   if (p.hp > 0) { stat(p, atk ? { a: d } : undefined); return; }
@@ -95,7 +95,7 @@ wss.on('connection', ws => {
       }
       players.set(me.id, me);
       send(me, { t: 'welcome', id: me.id, name, online: players.size });
-      send(me, { t: 'trees', g: [...cut.keys()] }); send(me, { t: 'logs', g: [...logs.keys()] }); send(me, aguaMsg()); { const fl = fruitsFor(Date.now()); if (fl.length) send(me, { t: 'fr', f: fl }); const sl = sapsFor(Date.now()); if (sl.length) send(me, { t: 'sp', s: sl }); const dl = dungFor(); if (dl.length) send(me, { t: 'dg', d: dl }); const pl = pkList(Date.now()); if (pl.length) send(me, { t: 'pk', k: pl }); } stat(me); send(me, { t: 'inv', ...me.inv }); sendS(me); if (pr) send(me, { t: 'pos', x: me.x, y: me.y });
+      send(me, { t: 'trees', g: [...cut.keys()] }); send(me, { t: 'logs', g: [...logs.keys()] }); send(me, aguaMsg()); send(me, secaMsg()); { const fl = fruitsFor(Date.now()); if (fl.length) send(me, { t: 'fr', f: fl }); const sl = sapsFor(Date.now()); if (sl.length) send(me, { t: 'sp', s: sl }); const dl = dungFor(); if (dl.length) send(me, { t: 'dg', d: dl }); const pl = pkList(Date.now()); if (pl.length) send(me, { t: 'pk', k: pl }); } stat(me); send(me, { t: 'inv', ...me.inv }); sendS(me); if (pr) send(me, { t: 'pos', x: me.x, y: me.y });
       for (const p of players.values()) if (p !== me) send(p, { t: 'j', id: me.id, name: me.name });
       for (const p of players.values()) if (p !== me) send(me, { t: 'j', id: p.id, name: p.name });
       console.log(`+ ${name} (${players.size} online)`);

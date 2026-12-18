@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n238', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n239', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -869,6 +869,13 @@ const Logs = (() => {
   };
 })();
 /* frutos caindo no outono: o castanheiro solta ouriços, a nogueira solta nozes e o abeto solta pinhas. Online o SERVIDOR sorteia e avisa (todos veem os mesmos e o primeiro a chegar pega); offline o jogo sorteia sozinho. A árvore balança, o fruto cai com gravidade, quica 2 vezes, o ouriço abre e some depois de um tempo */
+/* ===== Sede das árvores (n239): o servidor diz quais estão doentes (folhas amareladas) e quais morreram de seca ===== */
+const Seca = (() => {
+  const dead = new Map(), sick = new Set(); let off = 0;
+  function net(m) { off = (m.now || Date.now()) - Date.now(); dead.clear(); sick.clear(); for (const q of m.d || []) dead.set(q[0], q[1]); for (const k of m.s || []) sick.add(k); }
+  return { net, dead, sick, age: k => { const t = dead.get(k); return t ? (Date.now() + off - t) / 1000 : -1; } };
+})();
+
 /* ===== Poças e lagoas da chuva (n238): o servidor lê a chuva real e manda onde há água; aparecem, enchem e secam. O mar e os rios do mapa não mudam. ===== */
 const Poca = (() => {
   const M = new Map(); let off = 0, real = 0, rain = 0, mm = 0;
@@ -1324,7 +1331,13 @@ const treeStO = (o, hx, hy) => {   /* TS = [sprite agora, sprite seguinte, mistu
   const ph = (seasonP() + (hi(hy + 3, hx + 17) % 1000 / 1000 - .5) * .24 + 4) % 4, tb = o.ox ? SQ_NOG : o.o ? SQ_DEC : SQ_EVER;
   let i = tb.length - 1; while (i > 0 && ph < tb[i][0]) i--;
   const nx = tb[(i + 1) % tb.length], end = i + 1 < tb.length ? nx[0] : 4, k = (ph - (end - FADEK)) / FADEK;
-  TS[0] = o[tb[i][1]]; TS[1] = o[nx[1]]; TS[2] = k > 0 ? k : 0; return TS;
+  TS[0] = o[tb[i][1]]; TS[1] = o[nx[1]]; TS[2] = k > 0 ? k : 0;
+  if (Seca.dead.size || Seca.sick.size) {   /* seca: árvore morta fica seca o ano todo; doente amarela no verão */
+    const key = Math.floor(hx / 64) * 100000 + Math.floor(hy / 64);
+    if (Seca.dead.has(key) && o.m) { const ag = Seca.age(key), a0 = o.v; if (ag >= 0 && ag < 40 && a0) { TS[0] = a0; TS[1] = o.m; TS[2] = Math.max(.01, ag / 40); } else { TS[0] = o.m; TS[1] = o.m; TS[2] = 0; } }
+    else if (Seca.sick.has(key) && o.o && (tb[i][1] === 'v' || tb[i][1] === 'f') && TS[2] === 0) { TS[0] = o.o; }
+  }
+  return TS;
 };
 const ramp = (x, a, b) => x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a);
 const snowK = () => { const p = seasonP(); return ramp(p, 1.92, 2.05) * (1 - ramp(p, 3, 3.12)); };   /* neve caindo (inverno) */
@@ -1501,6 +1514,7 @@ const Net = (() => {
       else if (m.t === 'tg') { if (m.g) { if (!gone.has(m.k)) Fall.add(Math.floor(m.k / 100000), m.k % 100000); gone.add(m.k); if (m.k < 9000000 && obj(Math.floor(m.k / 100000), m.k % 100000) === 1) Logs.add(m.k); } else { gone.delete(m.k); Logs.del(m.k); } }
       else if (m.t === 'logs') Logs.set(m.g);
       else if (m.t === 'agua') Poca.net(m);
+      else if (m.t === 'seca') Seca.net(m);
       else if (m.t === 'lg') { if (m.g) Logs.add(m.k); else Logs.del(m.k); }
       else if (m.t === 'st') { const S = HUD.S; if (m.hp < S.hp - .5) S.hurtAt = performance.now(); if (m.a) { try { window.__toast('Ataque! -' + m.a + ' vida'); } catch (e) {} } S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
       else if (m.t === 'inv') { try { window.__setInv(m); } catch (e) {} }
