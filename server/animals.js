@@ -161,8 +161,9 @@ export function initAnimals(saved) {
 }
 
 /* quem caça quem, alcance de visão, dano e intervalo entre ataques */
-const PREY = { wolf: ['deer', 'fawn', 'rabbit', 'boar', 'rabbit_cria', 'lince_cria', 'gamba', 'castor'], urso: ['deer', 'fawn', 'boar', 'rabbit'], lince: ['rabbit', 'esquilo', 'fawn', 'rabbit_cria', 'esquilo_cria', 'gamba', 'cobra'], fox: ['rabbit', 'esquilo', 'rabbit_cria', 'esquilo_cria', 'caranguejo', 'cobra'], gator: ['deer', 'fawn', 'boar', 'rabbit', 'caranguejo'] };
-const THREAT = {}; for (const [pn, l] of Object.entries(PREY)) for (const n of l) (THREAT[n] ||= new Set()).add(pn);
+const PREY = { wolf: ['deer', 'fawn', 'rabbit', 'boar', 'rabbit_cria', 'lince_cria', 'gamba', 'castor'], urso: ['deer', 'fawn', 'boar', 'rabbit'], lince: ['rabbit', 'esquilo', 'fawn', 'rabbit_cria', 'esquilo_cria', 'gamba', 'cobra'], fox: ['rabbit', 'esquilo', 'rabbit_cria', 'esquilo_cria', 'caranguejo', 'cobra'], gator: ['deer', 'fawn', 'boar', 'rabbit', 'caranguejo', 'wolf', 'fox', 'lince'] };   // jacaré: pega até predador que vai beber
+const RIV = { wolf: ['fox', 'lince'], urso: ['wolf'], lince: ['fox'] };   // rivais: briga rara de fome extrema, não é refeição fixa (na vida real quase nunca viram comida)
+const THREAT = {}; for (const [pn, l] of Object.entries(PREY)) for (const n of l) (THREAT[n] ||= new Set()).add(pn); for (const [pn, l] of Object.entries(RIV)) for (const n of l) (THREAT[n] ||= new Set()).add(pn);
 const SEE = { wolf: 420, urso: 360, lince: 340, fox: 300, gator: 150 }, ADMG = { wolf: 16, urso: 30, lince: 14, fox: 8, gator: 28 }, ACD = { wolf: 1.8, urso: 2.2, lince: 1.6, fox: 1.5, gator: 2.4 };
 const SMALL = new Set(['rabbit', 'esquilo', 'rabbit_cria', 'esquilo_cria', 'caranguejo']);
 const DEAD_MS = 150000;   // o corpo fica no chão por 2,5 min (dá tempo de urubu, lobo, urso e raposa sentirem o cheiro)
@@ -290,7 +291,13 @@ function sense(o) {
   if (pl && !(o.sat > 0) && o.hg < 45 && !o.prey && !inWin(o.nm)) {   // predador faminto: escolhe a presa viva mais perto
     let best = null, bd = SEE[o.nm];
     for (const q of A.values()) { if (q.dead || !pl.includes(q.nm)) continue; if (Math.abs(q.x - o.x) > bd || Math.abs(q.y - o.y) > bd) continue; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < bd) { bd = d; best = q; } }
-    if (best) { o.prey = best.id; o.huntT = 25; STATS.hunts++; }
+    if (best) { o.prey = best.id; o.huntT = 25; o.riv = 0; STATS.hunts++; }
+  }
+  const rl = RIV[o.nm];
+  if (rl && !(o.sat > 0) && o.hg < 30 && !o.prey && !inWin(o.nm) && Math.random() < .004) {   // faminto demais e sem presa: briga com um rival (raro)
+    let best = null, bd = SEE[o.nm] * .7;
+    for (const q of A.values()) { if (q.dead || !rl.includes(q.nm) || q.hib) continue; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < bd) { bd = d; best = q; } }
+    if (best) { o.prey = best.id; o.huntT = 14; o.riv = 1; o.rivH = 0; STATS.rivais = (STATS.rivais || 0) + 1; }
   }
 }
 
@@ -423,7 +430,8 @@ export function stepAnimals(dt, players, send) {
       o.acT -= dt; const q = A.get(o.carc);
       if (!q || !q.dead || o.acT <= 0) { o.ac = ''; o.carc = 0; o.tm = rnd(2, 5); continue; }
       const a = Math.atan2(q.y - o.y, q.x - o.x);
-      if (Math.hypot(q.x - o.x, q.y - o.y) < 30) { A.delete(q.id); o.carc = 0; o.hg = Math.min(100, o.hg + 55); o.th = Math.min(100, o.th + 10); o.dn = ((Math.round(a / .7854) % 8) + 8) & 7; setAc(o, 'eat', rnd(8, 12)); o.scav = 1; continue; }
+      if (Math.hypot(q.x - o.x, q.y - o.y) < 30) { if (o.nm === 'urso') for (const z of A.values()) if (z !== o && !z.dead && z.eat > 0 && (z.nm === 'wolf' || z.nm === 'fox' || z.nm === 'lince') && Math.hypot(z.x - q.x, z.y - q.y) < 70) { z.eat = 0; z.flT = 4; z.fl = { x: o.x, y: o.y }; z.hg = Math.max(0, z.hg - 40); z.sat = 0; STATS.roubos = (STATS.roubos || 0) + 1; }   // urso rouba a refeição do predador menor
+      A.delete(q.id); o.carc = 0; o.hg = Math.min(100, o.hg + 55); o.th = Math.min(100, o.th + 10); o.dn = ((Math.round(a / .7854) % 8) + 8) & 7; setAc(o, 'eat', rnd(8, 12)); o.scav = 1; continue; }
       o.run = false; if (!move(o, a, o.w * dt, false)) { o.ac = ''; o.carc = 0; o.tm = rnd(2, 5); } continue;
     }
     if (o.ac === 'fruitgo') {   // anda até o fruto; chegando, come (o fruto some para todos)
@@ -460,7 +468,8 @@ export function stepAnimals(dt, players, send) {
         o.run = d < 190; o.burst = d < 190;   // chega de mansinho (sem ser notado) e dispara no final
         if (d < 48 && o.cd > 0 && !(o.bt > 0)) { hold = true; o.dn = ((Math.round(want / .7854) % 8) + 8) & 7; }   // colado na presa esperando o próximo bote: fica parado (não corre no lugar)
         if (d < 48 && o.cd <= 0) {   // bote
-          o.cd = ACD[o.nm]; o.bt = .7; q.hp -= ADMG[o.nm]; q.hurtAt = Date.now(); q.flT = 3; q.fl = { x: o.x, y: o.y }; q.stun = .45;
+          o.cd = ACD[o.nm]; o.bt = .7; q.hp -= o.riv ? ADMG[o.nm] * .5 : ADMG[o.nm]; q.hurtAt = Date.now(); q.flT = 3; q.fl = { x: o.x, y: o.y }; q.stun = .45;
+          if (o.riv && q.hp > 0 && (++o.rivH >= 3 || Math.random() < .3)) { o.prey = 0; o.riv = 0; o.sat = 120; o.run = false; hold = true; }   // briga de rival: dá uns botes e larga
           if (q.hp <= 0) { kill(q); STATS.kills++; o.prey = 0; o.eat = 15; o.sat = 240; o.hg = Math.min(100, o.hg + 70); o.th = Math.min(100, o.th + 20); o.run = false; hold = true; }
         }
         if (o.prey && o.huntT <= 0) { o.prey = 0; o.sat = 20; STATS.giveups++; }   // desistiu: a presa escapou
