@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n237', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n238', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -869,6 +869,30 @@ const Logs = (() => {
   };
 })();
 /* frutos caindo no outono: o castanheiro solta ouriços, a nogueira solta nozes e o abeto solta pinhas. Online o SERVIDOR sorteia e avisa (todos veem os mesmos e o primeiro a chegar pega); offline o jogo sorteia sozinho. A árvore balança, o fruto cai com gravidade, quica 2 vezes, o ouriço abre e some depois de um tempo */
+/* ===== Poças e lagoas da chuva (n238): o servidor lê a chuva real e manda onde há água; aparecem, enchem e secam. O mar e os rios do mapa não mudam. ===== */
+const Poca = (() => {
+  const M = new Map(); let off = 0, real = 0, rain = 0, mm = 0;
+  const lv = p => { const now = Date.now() + off; let k = Math.min(1, Math.max(0, (now - p.t0) / 90000)); if (p.end) k = Math.min(k, Math.max(0, 1 - (now - p.end) / 90000)); return k; };
+  const hz2 = (a, b) => { let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  function net(m) { off = (m.now || Date.now()) - Date.now(); real = m.real ? 1 : 0; rain = m.rain ? 1 : 0; mm = m.m || 0; M.clear(); for (const q of m.pl || []) { const p = { id: q[0], x: q[1], y: q[2], r: q[3], t0: q[4], end: q[5], v: [] }; for (let i = 0; i < 14; i++) p.v.push(.82 + hz2(p.id * 31 + i, 7) * .36); M.set(p.id, p); } }
+  function blob(g, p, x, y, k, sq) { const n = p.v.length; g.beginPath(); for (let i = 0; i <= n; i++) { const a = (i % n) / n * 6.2832, r = p.r * k * p.v[i % n]; const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * sq; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); }
+  function draw(g, cx, cy, vw, vh, tm, ice) {
+    window.__pocaW = false;
+    for (const p of M.values()) {
+      const k = lv(p); if (k <= .02) continue; const x = p.x - cx, y = p.y - cy, R = p.r * 1.15;
+      if (x < -R || y < -R || x > vw + R || y > vh + R) continue;
+      const s = Math.sqrt(k); g.save();
+      g.globalAlpha = .55 * k; g.fillStyle = '#4a3a26'; blob(g, p, x, y + 2, s * 1.1, .62); g.fill();   /* barro molhado em volta */
+      g.globalAlpha = .86 * Math.min(1, k * 1.3); g.fillStyle = ice > .3 ? '#a9c9d6' : '#2f6f94'; blob(g, p, x, y, s, .6); g.fill();
+      g.globalAlpha = .32 * k; g.fillStyle = '#9ed3ea'; blob(g, p, x - p.r * .12 * s, y - p.r * .07 * s, s * .62, .55); g.fill();   /* brilho */
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; for (let j = 0; j < 2; j++) { const u = ((tm / 2600 + j * .5 + p.id * .37) % 1); g.globalAlpha = (1 - u) * .45 * k; g.beginPath(); g.ellipse(x + Math.sin(p.id + j) * p.r * .25, y + Math.cos(p.id * 2 + j) * p.r * .1, p.r * s * (.12 + u * .4), p.r * s * (.12 + u * .4) * .6, 0, 0, 6.2832); g.stroke(); }
+      g.restore();
+      if (k > .5 && Math.hypot(P.x - p.x, (P.y - p.y) / .6) < p.r * .9) window.__pocaW = true;   /* o jogador está na poça: pode beber */
+    }
+  }
+  return { net, draw, get real() { return real; }, get rain() { return rain; }, get m() { return mm; }, get n() { return M.size; }, M };
+})();
+
 const Fruit = (() => {
   const L = [], SH = new Map(), G = 340, N = 28, KIND = { castanheiro: [['fruto_ourico_fechado', 'fruto_ourico_aberto'], 'chestnut', 2, 25], nogueira: [['fruto_noz', 'fruto_noz'], 'walnut', 1, 25], abeto: [['fruto_pinha', 'fruto_pinha'], null, 0, 10], carvalho: [['fruto_bolota', 'fruto_bolota'], null, 0, 25], faia: [['fruto_faine', 'fruto_faine'], null, 0, 25] }; let acc = 0;
   const mk = (sp, k, x, y, z, d, id) => { const K = KIND[sp]; return { id, k, x, y, z, vz: 0, d, b: 0, rest: 0, a: K[0], it: K[1], n: K[2], life: K[3], open: false, ask: 0 }; };
@@ -1352,6 +1376,7 @@ function draw(smp) {
       else { ctx.fillStyle = tx < 0 ? '#0f3d57' : '#1d3a1a'; ctx.fillRect(tx * T - cx, ty * T - cy, T + 1, T + 1); } }
     const o = gone.has(tx * 100000 + ty) ? 0 : obj(tx, ty); if (o === 1) dpush(o, tx * T + 32 + (((hi(tx, ty + 9) - 512) * 30) >> 10), ty * T + 40 + (((hi(tx + 4, ty) - 512) * 20) >> 10));
   }
+  Poca.draw(ctx, cx, cy, vw, vh, m0, ICE);
   if (WAT === 3 && Wat.at) Wat.fish(cx, cy, m0);
   const PW = !!P.inW; window.__inW = PW;   /* personagem na água (flutuando): vale para beber */
   An.collect(cx, cy); Fall.collect(cx, cy, vw, vh); Logs.collect(cx, cy, vw, vh); Fruit.collect(cx, cy, vw, vh); Flora.collect(cx, cy, vw, vh); Shr.collect(cx, cy, vw, vh); Arrow.collect(cx, cy, vw, vh); dpush(3, P.x, P.y); Net.collect(cx, cy, vw, vh); Ex.collect(cx, cy, vw, vh); const m1 = performance.now();
@@ -1475,6 +1500,7 @@ const Net = (() => {
       else if (m.t === 'fg') { try { window.__toast('+' + m.n + (m.k === 'chestnut' ? (m.n > 1 ? ' castanhas' : ' castanha') : ' noz')); } catch (e) {} }
       else if (m.t === 'tg') { if (m.g) { if (!gone.has(m.k)) Fall.add(Math.floor(m.k / 100000), m.k % 100000); gone.add(m.k); if (m.k < 9000000 && obj(Math.floor(m.k / 100000), m.k % 100000) === 1) Logs.add(m.k); } else { gone.delete(m.k); Logs.del(m.k); } }
       else if (m.t === 'logs') Logs.set(m.g);
+      else if (m.t === 'agua') Poca.net(m);
       else if (m.t === 'lg') { if (m.g) Logs.add(m.k); else Logs.del(m.k); }
       else if (m.t === 'st') { const S = HUD.S; if (m.hp < S.hp - .5) S.hurtAt = performance.now(); if (m.a) { try { window.__toast('Ataque! -' + m.a + ' vida'); } catch (e) {} } S.hp = m.hp; S.food = m.food; S.wat = m.wat; try { if (m.w) window.__toast(m.w === 2 ? 'Você está morrendo de sede! 💧' : 'Você está com muita fome! 🍖'); if (m.f) { window.__toast('Você desmaiou e acordou fraco…'); Chat.log('info', '💀 Desmaiou de fome/sede (vida 40, fome e sede 50)'); } } catch (e) {} }
       else if (m.t === 'inv') { try { window.__setInv(m); } catch (e) {} }
@@ -1787,7 +1813,7 @@ const UI = (() => {
   tap($('swapb'), () => equip((Ch.weap + 1) % Ch.WEAP.length));
   tap($('tools'), e => { const d = e.target.closest('.sl'); if (!d) return; const i = [...$('tools').children].indexOf(d); if (i < 3) equip(i); else if (i === 3) S.food(); else if (i === 4) heal(); else if (i === 8) drink(); else toast('Item sem uso ainda'); });
   tap($('autob'), () => { auto = !auto; $('autob').style.filter = auto ? 'drop-shadow(0 0 6px #8cf0b0)' : ''; toast(auto ? 'Auto ligado' : 'Auto desligado'); });
-  tap($('ctxb'), () => { if (window.__inW) drink(); else S.food(); });
+  tap($('ctxb'), () => { if (window.__inW || window.__pocaW) drink(); else S.food(); });
   tap($('plv'), () => toast('Nível 1'));
   const S = { food() { if (inv.meat > 0) { inv.meat--; HUD.S.food = Math.min(100, HUD.S.food + 28); Net.use('meat'); toast('Você comeu carne (+28)'); } else if (inv.apple > 0) { inv.apple--; HUD.S.food = Math.min(100, HUD.S.food + 10); Net.use('apple'); toast('Você comeu uma maçã (+10)'); } else toast('Sem comida: cace ou colete'); } };   /* comer/beber/curar: sem animação no jogo até existir arte nova (as do atlas são do corpo antigo; veja em Animações) */
   function heal() { const n = performance.now(); if (n - heT < 20000) return toast('Bandagem: espere ' + Math.ceil((20000 - (n - heT)) / 1000) + ' s'); heT = n; HUD.S.hp = Math.min(100, HUD.S.hp + 10); Net.use('heal'); toast('Bandagem (+10 vida)'); }
@@ -2058,7 +2084,7 @@ const Ex = (() => {
     for (let i = 0; i < n; i++) { const x = Math.random() * 256, y = Math.random() * 256; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx - len * .34, y + dy + len); g.stroke(); } } return ctx.createPattern(c, 'repeat'); }
   const wxState = () => { const b = Math.floor(Date.now() / 300000); return hz(b * 7 + 3) < .28 ? 1 : 0; };   /* a cada 5 min: ~28% de chance de chuva (igual para todos) */
   function rainTick(dt) {
-    RAIN.tg = CF().wx === 0 || snowK() > .02 ? 0 : wxState(); RAIN.k += (RAIN.tg - RAIN.k) * Math.min(1, dt * .4); if (Math.abs(RAIN.k - RAIN.tg) < .004) RAIN.k = RAIN.tg;
+    RAIN.tg = CF().wx === 0 || snowK() > .02 ? 0 : (Poca.real ? Poca.rain : wxState()); RAIN.k += (RAIN.tg - RAIN.k) * Math.min(1, dt * .4); if (Math.abs(RAIN.k - RAIN.tg) < .004) RAIN.k = RAIN.tg;
     if (RAIN.k > .6 && CF().wx !== 0) { const bk = Math.floor(Date.now() / 12000); if (bk !== RAIN.tb) { RAIN.tb = bk; if (hz(bk * 13 + 5) < .55) { RAIN.ft = -hz(bk * 3 + 1) * 8; RAIN.pend = 1; } } }   /* raio: ~55% dos blocos de 12 s da tempestade */
     if (RAIN.pend && RAIN.ft >= 0) { RAIN.pend = 0; RAIN.flash = 1; RAIN.fl0 = 0; const bx = rnd(.1, .9) * vw, pts = [[bx, 0]]; let x = bx, y = 0, hh = rnd(vh * .5, vh * .85); while (y < hh) { y += rnd(14, 34); x += rnd(-20, 20); pts.push([x, y]); } RAIN.bolt = pts; RAIN.thT = rnd(.5, 2.6); }
     RAIN.ft += dt; if (RAIN.flash > 0) { RAIN.fl0 += dt; const f = RAIN.fl0; RAIN.flash = f < .12 ? 1 : f < .2 ? .25 : f < .3 ? .9 : Math.max(0, 1 - (f - .3) * 2.2); if (RAIN.flash <= 0) RAIN.bolt = null; }

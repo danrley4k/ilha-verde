@@ -1,6 +1,7 @@
 /* Animais do servidor (etapa 2): o servidor decide onde cada bicho está e o que faz; os jogadores só desenham.
    Terreno: lv.bin = grade 161x161 (0 água, 1 areia, 2 grama) gerada pelo próprio jogo. Se o relevo do jogo mudar, gere de novo. */
 import fs from 'node:fs';
+import { poolNear } from './agua.js';
 
 export const T = 64, W = 80, H = 50;
 export const MAPID = 'ilha-antiga-80x50';   // muda quando o mapa muda: o salvamento de árvores e bichos de outro mapa é ignorado
@@ -238,7 +239,11 @@ function chooseAct(o) {   // fim de uma caminhada: decide o que fazer em seguida
   let r = Math.random() * opts.reduce((a, q) => a + q[1], 0), pick = 'walk'; for (const q of opts) { if ((r -= q[1]) < 0) { pick = q[0]; break; } }
   if (pick === 'walk') return;
   if (pick === 'float' || pick === 'fish') { const d = waterDir(o); if (d < 0) return; o.dd = d; o.then = pick; setAc(o, 'watergo', 14); return; }
-  if (pick === 'drink') { const d = waterDir(o); if (d < 0) return; o.dd = d; setAc(o, 'drinkgo', 16); return; }
+  if (pick === 'drink') {
+    const d = waterDir(o), pl = poolNear(o.x, o.y, 560); o.pl = 0;   // poça da chuva: se estiver mais perto que a água do mapa, vai nela
+    if (pl && (d < 0 || Math.hypot(pl.x - o.x, pl.y - o.y) < 330)) { o.pl = pl.id; o.dd = ((Math.round(Math.atan2(pl.y - o.y, pl.x - o.x) / .7854) % 8) + 8) & 7; setAc(o, 'drinkgo', 22); return; }
+    if (d < 0) return; o.dd = d; setAc(o, 'drinkgo', 16); return;
+  }
   if (pick === 'sleep') { o.nap = true; o.slT = rnd(...h.sleep); if (h.down) setAc(o, 'down', h.down); else setAc(o, 'sleep', o.slT); return; }
   setAc(o, pick, rnd(...h[pick]));
 }
@@ -429,7 +434,14 @@ export function stepAnimals(dt, players, send) {
       o.run = false; if (!move(o, a, o.w * dt, false)) { o.ac = ''; o.tm = rnd(2, 5); } continue;
     }
     if (o.ac === 'drinkgo') {   // anda até a beira da água
-      o.acT -= dt; const a = o.dd * .7854, c = Math.cos(a), sn = Math.sin(a);
+      o.acT -= dt; let a = o.dd * .7854, c = Math.cos(a), sn = Math.sin(a);
+      if (o.pl) {   // vai até a poça (ela pode secar no caminho)
+        const pl = poolNear(o.x, o.y, 700); if (!pl || pl.id !== o.pl) { o.pl = 0; o.ac = ''; o.tm = rnd(2, 5); continue; }
+        a = Math.atan2(pl.y - o.y, pl.x - o.x); o.dd = ((Math.round(a / .7854) % 8) + 8) & 7;
+        if (Math.hypot(pl.x - o.x, pl.y - o.y) < pl.r * .75 + 24) { setAc(o, 'drink', rnd(...HAB[o.nm].drink)); o.dn = o.dd; o.pl = 0; continue; }
+        if (o.acT <= 0) { o.pl = 0; o.ac = ''; o.tm = rnd(2, 5); o.nodrink = Date.now() + 120000; continue; }
+        o.run = false; if (!move(o, a, o.w * dt, false)) { o.pl = 0; o.ac = ''; o.tm = rnd(2, 5); o.nodrink = Date.now() + 120000; } continue;
+      }
       if (blocked(o.x + c * 36, o.y + sn * 36)) { setAc(o, 'drink', rnd(...HAB[o.nm].drink)); o.dn = o.dd; continue; }
       if (o.acT <= 0) { o.ac = ''; o.tm = rnd(2, 5); o.nodrink = Date.now() + 120000; continue; }
       o.run = false; if (!move(o, a, o.w * dt, false)) { o.ac = ''; o.tm = rnd(2, 5); o.nodrink = Date.now() + 120000; } continue;
