@@ -22,7 +22,7 @@ const metr = { sum: 0, n: 0, max: 0, bytes: 0, t0: Date.now() };   // medidor: t
 const store = load(), profiles = store.players;   // código do aparelho -> perfil salvo
 const sameMap = store.map === MAPID;   // mapa mudou: árvores cortadas e bichos antigos não valem
 if (sameMap) for (const [k, t] of store.cut) cut.set(k, t);
-const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft', 'chestnut', 'walnut', 'blackberry', 'hazelnut', 'boleto', 'amanita'];
+const ITEMS = ['wood', 'fiber', 'apple', 'meat', 'leather', 'campfire', 'bench', 'plank', 'rope', 'raft', 'chestnut', 'walnut', 'blackberry', 'hazelnut', 'boleto', 'amanita', 'raspberry', 'blueberry'];
 const cleanInv = i => { const o = {}; for (const k of ITEMS) o[k] = Math.floor(num(i && i[k], k === 'raft' ? 1 : 0, k === 'raft' ? 3 : 999, k === 'apple' ? 3 : k === 'raft' ? 1 : 0)); return o; };
 // estruturas colocadas (fogueira e mesa de criação): ficam no mundo para todos, guardadas no arquivo de salvamento
 const structs = new Map(); let nextSid = 1;
@@ -69,8 +69,8 @@ function hurt(p, d, by, atk) {   // tira vida; se zerar, quem morreu volta ao ce
 }
 const DMG = [14, 12, 24, 18, 16, 5, 6];   // dano por arma, na ordem do jogo: machado, picareta, lança, facão, arco, tocha, mãos
 const dmgOf = p => DMG[+p.wp] ?? 6;
-const FOODIT = new Set(['meat', 'apple', 'chestnut', 'walnut', 'blackberry', 'hazelnut', 'boleto', 'amanita']);
-const USE = { meat: ['food', 28], apple: ['food', 10], chestnut: ['food', 12], walnut: ['food', 10], blackberry: ['food', 8], hazelnut: ['food', 8], boleto: ['food', 14], amanita: ['food', 2], drink: ['wat', 15], heal: ['hp', 10], cook: ['food', 40] };
+const FOODIT = new Set(['meat', 'apple', 'chestnut', 'walnut', 'blackberry', 'hazelnut', 'boleto', 'amanita', 'raspberry', 'blueberry']);
+const USE = { meat: ['food', 28], apple: ['food', 10], chestnut: ['food', 12], walnut: ['food', 10], blackberry: ['food', 8], hazelnut: ['food', 8], raspberry: ['food', 8], blueberry: ['food', 8], boleto: ['food', 14], amanita: ['food', 2], drink: ['wat', 15], heal: ['hp', 10], cook: ['food', 40] };
 
 wss.on('connection', ws => {
   let me = null;
