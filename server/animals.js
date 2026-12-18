@@ -338,6 +338,7 @@ function lifeStep(dt, players) {
   }
 }
 /* um passo de simulação; send(player, msg) avisa o jogador atacado */
+let poisonFn = null; export const setPoison = f => { poisonFn = f; };   // servidor: veneno da cobra
 let hurtFn = null; export const setHurt = f => { hurtFn = f; };   // servidor: tira a vida do jogador mordido (o servidor é quem manda na vida)
 export function stepAnimals(dt, players, send) {
   const now = Date.now();
@@ -376,6 +377,9 @@ export function stepAnimals(dt, players, send) {
       else if (o.hg > 60 && o.th > 40 && o.hp < o.mhp) o.hp = Math.min(o.mhp, o.hp + o.mhp * dt / DAYS); }   // bem alimentado: se cura em um dia
     o.tm -= dt; o.cd -= dt; if (o.sat > 0) o.sat -= dt; if (o.stun > 0) { o.stun -= dt; continue; }
     if (o.nm === 'woodpecker' && wpTick(o, dt, nd, np)) continue;
+    if (o.nm === 'cobra' && !o.hib && o.ac !== 'sleep' && !(o.bt > 0) && o.cd <= 0 && nd < 52 && now > np.grace && !np.inW) {   // bote: só quando o jogador chega muito perto; dano pequeno + veneno, e ela foge em seguida
+      const w = Math.atan2(np.y - o.y, np.x - o.x); o.dn = ((Math.round(w / .7854) % 8) + 8) & 7; o.cd = 6; o.bt = .7; o.run = false; o.fear = 2.5; o.ac = '';
+      if (hurtFn) hurtFn(np, 4); else send(np, { t: 'd', d: 4, nm: o.nm }); if (poisonFn) poisonFn(np); continue; }
     const pr = PRED[o.nm], onPlayer = pr && nd < 220 && now > np.grace && !(np.inW && o.nm !== 'gator');
     if (o.eat > 0 && !onPlayer) { o.eat -= dt; o.run = false; continue; }   // comendo a caça: parado
     o.eat = 0;

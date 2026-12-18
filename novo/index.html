@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n228', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n229', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -1114,7 +1114,7 @@ const An = (() => {
   const AL = { wolf: { eat: 'wolf_c', drink: 'wolf_c', rest: 'wolf_c', die: 'wolf_d', sleep: 'wolf_sleep', wake: 'wolf_sleep', sleep_start: 'wolf_sit', howl: 'wolf_howl' },
     gamba: { sleep: 'gamba_s' }, castor: { sleep: 'castor_s' }, coruja: { sleep: 'coruja_s', fly: 'coruja_v', takeoff: 'coruja_v', landing: 'coruja_v' }, cobra: { sleep: 'cobra_s' } };   /* animações que ficam em outros conjuntos do atlas (o lobo tem vários) */
   const setOf = (nm, an) => (AL[nm] && AL[nm][an]) || nm;
-  function build(nm) { const sp = M.sprites[nm], S = {}; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat', 'idle', 'drink', 'sleep', 'sleep_start', 'sleep_in', 'sleepdown', 'lie', 'wake', 'stand', 'groom', 'lick', 'preen', 'dig', 'sniff', 'bask', 'rest', 'swim', 'swim2', 'howl', 'float', 'dive', 'fish', 'flee', 'takeoff', 'landing']) { const sn = setOf(nm, an), sq = M.sprites[sn], am = sq && sq.anims[an]; if (!am) continue; S[an] = []; S[an].anc = sq.anchor; for (let d = 0; d < 8; d++) { const k = am.dirs[DN[d]] || 8, L = []; for (let i = 0; i < k; i++) { const f = M.frames[sn + '/' + an + '/' + DN[d] + '/' + i]; if (f) L.push({ f, im: null }); } S[an].push(L); } } SC.set(nm, S); return S; }
+  function build(nm) { const sp = M.sprites[nm], S = {}; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat', 'idle', 'drink', 'sleep', 'sleep_start', 'sleep_in', 'sleepdown', 'lie', 'wake', 'stand', 'groom', 'lick', 'preen', 'dig', 'sniff', 'bask', 'rest', 'swim', 'swim2', 'howl', 'float', 'dive', 'fish', 'flee', 'takeoff', 'landing', 'strike']) { const sn = setOf(nm, an), sq = M.sprites[sn], am = sq && sq.anims[an]; if (!am) continue; S[an] = []; S[an].anc = sq.anchor; for (let d = 0; d < 8; d++) { const k = am.dirs[DN[d]] || 8, L = []; for (let i = 0; i < k; i++) { const f = M.frames[sn + '/' + an + '/' + DN[d] + '/' + i]; if (f) L.push({ f, im: null }); } S[an].push(L); } } SC.set(nm, S); return S; }
   /* sombra projetada dos bichos: silhueta preta de cada quadro (andar/correr/voar, 8 direções) num atlas, desenhada esticada pelo sol como a do personagem */
   /* atlas dos bichos: todos os quadros (andar/correr/voar, 8 direções) juntos em poucas imagens grandes, para a GPU não trocar de imagem a cada bicho (eram 19 páginas); as silhuetas das sombras projetadas usam o mesmo desenho */
   let LAY = null;
@@ -1143,7 +1143,7 @@ const An = (() => {
     if (SUN.a <= 0) return;
     const K = dpr * Z, ga = ctx.globalAlpha; ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(K, 0, SUN.kx * K, SUN.ky * K, x * K, y * K); const kk = SCL[o.nm] || 1; ctx.drawImage(s.bm, s.x, s.y, f[2], f[3], (f[4] - o.a[0]) * kk, (f[5] - o.a[1]) * kk, f[2] * kk, f[3] * kk); ctx.setTransform(K, 0, 0, K, 0, 0); ctx.globalAlpha = ga;
   };
-  const ATK = { wolf: 'bite', urso: 'attack', boar: 'bite', deer: 'attack', fox: 'pounce', lince: 'pounce', gator: 'bite', gull: 'fight', caranguejo: 'defend' };   /* animação de ataque de cada bicho */
+  const ATK = { wolf: 'bite', urso: 'attack', boar: 'bite', deer: 'attack', fox: 'pounce', lince: 'pounce', gator: 'bite', gull: 'fight', caranguejo: 'defend', cobra: 'strike' };   /* animação de ataque de cada bicho */
   const ANM = { 2: ['eat', 'peck', 'rest', 'idle'], 3: ['idle'], 4: ['drink', 'eat', 'peck', 'rest', 'idle'], 5: ['sleep', 'lie', 'bask', 'rest', 'idle'], 6: ['groom', 'lick', 'preen', 'dig', 'howl', 'idle'], 7: ['sleep_in', 'sleepdown', 'sleep_start', 'lie', 'sleep'], 8: ['wake', 'stand', 'idle'], 9: ['float', 'swim', 'idle'], 10: ['dive', 'fish'], 11: ['fish', 'eat'], 12: ['defend', 'dig', 'idle'] };   /* estado vindo do servidor → animações (a primeira que o bicho tiver) */
   const SCL = { deer: 1.25, rabbit: .8, gull: .85, woodpecker: 1.1, lion: 1.1, dragon: .8 };   /* tamanho de cada bicho, como no jogo antigo */
   R.draw = (i, x, y) => {

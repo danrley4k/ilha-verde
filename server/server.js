@@ -3,7 +3,7 @@
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import { initFish, stepFish, nearFish } from './fish.js';
-import { setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, popAnimals, animalInfo, cut, cutTree, regrow, obj, blocked } from './animals.js';
+import { setPoison, setHurt, setFruitHooks, W, H, MAPID, initAnimals, stepAnimals, nearAnimals, hitAnimal, dumpAnimals, popAnimals, animalInfo, cut, cutTree, regrow, obj, blocked } from './animals.js';
 import { load, save, where } from './store.js';
 import { stepFruits, fruitsFor, pickFruit, nearFruit, getFruit, eatFruit, setOnExpire } from './fruits.js';
 import { pickMato, pkList, nearMato, getMato, eatMato, setMatoEnv } from './shrubs.js';
@@ -56,6 +56,7 @@ const stat = (p, extra) => send(p, { t: 'st', hp: Math.round(p.hp * 10) / 10, fo
 const SPAWN = [1037, 1658];
    // praia do oeste, perto da jangada
 setHurt((p, d) => hurt(p, d, null, 1));
+setPoison(p => { p.pois = 5; });   // veneno da cobra: 2 de vida por segundo durante 5 s (nunca mata sozinho)
 setMatoEnv(o => all(o), cut);
 setFruitHooks({ near: (x, y, r, nm) => nearFruit(x, y, r) || nearMato(x, y, r, nm, Date.now()), get: id => id >= 9000000 ? getMato(id, Date.now()) : getFruit(id), take: id => id >= 9000000 ? eatMato(id, Date.now()) : eatFruit(id), drop });
 setOnExpire(fruitExpired); setFloraAll(o => all(o)); if (sameMap) loadSaps(store.saps);
@@ -197,6 +198,7 @@ setInterval(() => {   // a cada TICK: move os bichos e manda a cada um os jogado
 setInterval(() => {   // 1 vez por segundo: fome, sede e vida de cada jogador (mesmas contas do jogo)
   const now = Date.now();
   for (const p of players.values()) {
+    if (p.pois > 0) { p.pois--; if (p.hp > 8) hurt(p, 2, null, 1); }
     p.food = Math.max(0, p.food - .07); p.wat = Math.max(0, p.wat - .11); let extra;
     if (p.food <= 0 || p.wat <= 0) {
       p.hp = Math.max(0, p.hp - (p.food <= 0 && p.wat <= 0 ? 1.2 : .6));
