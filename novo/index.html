@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n239', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n240', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -604,7 +604,7 @@ const Wat = (() => {
     if (!FS.length) return; ctx.globalAlpha = .7; const tm = now / 1000;
     for (const q of FS) { const X = q.x - cx, Y = q.y - cy; if (X < -40 || Y < -40 || X > vw + 40 || Y > vh + 40) continue; const dn = D8[(Math.round(q.a / .7854) % 8 + 8) % 8], w = spr('fv/nad/' + dn + '/' + (Math.floor(tm * 10 + q.ph * 2) % 17), [48, 48]); if (!w) continue; const sc = .7 * q.sz, f = w.f; ctx.drawImage(w.im, f[0], f[1], f[2], f[3], Math.round(X + w.ox * sc), Math.round(Y + 2 + w.oy * sc), Math.round(f[2] * sc), Math.round(f[3] * sc)); }
     ctx.globalAlpha = 1; }
-  return { build, lily, fish, net: netFish, pat: null, t0: 0, v: 0, x: 0, dir: 1, n: 0, get at() { return at; }, get cm() { return cm; }, get fo() { return fo; }, get sp() { return sp; } };
+  return { build, lily, fish, net: netFish, ramp, pat: null, t0: 0, v: 0, x: 0, dir: 1, n: 0, get at() { return at; }, get cm() { return cm; }, get fo() { return fo; }, get sp() { return sp; } };
 })();
 const GR = ['#3f7a2e', '#44822f', '#3b742b', '#478634'];
 const NTREE = 140, NEXTRA = 60;   /* 7 espécies x 20 árvores, espalhadas (mesmo sorteio no cliente e no servidor) */
@@ -883,16 +883,24 @@ const Poca = (() => {
   const hz2 = (a, b) => { let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   function net(m) { off = (m.now || Date.now()) - Date.now(); real = m.real ? 1 : 0; rain = m.rain ? 1 : 0; mm = m.m || 0; M.clear(); for (const q of m.pl || []) { const p = { id: q[0], x: q[1], y: q[2], r: q[3], t0: q[4], end: q[5], v: [] }; for (let i = 0; i < 14; i++) p.v.push(.82 + hz2(p.id * 31 + i, 7) * .36); M.set(p.id, p); } }
   function blob(g, p, x, y, k, sq) { const n = p.v.length; g.beginPath(); for (let i = 0; i <= n; i++) { const a = (i % n) / n * 6.2832, r = p.r * k * p.v[i % n]; const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * sq; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); }
-  function draw(g, cx, cy, vw, vh, tm, ice) {
+  const rc = (u, a) => { const c = Wat.ramp(u); return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')'; };
+  function draw(g, cx, cy, vw, vh, tm, ice) {   /* mesma água do mar: degradê raso, riscos brancos que andam, brilhos em cruz e espuma na borda */
     window.__pocaW = false;
+    const ex = Math.round(Wat.x), ey = Math.round(Math.cos(tm / 1000 * .4) * 3);
     for (const p of M.values()) {
       const k = lv(p); if (k <= .02) continue; const x = p.x - cx, y = p.y - cy, R = p.r * 1.15;
       if (x < -R || y < -R || x > vw + R || y > vh + R) continue;
-      const s = Math.sqrt(k); g.save();
-      g.globalAlpha = .55 * k; g.fillStyle = '#4a3a26'; blob(g, p, x, y + 2, s * 1.1, .62); g.fill();   /* barro molhado em volta */
-      g.globalAlpha = .86 * Math.min(1, k * 1.3); g.fillStyle = ice > .3 ? '#a9c9d6' : '#2f6f94'; blob(g, p, x, y, s, .6); g.fill();
-      g.globalAlpha = .32 * k; g.fillStyle = '#9ed3ea'; blob(g, p, x - p.r * .12 * s, y - p.r * .07 * s, s * .62, .55); g.fill();   /* brilho */
-      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; for (let j = 0; j < 2; j++) { const u = ((tm / 2600 + j * .5 + p.id * .37) % 1); g.globalAlpha = (1 - u) * .45 * k; g.beginPath(); g.ellipse(x + Math.sin(p.id + j) * p.r * .25, y + Math.cos(p.id * 2 + j) * p.r * .1, p.r * s * (.12 + u * .4), p.r * s * (.12 + u * .4) * .6, 0, 0, 6.2832); g.stroke(); }
+      const s = Math.sqrt(k), R0 = p.r * s * 1.2; g.save();
+      g.globalAlpha = .4 * k; g.fillStyle = '#6b573a'; blob(g, p, x, y + 1, s * 1.07, .62); g.fill();   /* areia molhada em volta */
+      g.globalAlpha = 1; blob(g, p, x, y, s, .6); g.save(); g.clip();
+      g.save(); g.translate(x, y); g.scale(1, .6); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R0); gr.addColorStop(0, rc(.36, 1)); gr.addColorStop(.55, rc(.22, 1)); gr.addColorStop(1, rc(.07, 1)); g.fillStyle = gr; g.globalAlpha = Math.min(1, k * 1.4); g.fillRect(-R0, -R0, 2 * R0, 2 * R0); g.restore();
+      if (ice > .3) { g.globalAlpha = Math.min(.8, ice); g.fillStyle = '#d8eef5'; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
+      else {
+        if (Wat.pat && !window.__lite) { g.save(); g.translate(-cx + ex, -cy + ey); g.globalAlpha = .8 * k; g.fillStyle = Wat.pat; g.fillRect(p.x - R - ex, p.y - R - ey, 2 * R, 2 * R); g.restore(); }
+        if (Wat.sp) for (let j = 0; j < 3; j++) { const h = hz2(p.id * 17 + j, 3), f = (((tm / 140) | 0) + (h * 1000 | 0)) % 10, q = f < 4 ? f + 1 : f < 7 ? 7 - f : 0; if (q > 0) { const an = hz2(p.id + j, 9) * 6.28, rr = Math.sqrt(hz2(p.id * 5 + j, 11)) * .55 * p.r * s; g.globalAlpha = k; g.drawImage(Wat.sp, (q - 1) * 17, 0, 17, 17, Math.round(x + Math.cos(an) * rr - 8), Math.round(y + Math.sin(an) * rr * .6 - 8), 17, 17); } }
+      }
+      g.restore();
+      g.globalAlpha = .75 * k; g.strokeStyle = 'rgba(222,247,250,1)'; g.lineWidth = 2; blob(g, p, x, y, s, .6); g.stroke();   /* espuma da borda */
       g.restore();
       if (k > .5 && Math.hypot(P.x - p.x, (P.y - p.y) / .6) < p.r * .9) window.__pocaW = true;   /* o jogador está na poça: pode beber */
     }
@@ -1210,7 +1218,7 @@ const An = (() => {
     const K = dpr * Z, ga = ctx.globalAlpha; ctx.globalAlpha = .34 * SUN.a; ctx.setTransform(K, 0, SUN.kx * K, SUN.ky * K, x * K, y * K); const kk = SCL[o.nm] || 1; ctx.drawImage(s.bm, s.x, s.y, f[2], f[3], (f[4] - o.a[0]) * kk, (f[5] - o.a[1]) * kk, f[2] * kk, f[3] * kk); ctx.setTransform(K, 0, 0, K, 0, 0); ctx.globalAlpha = ga;
   };
   const ATK = { wolf: 'bite', urso: 'attack', boar: 'bite', deer: 'attack', fox: 'pounce', lince: 'pounce', gator: 'bite', gull: 'fight', caranguejo: 'defend', cobra: 'strike' };   /* animação de ataque de cada bicho */
-  const ANM = { 2: ['eat', 'peck', 'rest', 'idle'], 3: ['idle'], 4: ['drink', 'eat', 'peck', 'rest', 'idle'], 5: ['sleep', 'lie', 'bask', 'rest', 'idle'], 6: ['groom', 'lick', 'preen', 'dig', 'howl', 'idle'], 7: ['sleep_in', 'sleepdown', 'sleep_start', 'lie', 'sleep'], 8: ['wake', 'stand', 'idle'], 9: ['float', 'swim', 'idle'], 10: ['dive', 'fish'], 11: ['fish', 'eat'], 12: ['defend', 'dig', 'idle'] };   /* estado vindo do servidor → animações (a primeira que o bicho tiver) */
+  const ANM = { 2: ['eat', 'peck', 'rest', 'idle'], 3: ['idle'], 4: ['drink', 'eat', 'peck', 'rest', 'idle'], 5: ['sleep', 'lie', 'bask', 'rest', 'idle'], 6: ['groom', 'lick', 'preen', 'dig', 'howl', 'idle'], 7: ['sleep_in', 'sleepdown', 'sleep_start', 'lie', 'sleep'], 8: ['wake', 'stand', 'idle'], 9: ['float', 'swim2', 'swim', 'idle'], 10: ['dive', 'fish'], 11: ['fish', 'eat'], 12: ['defend', 'dig', 'idle'] };   /* estado vindo do servidor → animações (a primeira que o bicho tiver) */
   const SCL = { deer: 1.25, rabbit: .8, gull: .85, woodpecker: 1.1, lion: 1.1, dragon: .8 };   /* tamanho de cada bicho, como no jogo antigo */
   R.draw = (i, x, y) => {
     const o = A[i]; if (!o) return; if (typeof Tgt !== 'undefined' && o.id === Tgt.id && !o.dead) { ctx.save(); ctx.strokeStyle = 'rgba(255,214,90,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) + 2, 22, 9, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }   /* anel do alvo */
@@ -1221,7 +1229,7 @@ const An = (() => {
     } else if (o.st >= 2 && ANM[o.st] && ANM[o.st].some(an => S[an] && clip(an))) { /* comendo, bebendo, dormindo... */ }
     else if (o.st >= 2) { L = (S.walk || [])[o.dn]; fi = 0; }
     else {
-      const wet = o.nm === 'gator' && Ter.blocked(o.x, o.y), SW2 = wet && (o.run && S.swim2 ? S.swim2 : S.swim), now = performance.now();
+      const wet = o.nm === 'gator' && Ter.blocked(o.x, o.y), SW2 = wet && (S.swim2 || S.swim), now = performance.now();
       if (S.takeoff && o.fast === 'fly') { if (o.pr === undefined) o.pr = o.run; else if (o.pr !== o.run) { o.pr = o.run; o.tk = o.run ? 'takeoff' : 'landing'; o.tk0 = now; } }   /* coruja: decola ao sair voando e pousa ao parar */
       if (o.tk && S[o.tk] && now - o.tk0 < S[o.tk][o.dn].length / ((M.sprites.coruja_v.anims[o.tk].fps) || 14) * 1000 && clip(o.tk, o.tk0)) { const pr = Math.min(1, (now - o.tk0) / (S[o.tk][o.dn].length / (M.sprites.coruja_v.anims[o.tk].fps || 14) * 1000)); o.lf = o.tk === 'takeoff' ? 22 * pr : 22 * (1 - pr); }
       else { o.tk = 0; o.lf = undefined; const AQ = bi ? AT : SW2 ? SW2 : o.pk && S.peck ? S.peck : (S[o.run ? o.fast : 'walk'] || S.walk); L = AQ[o.dn]; if (AQ.anc) anc = AQ.anc; if (L && L.length) fi = bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CTR(o) + (o.ph | 0)) % L.length; }
