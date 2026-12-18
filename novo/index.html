@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n230', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n231', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -685,16 +685,17 @@ const Ch = (() => {
     need(set, an, () => { if (P.act) return; const d = DN[P.dn == null ? 2 : P.dn], n = cnt(set, an, d) || 1, f = fps(set, an); P.act = { set, an, t: 0, n, f, dur: o.loop || (n / f + (o.hold || 0)), loop: !!o.loop, hit: o.hit, at: o.at == null ? .5 : o.at, done: false, then: o.then }; });
     return true;
   };
-  let CT = 0, BK = 0;   /* quadro do balanço (inteiro: sem criar números novos a cada chamada) */
+  let CT = 0, CW = 0, BK = 0;   /* quadro do balanço (inteiro: sem criar números novos a cada chamada) */
   const PC = new Map();   /* cache dos props: quadros do balanço montados uma vez (sem criar textos a cada quadro) */
   C.sway = true;
   C.fr = (name, ph, still) => {
     let c = PC.get(name);
-    if (!c) { const fs = [], a = M.meta.sprites[name].anchor; for (let i = 0; i < 8; i++) { const f = M.meta.frames[name + '/sway/_/' + i]; if (!f) break; const im = page(f[6]); if (!rdy(im)) return null; fs.push({ f, im, ox: f[4] - a[0], oy: f[5] - a[1], sh: [], last: null, blk: null }); } const r = M.meta.frames[name + '/rot/_/0']; if (!r) return null; const im = page(r[6]); if (!rdy(im)) return null; c = { rot: { f: r, im, ox: r[4] - a[0], oy: r[5] - a[1], sh: [], last: null, blk: null }, sw: fs }; PC.set(name, c); }
+    if (!c) { const fs = [], a = M.meta.sprites[name].anchor, a0 = a; for (let i = 0; i < 8; i++) { const f = M.meta.frames[name + '/sway/_/' + i]; if (!f) break; const im = page(f[6]); if (!rdy(im)) return null; fs.push({ f, im, ox: f[4] - a[0], oy: f[5] - a[1], sh: [], last: null, blk: null }); } const r = M.meta.frames[name + '/rot/_/0']; if (!r) return null; const im = page(r[6]); if (!rdy(im)) return null; c = { rot: { f: r, im, ox: r[4] - a[0], oy: r[5] - a[1], sh: [], last: null, blk: null }, sw: fs }; const wd = []; if (window.__vento) for (let i = 0; i < 8; i++) { const f = M.meta.frames[name + '/wind/_/' + i]; if (!f) break; const im = page(f[6]); if (!rdy(im)) { wd.length = 0; break; } wd.push({ f, im, ox: f[4] - a0[0], oy: f[5] - a0[1], sh: [], last: null, blk: null, w: 1 }); } c.wd = wd; PC.set(name, c); }
+    if (!still && c.wd.length) return c.wd[(CW + ph) % c.wd.length];
     return C.sway && !still && c.sw.length ? c.sw[(CT + ph) % c.sw.length] : c.rot;
   };
   C.fallFrame = (name, k, x, y) => { const f = M.meta.frames[name + '/fall/_/' + k]; if (!f) return false; const im = page(f[6]); if (!rdy(im)) return false; const a = M.meta.sprites[name].anchor; ctx.drawImage(im, f[0], f[1], f[2], f[3], Math.round(x + f[4] - a[0]), Math.round(y + f[5] - a[1]), f[2], f[3]); return true; };
-  C.prop = (name, x, y, ph, still, shk) => { const q = C.fr(name, ph, still); if (!q) return false; const f = q.f; if (C.sway && !still && q.f[3] > 60) { const sk = Math.sin(C.at * 1.7 + ph * 1.3) * .045 + Math.sin(C.at * 3.1 + ph) * .012 + (shk ? Math.sin(C.at * 34) * shk * .035 : 0); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, 0, sk, 1, 0, 0); ctx.drawImage(q.im, f[0], f[1], f[2], f[3], q.ox, q.oy, f[2], f[3]); ctx.restore(); return true; } ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + q.ox), Math.round(y + q.oy), f[2], f[3]); return true; };
+  C.prop = (name, x, y, ph, still, shk) => { const q = C.fr(name, ph, still); if (!q) return false; const f = q.f; if (C.sway && !still && q.f[3] > 60 && !q.w) { const sk = Math.sin(C.at * 1.7 + ph * 1.3) * .045 + Math.sin(C.at * 3.1 + ph) * .012 + (shk ? Math.sin(C.at * 34) * shk * .035 : 0); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, 0, sk, 1, 0, 0); ctx.drawImage(q.im, f[0], f[1], f[2], f[3], q.ox, q.oy, f[2], f[3]); ctx.restore(); return true; } ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + q.ox), Math.round(y + q.oy), f[2], f[3]); return true; };
   /* sombra: modo 1 = elipse simples; modo 2 = silhueta projetada no chão (sol à esquerda), desenhada uma vez por quadro em cache */
   function bakeSh(q, k) {   /* monta a sombra deste quadro para a posição k do sol (0..6) */
     const f = q.f, st = k - 3; q.sh[k] = 1;
@@ -750,7 +751,7 @@ const Ch = (() => {
   C.M = M; C.page = page; C.rdy = rdy;
   C.busy = () => !!P.act;
   C.tick = dt => {
-    C.at += dt; C.wt = (C.wt || 0) + dt * .8 * Math.max(.6, Math.min(1, window.__mlen == null ? 1 : window.__mlen)); CT = Math.floor(C.at * 8); BK = 0; const a = P.act; if (!a) return; a.t += dt;
+    C.at += dt; C.wt = (C.wt || 0) + dt * .8 * Math.max(.6, Math.min(1, window.__mlen == null ? 1 : window.__mlen)); CT = Math.floor(C.at * 8); CW = Math.floor(C.at * 4); BK = 0; const a = P.act; if (!a) return; a.t += dt;
     if (a.hit && !a.done && a.t >= a.at * a.n / a.f) { a.done = true; try { a.hit(); } catch (e) { Chat.log('err', 'golpe: ' + e); } }
     if (a.t >= a.dur) { P.act = null; if (a.then) a.then(); }
   };
@@ -784,7 +785,7 @@ const Ch = (() => {
   (async () => {
     const t0 = performance.now();
     try { M.meta = await (await fetch(AS + 'atlas.json')).json(); } catch (e) { Chat.log('err', 'Personagem: ' + e); return; }
-    try { const T2 = await (await fetch(AS + 'trees2.json')).json(); Object.assign(M.meta.sprites, T2.sprites); Object.assign(M.meta.frames, T2.frames); M.meta.pages.V = { file: 'trees2.png' }; window.__newTrees = T2.species; } catch (e) { Chat.log('err', 'Árvores novas: ' + e); }
+    try { const T2 = await (await fetch(AS + 'trees2.json')).json(); Object.assign(M.meta.sprites, T2.sprites); Object.assign(M.meta.frames, T2.frames); M.meta.pages.V = { file: 'trees2.png' }; window.__newTrees = T2.species; try { const W2 = await (await fetch(AS + 'vento.json')).json(); Object.assign(M.meta.frames, W2.frames); M.meta.pages.W = { file: 'vento.png' }; window.__vento = true; } catch (e) { window.__vento = false; } } catch (e) { Chat.log('err', 'Árvores novas: ' + e); }
     try { const T3 = await (await fetch(AS + 'mato.json')).json(); Object.assign(M.meta.sprites, T3.sprites); Object.assign(M.meta.frames, T3.frames); M.meta.pages.M = { file: 'mato.png' }; window.__shr = T3.species; } catch (e) { Chat.log('err', 'Mato: ' + e); }
     /* centralização: o centro do corpo de cada animação medido nos pixels do atlas; só as que fugiam mais de 2 px do ponto do chão são deslocadas (dx, dy) */
     { const FX = { ft_carvalho_alto: { '*': [2, 0] }, ft_bordo: { '*': [-3, 0] }, ft_outono: { '*': [3, 0] }, woodpecker: { '*': [-3, 0] }, rabbit: { walk: [-6, -6], idle: [-6, -6], run: [-6, -6] }, hm: { eat: [2, 0], bandage: [2, 0], drinkc: [2, 0], workbench: [2, 0] }, hm_mach: { idle: [-2, 0], stand: [-2, 0], walk: [-2, 0], rattack: [-2, 0] } };
@@ -794,7 +795,7 @@ const Ch = (() => {
     const L = { hm: ['idle', 'walk', 'run', 'punch', 'rattack', 'fight', 'float', 'swim'], hm_axe: ['idle', 'walk', 'run', 'chop'], hm_pick: ['idle', 'walk', 'run', 'mine'], hm_mach: ['idle', 'walk', 'run', 'slash'], hm_bow: ['idle', 'walk', 'run', 'shoot'], hm_torch: ['idle', 'walk', 'run', 'place'], hm_torchoff: ['idle', 'walk', 'run', 'light'] }, want = new Set();
     for (const s in L) for (const an of L[s]) { const f = frame(s, an, 'south', 0); if (f) want.add(f[6]); }
     for (const nm of ['ft_pinho_alto', 'ft_betula', 'ft_faia', 'ft_bordo', 'ft_arbusto1', 'ft_arbusto2']) { const f = M.meta.frames[nm + '/rot/_/0']; if (f) want.add(f[6]); }
-    if (window.__newTrees) { want.add('V'); window.__addTrees(window.__newTrees); } if (window.__shr) want.add('M');   /* atlas único das árvores novas (1 direção, estados das estações) */
+    if (window.__newTrees) { want.add('V'); if (window.__vento) want.add('W'); window.__addTrees(window.__newTrees); } if (window.__shr) want.add('M');   /* atlas único das árvores novas (1 direção, estados das estações) */
     await Promise.all([...want].map(i => new Promise(r => { const im = page(i); if (rdy(im)) r(); else { im.onload = im.onerror = r; } })));
     M.ok = C.ok = true; Chat.log('info', 'Personagem carregado (' + want.size + ' páginas, ' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
   })();
