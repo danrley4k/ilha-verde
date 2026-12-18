@@ -84,13 +84,14 @@ export const setFruitHooks = h => { fruitHooks = h; };
 const ALERT = new Set(['deer', 'fawn', 'rabbit', 'esquilo', 'rabbit_cria', 'esquilo_cria', 'fox_cria']);   // percebem o jogador: param, olham, e fogem se ele continuar vindo
 const SCAV = new Set(['wolf', 'urso', 'fox', 'urubu']);   // comem carniça (bicho morto) quando estão com fome
 const MOM = { fox_cria: 'fox', rabbit_cria: 'rabbit', lince_cria: 'lince', esquilo_cria: 'esquilo', fawn: 'deer' };   // filhote segue a mãe
-const FRUITER = new Set(['boar', 'urso', 'deer', 'fawn', 'esquilo', 'fox']);   // quem come castanha, noz e pinha caídas
+const FRUITER = new Set(['gamba', 'castor', 'boar', 'urso', 'deer', 'fawn', 'esquilo', 'fox']);   // quem come castanha, noz e pinha caídas
 const nearLand = (x, y) => !blocked(x, y) || !blocked(x + 36, y) || !blocked(x - 36, y) || !blocked(x, y + 36) || !blocked(x, y - 36);
 
 /* nome, quantidade no mapa 300x300, andar, correr, modo rápido (igual ao jogo) */
 const SP = [['wolf', 80, 36.0, 101.2], ['urso', 40, 30.0, 93.8], ['boar', 120, 28.5, 81.0], ['deer', 120, 31.5, 96.0], ['fawn', 80, 33.0, 88.5], ['rabbit', 160, 27.0, 90.0], ['fox', 80, 33.0, 105.0], ['esquilo', 120, 34.5, 93.8], ['lince', 80, 33.0, 96.0],
-  ['gator', 40, 24.0, 75.0], ['woodpecker', 80, 25.5, 25.5, 'fly'], ['urubu', 80, 22.5, 22.5, 'fly'], ['gull', 80, 25.5, 78.8, 'fly'], ['caranguejo', 120, 37.5, 112.5], ['fox_cria', 40, 28.5, 75.0], ['rabbit_cria', 80, 25.5, 67.5], ['lince_cria', 40, 28.5, 75.0], ['esquilo_cria', 40, 30.0, 78.8]];
-const HPT = { wolf: 60, urso: 130, boar: 70, deer: 50, fawn: 25, rabbit: 12, fox: 28, esquilo: 8, lince: 45, gator: 110, woodpecker: 8, urubu: 14, gull: 10, caranguejo: 12, fox_cria: 14, rabbit_cria: 8, lince_cria: 18, esquilo_cria: 5 };
+  ['gator', 40, 24.0, 75.0], ['woodpecker', 80, 25.5, 25.5, 'fly'], ['urubu', 80, 22.5, 22.5, 'fly'], ['gull', 80, 25.5, 78.8, 'fly'], ['caranguejo', 120, 37.5, 112.5], ['fox_cria', 40, 28.5, 75.0], ['rabbit_cria', 80, 25.5, 67.5], ['lince_cria', 40, 28.5, 75.0], ['esquilo_cria', 40, 30.0, 78.8],
+  ['gamba', 60, 27.0, 78.0], ['castor', 30, 22.5, 66.0], ['coruja', 40, 24.0, 84.0, 'fly'], ['cobra', 50, 21.0, 64.0]];
+const HPT = { wolf: 60, urso: 130, boar: 70, deer: 50, fawn: 25, rabbit: 12, fox: 28, esquilo: 8, lince: 45, gator: 110, woodpecker: 8, urubu: 14, gull: 10, caranguejo: 12, fox_cria: 14, rabbit_cria: 8, lince_cria: 18, esquilo_cria: 5, gamba: 22, castor: 40, coruja: 12, cobra: 10 };
 const PRED = { wolf: [8, 1.8], urso: [16, 2.2], boar: [7, 1.8], lince: [6, 1.6], gator: [14, 2.4] };   // dano e intervalo de quem ataca
 const ROW = new Map(SP.map(r => [r[0], r]));
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -114,7 +115,8 @@ function place(nm, players, minPlayer) {
   for (let t = 0; t < 400; t++) {
     x = rnd(EDGE, (W - 3) * T); y = rnd(EDGE, (H - 3) * T);
     if (nm === 'gator') { if (!blocked(x, y) && t < 399) continue; }   // jacaré começa na água quando dá
-    else if (nm === 'caranguejo') { if (!safe(x, y, 14) || (safe(x, y, 80) && t < 250)) continue; }   // caranguejo: na areia, perto da água mas nunca dentro dela
+    else if (nm === 'caranguejo') { if (!safe(x, y, 14) || (safe(x, y, 80) && t < 250)) continue; }
+    else if (nm === 'castor') { if (!safe(x, y, 14) || (safe(x, y, 200) && t < 300)) continue; }   // castor: perto da água (rio, lago, praia)   // caranguejo: na areia, perto da água mas nunca dentro dela
     else if (!safe(x, y, 38)) continue;
     if (BEACH.has(nm) && t < 100 && Math.random() < .6 && !sand(x, y)) continue;   // boa parte nasce na areia da praia
     let ok = true; for (const p of players) if (Math.hypot(p.x - x, p.y - y) < minPlayer) { ok = false; break; }
@@ -146,7 +148,7 @@ export function initAnimals(saved) {
 }
 
 /* quem caça quem, alcance de visão, dano e intervalo entre ataques */
-const PREY = { wolf: ['deer', 'fawn', 'rabbit', 'boar', 'rabbit_cria', 'lince_cria'], urso: ['deer', 'fawn', 'boar', 'rabbit'], lince: ['rabbit', 'esquilo', 'fawn', 'rabbit_cria', 'esquilo_cria'], fox: ['rabbit', 'esquilo', 'rabbit_cria', 'esquilo_cria', 'caranguejo'], gator: ['deer', 'fawn', 'boar', 'rabbit', 'caranguejo'] };
+const PREY = { wolf: ['deer', 'fawn', 'rabbit', 'boar', 'rabbit_cria', 'lince_cria', 'gamba', 'castor'], urso: ['deer', 'fawn', 'boar', 'rabbit'], lince: ['rabbit', 'esquilo', 'fawn', 'rabbit_cria', 'esquilo_cria', 'gamba', 'cobra'], fox: ['rabbit', 'esquilo', 'rabbit_cria', 'esquilo_cria', 'caranguejo', 'cobra'], gator: ['deer', 'fawn', 'boar', 'rabbit', 'caranguejo'] };
 const THREAT = {}; for (const [pn, l] of Object.entries(PREY)) for (const n of l) (THREAT[n] ||= new Set()).add(pn);
 const SEE = { wolf: 420, urso: 360, lince: 340, fox: 300, gator: 150 }, ADMG = { wolf: 16, urso: 30, lince: 14, fox: 8, gator: 28 }, ACD = { wolf: 1.8, urso: 2.2, lince: 1.6, fox: 1.5, gator: 2.4 };
 const SMALL = new Set(['rabbit', 'esquilo', 'rabbit_cria', 'esquilo_cria', 'caranguejo']);
@@ -154,12 +156,12 @@ const DEAD_MS = 150000;   // o corpo fica no chão por 2,5 min (dá tempo de uru
 /* fome e sede de verdade: 100 = cheio, 0 = morrendo. Perda por dia do jogo (1 dia = 24 min reais): [fome, sede, ganho de fome por segundo comendo, tipo]. Carnívoro só enche a fome caçando; herbívoro come em várias rodadas por dia; bebe cerca de 1 vez por dia */
 const DAYS = 1440, DEF_NEED = [120, 60, 3, 'o'];
 const NEED = { wolf: [30, 55, 0, 'c'], lince: [50, 40, 0, 'c'], fox: [80, 55, 2, 'c'], urso: [70, 60, 3, 'o'], gator: [20, 25, 0, 'c'], urubu: [90, 45, 3, 'o'], gull: [120, 40, 3, 'o'], caranguejo: [100, 15, 3, 'o'],
-  deer: [140, 90, 3.5, 'h'], fawn: [150, 110, 3.5, 'h'], boar: [120, 100, 3, 'o'], lince_cria: [0, 40, 0, 'c'], woodpecker: [0, 0, 0, 'o'], rabbit: [150, 70, 3, 'h'], esquilo: [150, 60, 3, 'h'] };
+  deer: [140, 90, 3.5, 'h'], fawn: [150, 110, 3.5, 'h'], boar: [120, 100, 3, 'o'], lince_cria: [0, 40, 0, 'c'], woodpecker: [0, 0, 0, 'o'], rabbit: [150, 70, 3, 'h'], esquilo: [150, 60, 3, 'h'], gamba: [110, 70, 3, 'o'], castor: [100, 110, 3, 'h'], coruja: [60, 35, 3, 'o'], cobra: [25, 30, 3, 'o'] };
 const need = o => NEED[o.nm] || NEED[String(o.nm).replace(/_cria$/, '')] || DEF_NEED;
 export const STATS = { hunts: 0, kills: 0, giveups: 0 };
 function kill(o) { o.dead = Date.now(); o.hp = 0; o.run = false; o.bt = 0; o.eat = 0; o.prey = 0; o.flT = 0; o.fear = 0; o.ac = ''; }
 const angDiff = (a, b) => Math.abs(((a - b + 9.4248) % 6.2832) - 3.1416);
-const bad = (o, x, y) => x < EDGE || x > (W - 3) * T || y < EDGE || y > (H - 3) * T || (o.nm === 'gator' ? safe(x, y, 150) : o.fast !== 'fly' ? (o.nm === 'caranguejo' ? !safe(x, y, 14) || safe(x, y, 130) : !safe(x, y, o.mg || 30)) : (o.nm === 'gull' && !o.run && !o.ac && blocked(x, y)));   // gaivota andando fica em terra; só voando passa pela água   // jacaré vive na água e na beirada (nunca longe dela)
+const bad = (o, x, y) => x < EDGE || x > (W - 3) * T || y < EDGE || y > (H - 3) * T || (o.nm === 'gator' ? safe(x, y, 150) : o.fast !== 'fly' ? (o.nm === 'caranguejo' ? !safe(x, y, 14) || safe(x, y, 130) : o.nm === 'castor' ? !safe(x, y, 14) || safe(x, y, 200) : !safe(x, y, o.mg || 30)) : ((o.nm === 'gull' || o.nm === 'coruja') && !o.run && !o.ac && blocked(x, y)));   // gaivota andando fica em terra; só voando passa pela água   // jacaré vive na água e na beirada (nunca longe dela)
 
 /* hábitos: o que cada bicho sabe fazer (só o que tem animação) e quanto dura [mín, máx] em segundos; down/wake = tempo de deitar/levantar */
 const HAB = {
@@ -180,9 +182,13 @@ const HAB = {
   rabbit_cria: { eat: [4, 8], drink: [3, 6], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
   lince_cria: { eat: [4, 8], drink: [3, 6], groom: [3, 5], idle: [2, 6], sleep: [20, 40], down: 1, wake: 1 },
   esquilo_cria: { eat: [4, 8], drink: [3, 6], groom: [3, 5], idle: [2, 6], sleep: [20, 40] },
+  gamba: { eat: [5, 9], drink: [4, 7], idle: [3, 8], sleep: [25, 50], down: 1.2, wake: 1 },
+  castor: { eat: [8, 14], drink: [5, 9], idle: [3, 8], sleep: [25, 50], down: 1.2, wake: 1 },
+  coruja: { eat: [5, 9], drink: [4, 7], idle: [4, 10], sleep: [25, 50], down: 1.2, wake: 1 },
+  cobra: { eat: [6, 10], drink: [4, 7], idle: [4, 10], sleep: [30, 60], down: 1.2, wake: 1 },
 };
-const GRAZER = new Set(['urso', 'boar', 'deer', 'fawn', 'rabbit', 'esquilo', 'rabbit_cria', 'fox_cria', 'esquilo_cria']);   // só comem em terreno de grama
-const NOCT = new Set(['fox', 'lince', 'wolf', 'fox_cria', 'lince_cria']);   // noturnos: dormem de dia, caçam à noite
+const GRAZER = new Set(['castor', 'gamba', 'urso', 'boar', 'deer', 'fawn', 'rabbit', 'esquilo', 'rabbit_cria', 'fox_cria', 'esquilo_cria']);   // só comem em terreno de grama
+const NOCT = new Set(['fox', 'lince', 'wolf', 'fox_cria', 'lince_cria', 'gamba', 'coruja']);   // noturnos: dormem de dia, caçam à noite
 const WIN = { rabbit: [[10, 15], [22, 28]], rabbit_cria: [[10, 15], [22, 28]] };   // janelas de sono (hora do jogo; 28 = 4h da manhã seguinte): coelho é de amanhecer e entardecer
 const winOf = nm => WIN[nm] || (NOCT.has(nm) ? [[8, 17.5]] : [[20, 29.5]]);   // diurnos: dormem das 20h às 5h30; noturnos: das 8h às 17h30
 export const ACODE = { eat: 2, idle: 3, drink: 4, sleep: 5, groom: 6, down: 7, wake: 8, float: 9, dive: 10, fish: 11, hide: 12 };   // estado enviado ao cliente (0 andando, 1 morto)
@@ -272,14 +278,14 @@ function sense(o) {
 }
 
 /* reprodução: ninguém renasce do nada. Macho e fêmea adultos acasalam, a fêmea fica prenhe e pare; o filhote cresce e vira adulto */
-const BREED = { wolf: [.9, 1, 2, null], urso: [1.6, 1, 2, null], boar: [1, 2, 3, null], deer: [1.3, 1, 1, 'fawn'], rabbit: [.5, 2, 4, 'rabbit_cria'], fox: [.7, 2, 3, 'fox_cria'], esquilo: [.6, 2, 3, 'esquilo_cria'], lince: [.8, 1, 2, 'lince_cria'], gator: [1.2, 1, 2, null], woodpecker: [.4, 1, 2, null], urubu: [.5, 1, 1, null], gull: [.4, 1, 2, null], caranguejo: [.3, 2, 4, null] };   // dias de gestação (do jogo), filhotes min/máx, filhote
+const BREED = { wolf: [.9, 1, 2, null], urso: [1.6, 1, 2, null], boar: [1, 2, 3, null], deer: [1.3, 1, 1, 'fawn'], rabbit: [.5, 2, 4, 'rabbit_cria'], fox: [.7, 2, 3, 'fox_cria'], esquilo: [.6, 2, 3, 'esquilo_cria'], lince: [.8, 1, 2, 'lince_cria'], gator: [1.2, 1, 2, null], woodpecker: [.4, 1, 2, null], urubu: [.5, 1, 1, null], gull: [.4, 1, 2, null], caranguejo: [.3, 2, 4, null], gamba: [.7, 2, 4, null], castor: [1.1, 1, 3, null], coruja: [.9, 1, 3, null], cobra: [.6, 2, 4, null] };   // dias de gestação (do jogo), filhotes min/máx, filhote
 const GROW = { fawn: [1.2, 'deer'], fox_cria: [.8, 'fox'], rabbit_cria: [.5, 'rabbit'], lince_cria: [1, 'lince'], esquilo_cria: [.5, 'esquilo'] };   // dias até virar adulto
 const famOf = nm => MOM[nm] || nm;
 const cnt0 = n => Math.max(1, Math.round(ROW.get(n)[1] * W * H / 45000));
 const CAP = {}; for (const nm in BREED) CAP[nm] = Math.ceil(1.1 * (cnt0(nm) + (BREED[nm][3] ? cnt0(BREED[nm][3]) : 0)));   // teto da população (comida e espaço)
 Object.assign(STATS, { nasc: 0, cresc: 0, migr: 0 });
 const migT = {};
-const HIBER = { urso: [2.1, 3.0], gator: [2.0, 3.1] };   // fase da estação (2 a 3 = inverno) em que hibernam
+const HIBER = { urso: [2.1, 3.0], gator: [2.0, 3.1], cobra: [2.0, 3.1] };   // fase da estação (2 a 3 = inverno) em que hibernam
 const hibOn = (o, now) => { const r = HIBER[o.nm]; if (!r || now < (o.hibOff || 0)) return false; const ph = (now / 1440000) % 4; return ph >= r[0] && ph < r[1]; };
 const MIGR = new Set(['urubu', 'gull']), away = [];   // aves que vão embora no inverno e voltam na primavera
 function babyAt(nm, mom) {
@@ -475,7 +481,7 @@ export function hitAnimal(p, id, dmg) {   // dmg já vem calculado pelo servidor
 
 const ES = { eat: 'comendo', fruitgo: 'indo comer', drink: 'bebendo', drinkgo: 'indo beber', sleep: 'dormindo', down: 'deitando', wake: 'acordando', idle: 'descansando', float: 'boiando', dive: 'pescando', fish: 'pescando', watergo: 'indo à água', landgo: 'pousando', hide: 'escondido' };
 function estado(o) {   // o que o bicho está fazendo agora (para o painel)
-  if (o.dead) return 'morto'; if (o.hib) return o.nm === 'urso' ? 'hibernando' : 'parado no frio'; if (o.birthT > 0) return 'parindo'; if (o.mate > 0) return 'acasalando'; if (o.alT > 0) return 'alerta'; if (o.bt > 0) return 'atacando'; if (o.prey) return 'caçando'; if (o.flT > 0 || o.fear > 0) return 'fugindo'; if (o.eat > 0) return 'comendo a caça';
+  if (o.dead) return 'morto'; if (o.hib) return o.nm === 'urso' || o.nm === 'cobra' ? 'hibernando' : 'parado no frio'; if (o.birthT > 0) return 'parindo'; if (o.mate > 0) return 'acasalando'; if (o.alT > 0) return 'alerta'; if (o.bt > 0) return 'atacando'; if (o.prey) return 'caçando'; if (o.flT > 0 || o.fear > 0) return 'fugindo'; if (o.eat > 0) return 'comendo a caça';
   if (o.ac === 'eat' && o.scav) return 'comendo carniça'; if (o.ac === 'carriongo') return 'indo à carniça'; if (o.mom && o.mdist > 140 && !o.ac) return 'seguindo a mãe';
   if (o.ac === 'groom') return o.nm === 'wolf' ? 'uivando' : 'se limpando'; if (o.ac && ES[o.ac]) return ES[o.ac]; if (o.react > 0) return 'alerta'; if (o.gest > 0 && !o.run) return 'grávida'; return o.run ? 'correndo' : 'andando';
 }

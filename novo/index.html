@@ -459,7 +459,7 @@ html,body{background:#1c3a1a!important;overflow:hidden!important}
 <script>
 'use strict';
 /* ===== Última Caçada — NOVO (n001): base do zero. Só chão, objetos simples e personagem; painel de FPS e log iguais ao jogo antigo. ===== */
-const T = 64, W = 80, H = 50, VER = 'n226', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
+const T = 64, W = 80, H = 50, VER = 'n227', SX = 1037, SY = 1658;   /* início: praia do oeste, ao lado da jangada, mar à esquerda */
 const Q = new URLSearchParams(location.search); if (Q.get('est') != null) window.__estF = (+Q.get('est') % 4 + 4) % 4; const gone = new Set();   /* ?est=0..3.9 fixa a estação para testar */ let SW = 0, RS = 1;   /* ?obj=2 dobra os objetos, para medir o custo */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d', { alpha: false });
 let vw = 0, vh = 0, dpr = 1, Z = .5;   /* Z = zoom (0.7 como no jogo antigo) */
@@ -891,7 +891,7 @@ const Fruit = (() => {
 })();
 /* alvo: tocar num bicho o marca (anel no chão); golpe e flecha vão nele; painel pequeno no alto com nome, estado, vida, fome e sede (o servidor manda os números) */
 const Tgt = (() => {
-  const NM = { wolf: 'Lobo', urso: 'Urso', boar: 'Javali', deer: 'Veado', fawn: 'Filhote de veado', rabbit: 'Coelho', fox: 'Raposa', esquilo: 'Esquilo', lince: 'Lince', gator: 'Jacaré', woodpecker: 'Pica-pau', urubu: 'Urubu', gull: 'Gaivota', caranguejo: 'Caranguejo' };
+  const NM = { wolf: 'Lobo', urso: 'Urso', boar: 'Javali', deer: 'Veado', fawn: 'Filhote de veado', rabbit: 'Coelho', fox: 'Raposa', esquilo: 'Esquilo', lince: 'Lince', gator: 'Jacaré', woodpecker: 'Pica-pau', urubu: 'Urubu', gull: 'Gaivota', caranguejo: 'Caranguejo', gamba: 'Gambá', castor: 'Castor', coruja: 'Coruja', cobra: 'Cobra' };
   const nome = n => NM[n] || (/_cria$/.test(n) ? 'Filhote de ' + (NM[n.replace(/_cria$/, '')] || n).toLowerCase() : n);
   const el = document.createElement('div'); el.id = 'tgp'; el.innerHTML = '<div class="tn"><b id="tgn"></b><i id="tge"></i><u id="tgx">✕</u></div><div class="tb"><span>❤</span><s><em id="tgh"></em></s></div><div class="tb"><span>🍖</span><s><em id="tgf"></em></s></div><div class="tb"><span>💧</span><s><em id="tgs"></em></s></div>'; document.body.appendChild(el);
   const css = document.createElement('style'); css.textContent = '#tgp{position:fixed;left:50%;top:max(52px,env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:none;width:150px;padding:4px 6px 5px;background:#0009;border:1px solid #ffd65a99;border-radius:8px;color:#fff;font:11px system-ui,sans-serif;pointer-events:auto}#tgp .tn{display:flex;gap:4px;align-items:baseline;white-space:nowrap}#tgp b{font-size:12px}#tgp i{font-style:normal;color:#ffd65a;font-size:10px;flex:1;overflow:hidden;text-overflow:ellipsis}#tgp u{text-decoration:none;opacity:.7;padding:0 2px}#tgp .tb{display:flex;align-items:center;gap:4px;margin-top:2px}#tgp .tb span{width:14px;font-size:10px;text-align:center}#tgp s{flex:1;height:6px;background:#0007;border-radius:3px;overflow:hidden}#tgp em{display:block;height:100%;width:0;border-radius:3px;transition:width .3s}#tgh{background:#e5483f}#tgf{background:#e8a03a}#tgs{background:#4aa8e8}@media (max-aspect-ratio:1/1){#tgp{top:92px;width:128px}}'; document.head.appendChild(css);
@@ -1030,7 +1030,8 @@ const Arrow = (() => {
 const An = (() => {
   const SP = [   /* nome no atlas, quantidade no mapa todo, velocidades andar/correr (px/s), modo rápido (run ou fly), escala */
     ['wolf', 80, 36.0, 101.2], ['urso', 40, 30.0, 93.8], ['boar', 120, 28.5, 81.0], ['deer', 120, 31.5, 96.0], ['fawn', 80, 33.0, 88.5], ['rabbit', 160, 27.0, 90.0], ['fox', 80, 33.0, 105.0], ['esquilo', 120, 34.5, 93.8], ['lince', 80, 33.0, 96.0],
-    ['gator', 40, 24.0, 75.0], ['woodpecker', 80, 25.5, 25.5, 'fly'], ['urubu', 80, 22.5, 22.5, 'fly'], ['gull', 80, 25.5, 78.8, 'fly'], ['caranguejo', 120, 37.5, 112.5], ['fox_cria', 40, 28.5, 75.0], ['rabbit_cria', 80, 25.5, 67.5], ['lince_cria', 40, 28.5, 75.0], ['esquilo_cria', 40, 30.0, 78.8]];
+    ['gator', 40, 24.0, 75.0], ['woodpecker', 80, 25.5, 25.5, 'fly'], ['urubu', 80, 22.5, 22.5, 'fly'], ['gull', 80, 25.5, 78.8, 'fly'], ['caranguejo', 120, 37.5, 112.5], ['fox_cria', 40, 28.5, 75.0], ['rabbit_cria', 80, 25.5, 67.5], ['lince_cria', 40, 28.5, 75.0], ['esquilo_cria', 40, 30.0, 78.8],
+    ['gamba', 60, 27.0, 78.0], ['castor', 30, 22.5, 66.0], ['coruja', 40, 24.0, 84.0, 'fly'], ['cobra', 50, 21.0, 64.0]];
   const A = [], R = { n: 0, vis: 0, mult: 1 }; let M = null, ok = false;
   const rnd = (a, b) => a + Math.random() * (b - a);
   function spawn() {
@@ -1050,7 +1051,7 @@ const An = (() => {
     let dx, dy; if (o.tg) { dx = o.tg.x - o.x; dy = o.tg.y - o.y; const d = Math.hypot(dx, dy); if (d < 12) { perch(o, o.tg.tx, o.tg.ty); return true; } dx /= d; dy /= d; o.dn = (Math.round(Math.atan2(dy, dx) / .7854) + 8) & 7; } else { dx = Math.cos(o.dn * .7854); dy = Math.sin(o.dn * .7854); }
     o.x += dx * 95 * dt; o.y += dy * 95 * dt; return true;
   }
-  const HPT = { wolf: 60, urso: 130, boar: 70, deer: 50, fawn: 25, rabbit: 12, fox: 28, esquilo: 8, lince: 45, gator: 110, woodpecker: 8, urubu: 14, gull: 10, caranguejo: 12, fox_cria: 14, rabbit_cria: 8, lince_cria: 18, esquilo_cria: 5 }, PRED = { wolf: [8, 1.8], urso: [16, 2.2], boar: [7, 1.8], lince: [6, 1.6], gator: [14, 2.4] };   /* vida e (dano, intervalo) dos que atacam */
+  const HPT = { wolf: 60, urso: 130, boar: 70, deer: 50, fawn: 25, rabbit: 12, fox: 28, esquilo: 8, lince: 45, gator: 110, woodpecker: 8, urubu: 14, gull: 10, caranguejo: 12, fox_cria: 14, rabbit_cria: 8, lince_cria: 18, esquilo_cria: 5, gamba: 22, castor: 40, coruja: 12, cobra: 10 }, PRED = { wolf: [8, 1.8], urso: [16, 2.2], boar: [7, 1.8], lince: [6, 1.6], gator: [14, 2.4] };   /* vida e (dano, intervalo) dos que atacam */
   const resetHp = () => { for (const o of A) { o.mhp = o.hp = HPT[o.nm] || 20; o.cd = 0; o.fear = 0; } };
   R.respawnQ = [];
   function has(nm, an) { const s = M.sprites[nm]; return !!(s && s.anims[an]); }
@@ -1103,9 +1104,10 @@ const An = (() => {
     let v = 0; for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.x > cx - 160 && o.x < cx + vw + 160 && o.y > cy - 80 && o.y < cy + vh + 200) { dpush(10 + i, o.x, o.y); v++; } } R.vis = v;
   };
   const SC = new Map();   /* por bicho: quadros prontos por animação e direção (montados uma vez, sem criar textos a cada desenho) */
-  const AL = { wolf: { eat: 'wolf_c', drink: 'wolf_c', rest: 'wolf_c', die: 'wolf_d', sleep: 'wolf_sleep', wake: 'wolf_sleep', sleep_start: 'wolf_sit', howl: 'wolf_howl' } };   /* animações que ficam em outros conjuntos do atlas (o lobo tem vários) */
+  const AL = { wolf: { eat: 'wolf_c', drink: 'wolf_c', rest: 'wolf_c', die: 'wolf_d', sleep: 'wolf_sleep', wake: 'wolf_sleep', sleep_start: 'wolf_sit', howl: 'wolf_howl' },
+    gamba: { sleep: 'gamba_s' }, castor: { sleep: 'castor_s' }, coruja: { sleep: 'coruja_s', fly: 'coruja_v', takeoff: 'coruja_v', landing: 'coruja_v' }, cobra: { sleep: 'cobra_s' } };   /* animações que ficam em outros conjuntos do atlas (o lobo tem vários) */
   const setOf = (nm, an) => (AL[nm] && AL[nm][an]) || nm;
-  function build(nm) { const sp = M.sprites[nm], S = {}; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat', 'idle', 'drink', 'sleep', 'sleep_start', 'sleep_in', 'sleepdown', 'lie', 'wake', 'stand', 'groom', 'lick', 'preen', 'dig', 'sniff', 'bask', 'rest', 'swim', 'swim2', 'howl', 'float', 'dive', 'fish', 'flee']) { const sn = setOf(nm, an), sq = M.sprites[sn], am = sq && sq.anims[an]; if (!am) continue; S[an] = []; S[an].anc = sq.anchor; for (let d = 0; d < 8; d++) { const k = am.dirs[DN[d]] || 8, L = []; for (let i = 0; i < k; i++) { const f = M.frames[sn + '/' + an + '/' + DN[d] + '/' + i]; if (f) L.push({ f, im: null }); } S[an].push(L); } } SC.set(nm, S); return S; }
+  function build(nm) { const sp = M.sprites[nm], S = {}; for (const an of ['walk', 'run', 'fly', 'bite', 'peck', 'attack', 'pounce', 'fight', 'defend', 'die', 'eat', 'idle', 'drink', 'sleep', 'sleep_start', 'sleep_in', 'sleepdown', 'lie', 'wake', 'stand', 'groom', 'lick', 'preen', 'dig', 'sniff', 'bask', 'rest', 'swim', 'swim2', 'howl', 'float', 'dive', 'fish', 'flee', 'takeoff', 'landing']) { const sn = setOf(nm, an), sq = M.sprites[sn], am = sq && sq.anims[an]; if (!am) continue; S[an] = []; S[an].anc = sq.anchor; for (let d = 0; d < 8; d++) { const k = am.dirs[DN[d]] || 8, L = []; for (let i = 0; i < k; i++) { const f = M.frames[sn + '/' + an + '/' + DN[d] + '/' + i]; if (f) L.push({ f, im: null }); } S[an].push(L); } } SC.set(nm, S); return S; }
   /* sombra projetada dos bichos: silhueta preta de cada quadro (andar/correr/voar, 8 direções) num atlas, desenhada esticada pelo sol como a do personagem */
   /* atlas dos bichos: todos os quadros (andar/correr/voar, 8 direções) juntos em poucas imagens grandes, para a GPU não trocar de imagem a cada bicho (eram 19 páginas); as silhuetas das sombras projetadas usam o mesmo desenho */
   let LAY = null;
@@ -1140,15 +1142,20 @@ const An = (() => {
   R.draw = (i, x, y) => {
     const o = A[i]; if (!o) return; if (typeof Tgt !== 'undefined' && o.id === Tgt.id && !o.dead) { ctx.save(); ctx.strokeStyle = 'rgba(255,214,90,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) + 2, 22, 9, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }   /* anel do alvo */
     const S = SC.get(o.nm) || build(o.nm), AT = S[ATK[o.nm]], bi = o.bt > 0 && AT && !o.dead; let L, fi, rot = 0, anc = o.a;
-    const clip = (an) => { const am = (M.sprites[setOf(o.nm, an)] || M.sprites[o.nm]).anims[an], l = S[an] && (S[an][o.dn] && S[an][o.dn].length ? S[an][o.dn] : S[an].find(z => z.length)); if (!l) return false; L = l; anc = S[an].anc || o.a; const t = Math.max(0, (performance.now() - (o.ds0 || 0)) / 1000) * (am.fps || 8); fi = am.loop ? Math.floor(t) % l.length : Math.min(l.length - 1, Math.floor(t)); return true; };
+    const clip = (an, t0) => { const am = (M.sprites[setOf(o.nm, an)] || M.sprites[o.nm]).anims[an], l = S[an] && (S[an][o.dn] && S[an][o.dn].length ? S[an][o.dn] : S[an].find(z => z.length)); if (!l) return false; L = l; anc = S[an].anc || o.a; const t = Math.max(0, (performance.now() - (t0 === undefined ? (o.ds0 || 0) : t0)) / 1000) * (am.fps || 8); fi = am.loop ? Math.floor(t) % l.length : Math.min(l.length - 1, Math.floor(t)); return true; };
     if (o.dead) {   /* morto: toca a morte uma vez e fica no chão; sem animação de morte, tomba de lado */
       if (!clip('die')) { L = (S.walk || [])[o.dn]; fi = 0; rot = Math.min(1, Math.max(0, (performance.now() - (o.ds0 || 0)) / 1000) * 3) * (o.dn < 4 ? 1.5708 : -1.5708); }
     } else if (o.st >= 2 && ANM[o.st] && ANM[o.st].some(an => S[an] && clip(an))) { /* comendo, bebendo, dormindo... */ }
     else if (o.st >= 2) { L = (S.walk || [])[o.dn]; fi = 0; }
-    else { const wet = o.nm === 'gator' && Ter.blocked(o.x, o.y), SW2 = wet && (o.run && S.swim2 ? S.swim2 : S.swim); L = (bi ? AT : SW2 ? SW2 : o.pk && S.peck ? S.peck : (S[o.run ? o.fast : 'walk'] || S.walk))[o.dn]; if (L && L.length) fi = bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CTR(o) + (o.ph | 0)) % L.length; }
+    else {
+      const wet = o.nm === 'gator' && Ter.blocked(o.x, o.y), SW2 = wet && (o.run && S.swim2 ? S.swim2 : S.swim), now = performance.now();
+      if (S.takeoff && o.fast === 'fly') { if (o.pr === undefined) o.pr = o.run; else if (o.pr !== o.run) { o.pr = o.run; o.tk = o.run ? 'takeoff' : 'landing'; o.tk0 = now; } }   /* coruja: decola ao sair voando e pousa ao parar */
+      if (o.tk && S[o.tk] && now - o.tk0 < S[o.tk][o.dn].length / ((M.sprites.coruja_v.anims[o.tk].fps) || 14) * 1000 && clip(o.tk, o.tk0)) { const pr = Math.min(1, (now - o.tk0) / (S[o.tk][o.dn].length / (M.sprites.coruja_v.anims[o.tk].fps || 14) * 1000)); o.lf = o.tk === 'takeoff' ? 22 * pr : 22 * (1 - pr); }
+      else { o.tk = 0; o.lf = undefined; const AQ = bi ? AT : SW2 ? SW2 : o.pk && S.peck ? S.peck : (S[o.run ? o.fast : 'walk'] || S.walk); L = AQ[o.dn]; if (AQ.anc) anc = AQ.anc; if (L && L.length) fi = bi ? Math.min(L.length - 1, Math.floor((1 - o.bt / .7) * L.length)) : (CTR(o) + (o.ph | 0)) % L.length; }
+    }
     if (!L || !L.length) return;
     const q = L[fi], f = q.f; if (!q.col && !q.im) { const im = C.page(f[6]); if (!C.rdy(im)) return; q.im = im; }
-    const fly = o.pk ? o.lift : o.run && o.fast === 'fly' ? 22 : 0, k = SCL[o.nm] || 1, dw = Math.round(f[2] * k), dh = Math.round(f[3] * k);
+    const fly = o.pk ? o.lift : o.lf !== undefined ? o.lf : o.run && o.fast === 'fly' ? 22 : 0, k = SCL[o.nm] || 1, dw = Math.round(f[2] * k), dh = Math.round(f[3] * k);
     const ox = Math.round((f[4] - anc[0]) * k), oy = Math.round((f[5] - anc[1]) * k - fly), c = q.col;
     if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.translate(-x, -y); }
     if (c) ctx.drawImage(c.bm, c.x, c.y, f[2], f[3], Math.round(x + ox), Math.round(y + oy), dw, dh); else ctx.drawImage(q.im, f[0], f[1], f[2], f[3], Math.round(x + ox), Math.round(y + oy), dw, dh);
