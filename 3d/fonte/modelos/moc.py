@@ -32,6 +32,33 @@ def clipe(arq,sim=.6):
         m=mir(C[tr(b)]).as_quat();m=np.roll(m,-N//2,0);m=Ro.from_quat(m);C2[b]=Ro.from_rotvec((m*C[b].inv()).as_rotvec()*sim*.5)*C[b]
     hm=np.roll(h*[-1,1,1],-N//2,0);h=h*(1-sim*.5)+hm*sim*.5
     return C2,h,v,per
+def solto(arq,fr0,fr1,NK,giro,dur=None,laco=True):   # parado e nado: trecho em laço, sem passada
+    J,P,Q,dt=ler(f'/home/claude/w3d/moc/{arq}.bvh');n=len(P['Hips']);T={k:Ro.from_matrix(Q[v][0]) for k,v in MP.items()};leg=lambda p:np.linalg.norm(p('LeftLeg')-p('LeftUpLeg'))+np.linalg.norm(p('LeftFoot')-p('LeftLeg'));k=(np.linalg.norm(PO[ID['shinL']]-PO[ID['thighL']])+np.linalg.norm(PO[ID['footL']]-PO[ID['shinL']]))/leg(lambda j:P[j][0]);H=P['Hips'];A={}
+    f=(P['LeftUpLeg']-P['RightUpLeg'])[1:].mean(0) if giro=='frente' else None
+    yaw=np.arctan2(-f[2],f[0]) if giro=='frente' else (lambda d:np.arctan2(d[0],d[2]))((P['Neck1']-H)[1:].mean(0));R0=Ro.from_euler('y',-yaw)
+    for b in NM:
+        A[b]=Ro.identity();sd=b[-1];base=b[:-1]
+        if base in FIL:
+            pa={'fore':'arm','shin':'thigh'}.get(base);A0=A[pa+sd] if pa else Ro.identity();dr=PO[ID[FIL[base]+sd]]-PO[ID[b]];dt_=P[MP[FIL[base]+sd]][0]-P[MP[b]][0];A[b]=mini(A0.apply(dr),dt_)*A0
+        if base=='hand':A[b]=A['fore'+sd]
+    W={b:R0*Ro.from_matrix(Q[MP[b]])*T[b].inv()*A[b] for b in NM}
+    if isinstance(fr0,tuple):   # procura o melhor laço: pose e velocidade iguais no começo e no fim
+        q=np.stack([W[b].as_quat() for b in NM if b[:4]!='hand'],1);bs=(9,0,0)
+        for a in range(fr0[0],fr0[1],3):
+            for L in range(fr1[0],fr1[1],2):
+                if a+L+4>=n:break
+                d=np.arccos(np.clip(np.abs((q[a]*q[a+L]).sum(1)),0,1)).sum()+np.arccos(np.clip(np.abs((q[a+4]*q[a+L+4]).sum(1)),0,1)).sum();bs=min(bs,(d,a,L))
+        fr0,fr1=bs[1],bs[1]+bs[2];print(arq,'laço',bs)
+    t=np.linspace(fr0,fr1,NK+1);per=(fr1-fr0)*dt;fr=np.arange(n);C={};u=np.linspace(-.5,.5,NK+1)[:,None]
+    for b in NM:q=Slerp(fr,W[b])(t);dl=(q[0]*q[-1].inv()).as_rotvec();C[b]=(Ro.from_rotvec(dl*u)*q)[:-1]
+    h=np.stack([np.interp(t,fr,c) for c in (R0.apply(H)*k).T],1);h-=np.linspace(0,1,NK+1)[:,None]*(h[-1]-h[0]);h=h[:-1];h-=h.mean(0);return C,h,per
+def grava(C):
+    q=np.stack([C[b].as_quat() for b in NM],1)
+    for j in range(len(NM)):
+        for i in range(1,len(q)):
+            if (q[i,j]@q[i-1,j])<0:q[i,j]*=-1
+        if (q[0,j]@q[-1,j])<0:print('sinal',NM[j])
+    return base64.b64encode((q*32767).round().astype('<i2').tobytes()).decode()
 def fk(C,h,y0):
     P=[None]*len(B);Q=[None]*len(B)
     for i,b in enumerate(B):
@@ -62,10 +89,12 @@ for nome,arq in(('anda','16_47'),('passo','16_22'),('trote','16_36'),('corre','1
     vb=np.abs(np.gradient(np.r_[bola[-3:]-v*per,bola,bola[:3]+v*per])[3:-3]/(per/N));cont=np.where((vb<v*.30)&(P[ID['toeR']][:,1]<.075))[0];cj=[int(c) for c in cont];cj=[c-N if c>N*.8 else c for c in cj];cw=[min(cj)/N,max(cj)/N];print('  bola parada',np.round(cw,3),'vel',vb[cont].mean().round(2))
     def g(b,ax=0):return np.degrees(C[b].as_euler('YXZ')[:,1]).round(0).astype(int)
     print('  coxaR',(-g('thighR'))[::4],'canela',(-g('shinR'))[::4],'pé',(-g('footR'))[::4],'braçoR',(-g('armR'))[::4],'tronco',g('chest')[::4])
-    q=np.stack([C[b].as_quat() for b in NM],1)   # quadro, osso, xyzw
-    for j in range(len(NM)):
-        for i in range(1,N):
-            if (q[i,j]@q[i-1,j])<0:q[i,j]*=-1
-        if (q[0,j]@q[-1,j])<0:print('sinal',nome,NM[j])
-    out[nome]={'v':round(float(v),3),'per':round(float(per),4),'h':h.round(4).tolist(),'c':[round(c,3) for c in cw],'q':base64.b64encode((q*32767).round().astype('<i2').tobytes()).decode()}
+    out[nome]={'v':round(float(v),3),'per':round(float(per),4),'h':h.round(4).tolist(),'c':[round(c,3) for c in cw],'q':grava(C)}
+# parado (trocando o peso de perna), nado (crawl) e boiando (peito, com o corpo em pé)
+C,h,per=solto('139_02',8,930,64,'frente');P,Q=fk(C,h,0)
+for sd in 'RL':
+    z=C['foot'+sd].apply([0,0,1]).mean(0);fx=Ro.from_euler('x',np.arcsin(z[1]/np.linalg.norm(z)));print('parado pé',sd,np.degrees(np.arcsin(z[1])).round(1));C['foot'+sd]=C['foot'+sd]*fx;C['toe'+sd]=C['foot'+sd]
+fw=C['head'].apply([0,0,1]).mean(0);C['head']=Ro.from_euler('x',np.arcsin(fw[1])+np.radians(3))*C['head'];P,Q=fk(C,h,0);lo=np.minimum(sola(P,Q,'R')[0].min(1),sola(P,Q,'L')[0].min(1));h[:,1]-=lo;P,Q=fk(C,h,0);print('parado',round(per,2),'quadril',h.min(0).round(3),h.max(0).round(3),'pés x',[P[ID['foot'+s_]][:,0].mean().round(3) for s_ in 'LR'],'z',[P[ID['foot'+s_]][:,2].mean().round(3) for s_ in 'LR'],'anda',[np.ptp(P[ID['foot'+s_]],axis=0).round(3).tolist() for s_ in 'LR']);out['parado']={'v':0,'per':per,'h':h.round(4).tolist(),'c':[0,1],'q':grava(C)}
+for nome,arq,a,L in(('nada','126_12',(600,1700),(200,290)),('boia','126_04',(200,1100),(110,260))):
+    C,h,per=solto(arq,a,L,N,'corpo');P,Q=fk(C,h,0);print(nome,round(per,2),'mão R z',(P[ID['handR']]-P[ID['armR']])[::5,2].round(2),'y',(P[ID['handR']]-P[ID['armR']])[::5,1].round(2),'cabeça y',P[ID['head']][::8,1].round(2),'pés y',P[ID['footR']][::8,1].round(2));out[nome]={'v':1.2,'per':per,'h':h.round(4).tolist(),'c':[0,1],'q':grava(C)}
 open('/home/claude/w3d/src/moc.js','w').write('/* Andar e correr gravados de uma pessoa real (captura de movimento). The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Gerado por build/moc.py */\nexport const N = %d, OSSOS = %s, CL = %s;\n'%(N,json.dumps(NM),json.dumps(out)))

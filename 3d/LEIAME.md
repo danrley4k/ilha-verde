@@ -1,9 +1,9 @@
-# Última Caçada 3D (teste 3D-4)
+# Última Caçada 3D (teste 3D-5)
 
 Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 
 - Mapa, árvores e plantas: mesmas posições do jogo 2D (`server/lv.bin`, `treeList`, `shrubPos`). 1 bloco de 64 px = 3 m.
-- Movimento da pessoa: `fonte/anim.js` + `fonte/moc.js`, ciclos gravados de uma pessoa real (captura de movimento CMU, pessoa 16: 16_47, 16_22, 16_36 e 16_46), convertidos por `fonte/modelos/moc.py`. O pé apoiado fica preso no chão. Parado e nado são criados.
+- Movimento da pessoa: `fonte/anim.js` + `fonte/moc.js`, ciclos gravados de uma pessoa real (captura de movimento CMU: 16_47, 16_22, 16_36, 16_46; parado 139_02; nado 126_12 e 126_04), convertidos por `fonte/modelos/moc.py`. O pé apoiado fica preso no chão..
 - Movimento do lobo: tabelas medidas nos quadros `wolf/walk`, `wolf/run`, `wolf_sit`, `wolf_howl` e `wolf_c/drink` (leste). O trote é criado.
 - Árvores: uma malha só; `trees.py` ordena folhas e galhos para a árvore perder detalhe aos poucos com a distância (sem troca de modelo visível).
 - `fonte/pos.js`: imagem final (HDR, brilho, cor); `luz.js`: sombra da ilha inteira e das nuvens; `world.js`: chão, água e céu; `flora.js`: juncos, flores, gaivotas, respingos, pegadas.
