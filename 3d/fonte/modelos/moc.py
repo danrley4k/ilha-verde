@@ -3,7 +3,7 @@ import sys,json,base64,numpy as np
 sys.path.insert(0,'/home/claude/w3d/build')
 from bvh import ler
 from scipy.spatial.transform import Rotation as Ro, Slerp
-B=json.load(open('/home/claude/w3d/build/human_raw.json'))['bones'];NM=[b['name'] for b in B];PO=np.array([b['pos'] for b in B]);PA=[b['parent'] for b in B];ID={n:i for i,n in enumerate(NM)}
+B=json.load(open('/home/claude/w3d/build/human_raw.json'))['bones'][:21];NM=[b['name'] for b in B];PO=np.array([b['pos'] for b in B]);PA=[b['parent'] for b in B];ID={n:i for i,n in enumerate(NM)}
 MP={'hips':'Hips','spine':'Spine','chest':'Spine1','neck':'Neck1','head':'Head'}
 for s,S in(('L','Left'),('R','Right')):MP.update({f'clav{s}':S+'Shoulder',f'arm{s}':S+'Arm',f'fore{s}':S+'ForeArm',f'hand{s}':S+'Hand',f'thigh{s}':S+'UpLeg',f'shin{s}':S+'Leg',f'foot{s}':S+'Foot',f'toe{s}':S+'ToeBase'})
 def mini(a,b):
@@ -74,12 +74,12 @@ def fk(C,h,y0):
 def sola(P,Q,s):   # altura do ponto mais baixo do pé: calcanhar, bola, dedos
     f,t=ID['foot'+s],ID['toe'+s];a=PO[f];pts=[(f,[0,-a[1],-.055]),(f,[0,-a[1],.03])];q=[P[i]+Q[i].apply(o) for i,o in pts];b=PO[t];q+=[P[t]+Q[t].apply([0,-b[1],0]),P[t]+Q[t].apply([0,-b[1],.075])];return np.stack([x[:,1] for x in q],1),q
 out={}
-for nome,arq in(('anda','16_47'),('passo','16_22'),('trote','16_36'),('corre','16_46')):
+for nome,arq in(('anda','16_47'),('passo','16_22'),('trote','16_36'),('corre','16_46'),('aga','136_10')):
     C,h,v,per=clipe(arq)
     # pé: no meio do apoio a sola tem de estar deitada no chão (corrige a diferença de tornozelo entre as pessoas)
     P,Q=fk(C,h,0)
     for s,o in(('R',0),('L',N//2)):
-        g=[(int(N*(.28 if nome in('anda','passo') else .16))+o+j)%N for j in(-1,0,1)];z=C['foot'+s][g].apply([0,0,1]);pi=np.arcsin(np.mean(z[:,1]));lt=C['foot'+s][g].apply([1,0,0]);ro=np.arcsin(np.mean(lt[:,1]))
+        g=[(int(N*(.28 if nome in('anda','passo','aga') else .16))+o+j)%N for j in(-1,0,1)];z=C['foot'+s][g].apply([0,0,1]);pi=np.arcsin(np.mean(z[:,1]));lt=C['foot'+s][g].apply([1,0,0]);ro=np.arcsin(np.mean(lt[:,1]))
         fx=Ro.from_euler('x',pi)*Ro.from_euler('z',-ro);print(nome,s,'correção pé',np.degrees([pi,ro]).round(1))
         C['foot'+s]=C['foot'+s]*fx;C['toe'+s]=C['toe'+s]*fx
     from scipy.ndimage import gaussian_filter1d as gf
@@ -87,7 +87,7 @@ for nome,arq in(('anda','16_47'),('passo','16_22'),('trote','16_36'),('corre','1
     fw=C['head'].apply([0,0,1]).mean(0);pt=np.arcsin(fw[1]/np.linalg.norm(fw))+np.radians(3);C['head']=Ro.from_euler('x',pt)*C['head']   # olhar no horizonte
     P,Q=fk(C,h,0);lo=np.minimum(sola(P,Q,'R')[0].min(1),sola(P,Q,'L')[0].min(1))
     from scipy.ndimage import gaussian_filter1d as gf
-    if nome in('anda','passo'):h[:,1]-=gf(lo,1.2,mode='wrap')
+    if nome in('anda','passo','aga'):h[:,1]-=gf(lo,1.2,mode='wrap')
     else:h[:,1]-=np.percentile(lo,12)
     P,Q=fk(C,h,0);SR=sola(P,Q,'R');SL=sola(P,Q,'L');ap=(SR[0].min(1)<.02)
     bola=P[ID['toeR']][:,2]+v*np.arange(N)/N*per;print(nome,'v',round(v,2),'ciclo',round(per,3),'passada',round(v*per,2),'quadril y',h[:,1].min().round(3),h[:,1].max().round(3),'lado',np.ptp(h[:,0]).round(3),'apoio R',''.join('#' if a else '.' for a in ap),'min sola',SR[0].min().round(3))
@@ -96,10 +96,25 @@ for nome,arq in(('anda','16_47'),('passo','16_22'),('trote','16_36'),('corre','1
     print('  coxaR',(-g('thighR'))[::4],'canela',(-g('shinR'))[::4],'pé',(-g('footR'))[::4],'braçoR',(-g('armR'))[::4],'tronco',g('chest')[::4])
     out[nome]={'v':round(float(v),3),'per':round(float(per),4),'h':h.round(4).tolist(),'c':[round(c,3) for c in cw],'q':grava(C)}
 # parado (trocando o peso de perna), nado (crawl) e boiando (peito, com o corpo em pé)
-C,h,per=solto('139_02',8,930,64,'frente');P,Q=fk(C,h,0)
-for sd in 'RL':
-    z=C['foot'+sd].apply([0,0,1]).mean(0);fx=Ro.from_euler('x',np.arcsin(z[1]/np.linalg.norm(z)));print('parado pé',sd,np.degrees(np.arcsin(z[1])).round(1));C['foot'+sd]=C['foot'+sd]*fx;C['toe'+sd]=C['foot'+sd]
-fw=C['head'].apply([0,0,1]).mean(0);C['head']=Ro.from_euler('x',np.arcsin(fw[1])+np.radians(3))*C['head'];P,Q=fk(C,h,0);lo=np.minimum(sola(P,Q,'R')[0].min(1),sola(P,Q,'L')[0].min(1));h[:,1]-=lo;P,Q=fk(C,h,0);print('parado',round(per,2),'quadril',h.min(0).round(3),h.max(0).round(3),'pés x',[P[ID['foot'+s_]][:,0].mean().round(3) for s_ in 'LR'],'z',[P[ID['foot'+s_]][:,2].mean().round(3) for s_ in 'LR'],'anda',[np.ptp(P[ID['foot'+s_]],axis=0).round(3).tolist() for s_ in 'LR']);out['parado']={'v':0,'per':per,'h':h.round(4).tolist(),'c':[0,1],'q':grava(C)}
+JM=json.loads(open('/home/claude/w3d/src/mao.js').read().split('JUNTAS = ')[1].split(';\n')[0]);PALMA={k:np.array(v) for k,v in JM['palma'].items()}
+def media(C,b,v):m=C[b].apply(v).mean(0);return m/np.linalg.norm(m)
+def apruma(C,tronco,braco,ante,palma):   # leva a postura média para a de uma pessoa ereta e solta, sem tirar o balanço gravado
+    for b,(rx,ry) in tronco.items():
+        z=media(C,b,[0,0,1]);y=media(C,b,[0,1,0]);m=Ro.align_vectors(np.array([y,z]),np.array([[0,1,0],[0,0,1]]))[0];C[b]=Ro.from_euler('yx',[ry,rx],degrees=True)*m.inv()*C[b]
+    for sd,i in(('L',1),('R',-1)):
+        C['clav'+sd]=C['chest'];
+        for b,f,al in(('arm','fore',braco),('fore','hand',ante)):
+            d0=PO[ID[f+sd]]-PO[ID[b+sd]];C[b+sd]=mini(media(C,b+sd,d0),np.array([al[0]*i,al[1],al[2]]))*C[b+sd]
+        ax=media(C,'fore'+sd,PO[ID['hand'+sd]]-PO[ID['fore'+sd]]);pn=media(C,'fore'+sd,PALMA[sd]);al=np.array([-palma[0]*i,palma[1],palma[2]]);u=pn-ax*(pn@ax);w=al-ax*(al@ax);an=np.arctan2(np.cross(u,w)@ax,u@w);print('  giro do antebraço',sd,np.degrees(an).round());C['fore'+sd]=Ro.from_rotvec(ax*an*.55)*C['fore'+sd];C['hand'+sd]=Ro.from_rotvec(ax*an*.45)*C['fore'+sd]
+        # cotovelo: o braço de cima acompanha parte do giro
+        a2=media(C,'arm'+sd,PO[ID['fore'+sd]]-PO[ID['arm'+sd]]);C['arm'+sd]=Ro.from_rotvec(a2*an*.30)*C['arm'+sd]
+C,h,per=solto('139_02',8,930,64,'frente');apruma(C,{'hips':(0,0),'spine':(-1,0),'chest':(2,0),'neck':(3,0)},(.13,-1,-.01),(.02,-1,.17),(.92,0,-.32))
+def fecha_pe(C,h,nome,lado=1.):
+    for sd in 'RL':
+        z=C['foot'+sd].apply([0,0,1]).mean(0);fx=Ro.from_euler('x',np.arcsin(z[1]/np.linalg.norm(z)));C['foot'+sd]=C['foot'+sd]*fx;C['toe'+sd]=C['foot'+sd]
+    fw=C['head'].apply([0,0,1]).mean(0);C['head']=Ro.from_euler('x',np.arcsin(fw[1])+np.radians(3))*C['head'];h[:,0]*=lado;P,Q=fk(C,h,0);lo=np.minimum(sola(P,Q,'R')[0].min(1),sola(P,Q,'L')[0].min(1));h[:,1]-=lo;P,Q=fk(C,h,0);print(nome,round(per,2),'quadril',h.min(0).round(3),h.max(0).round(3),'pés x',[P[ID['foot'+s_]][:,0].mean().round(3) for s_ in 'LR'],'z',[P[ID['foot'+s_]][:,2].mean().round(3) for s_ in 'LR'],'mãos',[P[ID['hand'+s_]].mean(0).round(2).tolist() for s_ in 'LR']);out[nome]={'v':0,'per':per,'h':h.round(4).tolist(),'c':[0,1],'q':grava(C)}
+fecha_pe(C,h,'parado',.55)
+C,h,per=solto('136_10',(4,40),(120,230),48,'frente');fecha_pe(C,h,'agp')
 for nome,arq,a,L in(('nada','126_12',(600,1700),(200,290)),('boia','126_04',(200,1100),(110,260))):
     C,h,per=solto(arq,a,L,N,'corpo');P,Q=fk(C,h,0);print(nome,round(per,2),'mão R z',(P[ID['handR']]-P[ID['armR']])[::5,2].round(2),'y',(P[ID['handR']]-P[ID['armR']])[::5,1].round(2),'cabeça y',P[ID['head']][::8,1].round(2),'pés y',P[ID['footR']][::8,1].round(2));out[nome]={'v':1.2,'per':per,'h':h.round(4).tolist(),'c':[0,1],'q':grava(C)}
 # corte: de uma batida à outra (79_01, cortando lenha)
@@ -120,7 +135,7 @@ def trecho(nome,arq,t0,t1,fps,anda=False):
     if anda:
         P,Q=fk(C,h,0);ap=[]
         for sd in 'RL':b=P[ID['toe'+sd]];v=np.linalg.norm(np.gradient(b[:,[0,2]],axis=0),axis=1)*fps;ap.append(((v<1.3)&(sola(P,Q,sd)[0].min(1)<.05)).astype(int).tolist())
-        o['ap']=ap;sm=gf(np.gradient(d)*fps,1.2);o['vv']=np.maximum(sm,0).round(3).tolist();h[:,2]=0;h[:,0]-=np.linspace(h[0,0],h[-1,0],NK)
+        o['ap']=ap;sm=gf(np.gradient(d)*fps,1.2);o['vv']=np.maximum(sm,0).round(3).tolist();h[:,2]=0;tq_=np.clip(np.arange(NK)/(12 if nome=='freia' else NK-1),0,1);h[:,0]-=h[0,0]+(h[-1,0]-h[0,0])*tq_*tq_*(3-2*tq_) if nome=='freia' else h[0,0]+(h[-1,0]-h[0,0])*tq_   # o desvio de lado sai antes de os pés firmarem
     else:h[:,0]-=h[:,0].mean();h[:,2]-=h[:,2].mean()
     o['h']=h.round(4).tolist();o['q']=grava(C);out[nome]=o;print(nome,NK,'quadros',round(per,2),'s quadril y',h[:,1].min().round(2),h[:,1].max().round(2),o.get('vv',''),o.get('ap',''))
 trecho('freia','143_02',0.02,1.45,24,True);trecho('sai','143_03',.98,1.72,24,True)

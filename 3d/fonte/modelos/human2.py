@@ -1,10 +1,10 @@
 import json,numpy as np
 from util3 import *
 from glb import write
-d=json.load(open('human_raw.json'));z=np.load('human_raw.npz');V=z['V'];W=z['W'];Vgr=z['G'];bones=d['bones'];nm=[b['name'] for b in bones]
+d=json.load(open('human_raw.json'));z=np.load('human_raw.npz');V=z['V'];W=z['W'];bones=d['bones'];nm=[b['name'] for b in bones]
 bones[0]['pos'][2]=-.004
-F=tri(d['F']);v,f,w,vg=compact(V,F,W,Vgr);N=normals(v,f);bi={n:i for i,n in enumerate(nm)}
-arm=sum(w[:,bi[n+s]] for n in('arm','fore','hand') for s in'LR');head=w[:,bi['head']]+w[:,bi['neck']]
+F=tri(d['F']);v,f,w=compact(V,F,W);N=normals(v,f);bi={n:i for i,n in enumerate(nm)}
+MAO=[i for n,i in bi.items() if n[:4]=='hand' or (n[0]=='d' and n[1].isdigit())];arm=sum(w[:,bi[n+s]] for n in('arm','fore','tor') for s in'LR')+w[:,MAO].sum(1);head=w[:,bi['head']]+w[:,bi['neck']]
 thL=w[:,bi['thighL']]+w[:,bi['shinL']];legs=sum(w[:,bi[n+s]] for n in('thigh','shin','foot','toe') for s in 'LR')
 x,y,Z=v.T
 meshes=[]
@@ -33,11 +33,11 @@ off=lambda a:.010+.020*ss(.85,.56,a[:,1])
 sv,sf=cloth(selT,off,10,2400,lambda a:rag(a,.565),'calcao',(.055,.055,.065),(14,.006))
 # ---- pele (tira o que fica escondido)
 hid=((y>.66)&(y<1.33)&(arm<.25)&(legs<.97)&(head<.05))|((y>.66)&(y<1.0)&(arm<.05))
-fs=f[~hid[f].all(1)];a,b,ww,ag=compact(v,fs,w,vg)
-keep=np.clip(ss(1.5,1.56,a[:,1])*.75+ww[:,[bi['handL'],bi['handR']]].sum(1)*.92,0,1)
+fs=f[~hid[f].all(1)];a,b,ww=compact(v,fs,w)
+keep=np.clip(ss(1.5,1.56,a[:,1])*.75+ww[:,MAO].sum(1)*.94,0,1)
 v1,f1=decimate(a,b,14500,keep);w1=transfer(a,ww,v1);w1/=w1.sum(1,keepdims=True)
-# mão fechada: cada ponto segue a pele original logo abaixo (na mesma normal, para não misturar um dedo com o vizinho)
-na=normals(a,b);n1_=normals(v1,f1);dd,ii=cKDTree(np.c_[a,na*.012]).query(np.c_[v1,n1_*.012],k=3);wg=1/np.maximum(dd,1e-6)**2;wg/=wg.sum(1,keepdims=True);dg=((ag-a)[ii]*wg[...,None]).sum(1);dg*=np.clip(w1[:,[bi['handL'],bi['handR']]].sum(1)*3,0,1)[:,None];dg[np.abs(dg).max(1)<2e-4]=0;gn=normals(v1+dg,f1);print('mão fechada: pontos',(np.abs(dg).max(1)>0).sum(),'maior',np.abs(dg).max().round(3))
+# mão: o peso de cada ponto vem da pele original com a mesma normal, para não misturar um dedo com o vizinho
+na=normals(a,b);n1_=normals(v1,f1);dd,ii=cKDTree(np.c_[a,na*.012]).query(np.c_[v1,n1_*.012],k=3);wg=1/np.maximum(dd,1e-6)**2;wg/=wg.sum(1,keepdims=True);wm=(ww[ii]*wg[...,None]).sum(1);km=np.clip(w1[:,MAO].sum(1)*3,0,1)[:,None];w1=w1*(1-km)+wm*km;w1/=w1.sum(1,keepdims=True)
 X,Y,ZZ=v1.T;c=np.tile([.36,.185,.115],(len(v1),1));n1=noise(v1,14)*.05+noise(v1,60)*.05;c*=(1+n1)[:,None]
 def spot(p,r,col,k,sx=True):
     global c
@@ -57,8 +57,8 @@ def cabeca(P):
     p=P-hc;fr=ss(.02,.09,p[:,2]);ln=np.where(p[:,2]>0,.0+.034*fr,-.085+.03*ss(-.04,.0,p[:,2]));sd_=np.abs(p[:,0]);ear=np.exp(-((sd_-.078)/.016)**2-(p[:,2]/.030)**2-((p[:,1]+.030)/.034)**2);return ss(-.004,.010,p[:,1]-ln)*(1-np.clip(ear*1.6,0,1))*(P[:,1]>1.55)
 hm=cabeca(v1)*ss(.3,.6,w1[:,bi['head']]);c=c*(1-hm[:,None]*.93)+np.array([.014,.011,.010])*hm[:,None]*.93
 # unhas, nós dos dedos e palma mais clara
-hw=w1[:,[bi['handL'],bi['handR']]].sum(1);c*=(1+.10*hw*noise(v1,120))[:,None]
-out('pele',v1,f1,w1,np.clip(np.c_[c,np.ones(len(c))],0,1),{'_GRIP':dg,'_GRIN':gn-n1_})
+hw=w1[:,MAO].sum(1);c*=(1+.10*hw*noise(v1,120))[:,None]
+out('pele',v1,f1,w1,np.clip(np.c_[c,np.ones(len(c))],0,1))
 # ---- olhos
 eu=E[:, :];Ef=tri(d['EF']);a,b=compact(V,Ef);r=a.copy();sd=np.sign(a[:,0]);cen=np.where(sd[:,None]>0,ec,ec*[-1,1,1]);q=(a-cen);q/=np.linalg.norm(q,axis=1,keepdims=True)
 ang=np.arccos(np.clip(q[:,2],-1,1));a2,b2,q2=subdiv(a,b,q);a2,b2,q2=subdiv(a2,b2,q2);q2/=np.linalg.norm(q2,axis=1,keepdims=True);cen=np.where(a2[:,:1]>0,ec,ec*[-1,1,1]);a2=cen+q2*er.mean();ang=np.arccos(np.clip(q2[:,2],-1,1))

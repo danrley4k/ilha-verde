@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-/* pele (mão que fecha) e cabelo em mechas */
+/* pele e cabelo em mechas */
 export function matPele() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .56 }), u = m.userData.g = { uGr: { value: new THREE.Vector2(0, 0) } };
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 _grip,_grin; uniform vec2 uGr; varying vec3 vPr;').replace('#include <beginnormal_vertex>', 'float gq=position.x<0.?uGr.x:uGr.y; vec3 objectNormal=normalize(vec3(normal)+_grin*gq);').replace('#include <begin_vertex>', 'vec3 transformed=vec3(position)+_grip*gq; vPr=position;');
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .56 });
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPr=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPr; uniform vec3 uSunC; float ph3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float pn3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(ph3(i),ph3(i+vec3(1,0,0)),f.x),mix(ph3(i+vec3(0,1,0)),ph3(i+vec3(1,1,0)),f.x),f.y),mix(mix(ph3(i+vec3(0,0,1)),ph3(i+vec3(1,0,1)),f.x),mix(ph3(i+vec3(0,1,1)),ph3(i+vec3(1,1,1)),f.x),f.y),f.z); }')
       /* manchas, poros e a luz que atravessa a pele na borda da sombra */
       .replace('#include <color_fragment>', '#include <color_fragment>\nfloat vd0=length(vViewPosition),pf=length(fwidth(vPr))*430.,pk=1.-smoothstep(.25,.75,pf),po1=pn3(vPr*46.),po2=mix(.45,pn3(vPr*430.),pk); diffuseColor.rgb*=mix(vec3(1.05,.96,.93),vec3(.95,1.03,1.04),po1); diffuseColor.rgb*=1.-.10*(po2-.45);')
