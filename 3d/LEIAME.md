@@ -1,10 +1,11 @@
-# Última Caçada 3D (teste 3D-6)
+# Última Caçada 3D (teste 3D-7)
 
 Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 
 - Mapa, árvores e plantas: mesmas posições do jogo 2D (`server/lv.bin`, `treeList`, `shrubPos`). 1 bloco de 64 px = 3 m.
 - Movimento da pessoa: `fonte/anim.js` + `fonte/moc.js`, ciclos gravados de uma pessoa real (captura de movimento CMU: 16_47, 16_22, 16_36, 16_46; parado 139_02; nado 126_12 e 126_04), convertidos por `fonte/modelos/moc.py`. O pé apoiado fica preso no chão..
 - Movimento do lobo: tabelas medidas nos quadros `wolf/walk`, `wolf/run`, `wolf_sit`, `wolf_howl` e `wolf_c/drink` (leste). O trote é criado.
+- Clima: `fonte/clima.js` (sol, nublado, chuva, tempestade, neblina, neve): muda sozinho ou pelo botão; `?cl=chuva` abre direto. Níveis das árvores (muda, jovem, adulta, antiga): `nivelInicial`, `tamanho` e `cresce` em `main.js`.
 - Árvores: uma malha só; `trees.py` ordena folhas e galhos para a árvore perder detalhe aos poucos com a distância (sem troca de modelo visível).
 - `fonte/pos.js`: imagem final (HDR, brilho, cor); `luz.js`: sombra da ilha inteira e das nuvens; `world.js`: chão, água e céu; `flora.js`: juncos, flores, gaivotas, respingos, pegadas.
 - Cervo, coelho e urso: modelos esculpidos por `fonte/modelos/{sculpt,cervo,coelho,urso}.py`; passos e poses em `fonte/bichos.js`; comportamento e caçada da alcateia em `fonte/fauna.js`.
