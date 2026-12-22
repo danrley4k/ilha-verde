@@ -25,11 +25,7 @@ uniform vec4 uShC; varying float vFx; ${FS} return texture(tFS,q); }
 #ifdef LUZ
 { vec3 wq=cameraPosition+mvPosition.xyz*mat3(viewMatrix); vec2 q=wq.xz*.0030+uLT*vec2(.0022,.0013); float a=textureLod(tFN,q,1.).r*.84+textureLod(tFN,q*3.7+.31,1.).g*.16; vNu=mix(1.,mix(1.,.42,smoothstep(.585,.70,a)),uCloud);
 #ifdef LUZV
-#ifdef LONGE
-vFx=longe(wq);
-#else
 float d=distance(wq.xz,uShC.xy)/uShC.z; vFx=d<.72?1.:mix(1.,longe(wq),smoothstep(.72,.96,d));
-#endif
 #endif
 }
 #endif

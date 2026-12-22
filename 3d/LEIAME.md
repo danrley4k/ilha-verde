@@ -1,9 +1,11 @@
-# Última Caçada 3D (teste 3D-3)
+# Última Caçada 3D (teste 3D-4)
 
 Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 
 - Mapa, árvores e plantas: mesmas posições do jogo 2D (`server/lv.bin`, `treeList`, `shrubPos`). 1 bloco de 64 px = 3 m.
-- Movimentos: `fonte/anim.js`, tabelas medidas nos quadros `hm/walk`, `hm/run`, `wolf/walk`, `wolf/run`, `wolf_sit`, `wolf_howl` e `wolf_c/drink` (leste). O trote e o nado são criados.
+- Movimento da pessoa: `fonte/anim.js` + `fonte/moc.js`, ciclos gravados de uma pessoa real (captura de movimento CMU, pessoa 16: 16_47, 16_22, 16_36 e 16_46), convertidos por `fonte/modelos/moc.py`. O pé apoiado fica preso no chão. Parado e nado são criados.
+- Movimento do lobo: tabelas medidas nos quadros `wolf/walk`, `wolf/run`, `wolf_sit`, `wolf_howl` e `wolf_c/drink` (leste). O trote é criado.
+- Árvores: uma malha só; `trees.py` ordena folhas e galhos para a árvore perder detalhe aos poucos com a distância (sem troca de modelo visível).
 - `fonte/pos.js`: imagem final (HDR, brilho, cor); `luz.js`: sombra da ilha inteira e das nuvens; `world.js`: chão, água e céu; `flora.js`: juncos, flores, gaivotas, respingos, pegadas.
 - Cervo, coelho e urso: scripts prontos em `fonte/modelos/`, ainda fora do jogo.
 - `fonte/`: código do jogo (three.js + esbuild). `fonte/modelos/`: scripts que geram modelos, relevo e texturas.
@@ -12,4 +14,5 @@ Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 ## Créditos
 - three.js (MIT); árvores geradas com EZ-Tree, de Daniel Greenheck (MIT)
 - Texturas, pedras, samambaia, urtiga, troncos e céu: Poly Haven (CC0)
+- Andar e correr: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (uso livre; versão BVH de Bruce Hahne)
 - Corpo humano de base: MakeHuman (CC0); lobo, roupas, cabelo e água: feitos para este jogo
