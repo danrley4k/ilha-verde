@@ -1,4 +1,4 @@
-# Última Caçada 3D (teste 3D-5)
+# Última Caçada 3D (teste 3D-6)
 
 Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 
@@ -7,7 +7,7 @@ Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 - Movimento do lobo: tabelas medidas nos quadros `wolf/walk`, `wolf/run`, `wolf_sit`, `wolf_howl` e `wolf_c/drink` (leste). O trote é criado.
 - Árvores: uma malha só; `trees.py` ordena folhas e galhos para a árvore perder detalhe aos poucos com a distância (sem troca de modelo visível).
 - `fonte/pos.js`: imagem final (HDR, brilho, cor); `luz.js`: sombra da ilha inteira e das nuvens; `world.js`: chão, água e céu; `flora.js`: juncos, flores, gaivotas, respingos, pegadas.
-- Cervo, coelho e urso: scripts prontos em `fonte/modelos/`, ainda fora do jogo.
+- Cervo, coelho e urso: modelos esculpidos por `fonte/modelos/{sculpt,cervo,coelho,urso}.py`; passos e poses em `fonte/bichos.js`; comportamento e caçada da alcateia em `fonte/fauna.js`.
 - `fonte/`: código do jogo (three.js + esbuild). `fonte/modelos/`: scripts que geram modelos, relevo e texturas.
 - Ao mudar algo em `assets/`, subir o `AV` em `main.js` e o `?v=` do `index.html` (o cache do celular guarda os arquivos).
 
