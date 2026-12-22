@@ -9,15 +9,15 @@ export function furGeometry(g, layers) {
 }
 export function furMaterial(opt = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: opt.rough ?? .82, metalness: 0, envMapIntensity: opt.env ?? .7 });
-  const u = m.userData.u = { uFreq: { value: opt.freq ?? 420 }, uLen: { value: opt.len ?? 1 }, uDroop: { value: opt.droop ?? .95 }, uWet: { value: 0 }, uTip: { value: opt.tip ?? 1.25 }, uRim: { value: opt.rim ?? .35 }, uThin: { value: opt.thin ?? 1 } };
+  const u = m.userData.u = { uFreq: { value: opt.freq ?? 420 }, uLen: { value: opt.len ?? 1 }, uDroop: { value: opt.droop ?? .95 }, uWet: { value: 0 }, uSw: { value: new THREE.Vector3() }, uFT: { value: 0 }, uTip: { value: opt.tip ?? 1.25 }, uRim: { value: opt.rim ?? .35 }, uThin: { value: opt.thin ?? 1 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute float shell; attribute vec4 _fur; uniform float uLen,uDroop; varying float vShell; varying vec3 vRest; varying float vL;`)
+attribute float shell; attribute vec4 _fur; uniform float uLen,uDroop,uFT; uniform vec3 uSw; varying float vShell; varying vec3 vRest; varying float vL;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vShell=shell; vRest=position; vL=_fur.w; float fl=_fur.w*uLen;
-transformed += fl*(normal*shell*(1.-.35*shell) + _fur.xyz*shell*shell*uDroop);`);
-    s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', `worldPosition.xyz+=vec3(.5547,.7415,.3775)*.07;\n#include <shadowmap_vertex>`);
+transformed += fl*(normal*shell*(1.-.35*shell) + _fur.xyz*shell*shell*uDroop + shell*shell*(uSw+normal*.10*sin(uFT*3.1+position.z*9.+position.y*7.)+vec3(.12,0.,.10)*sin(uFT*2.3+position.x*11.+position.y*5.)));`);
+    s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP\nworldPosition.xyz+=vec3(.7213,.4734,.5055)*.07;\n#endif\n#include <shadowmap_vertex>`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying float vShell; varying vec3 vRest; varying float vL; uniform float uFreq,uTip,uRim,uThin;
 uint hu(uvec3 v){ v=v*1664525u+1013904223u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; v^=v>>16u; v.x+=v.y*v.z; return v.x; }

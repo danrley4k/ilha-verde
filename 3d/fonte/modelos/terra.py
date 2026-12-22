@@ -25,9 +25,15 @@ for ty in range(H):
             a=(lv[ty,tx]==0)*(1-u)*(1-v)+(lv[ty,tx+1]==0)*u*(1-v)+(lv[ty+1,tx]==0)*(1-u)*v+(lv[ty+1,tx+1]==0)*u*v;hh=h[int((ty+v+PAD)*S),int((tx+u+PAD)*S)];tot+=1;bad+=(a>.5)!=(hh<0)
 print('diferença água/terra',bad,'/',tot)
 open_=gaussian_filter((d<0).astype('f'),30);op=ss(.55,.95,open_)
-q=np.zeros((ny,nx,4),'<i2');q[...,0]=np.round(h*1000);q[...,1]=np.round(np.clip(d,-60,60)*500);q[...,2]=np.round(np.clip(grass,0,1)*30000);q[...,3]=np.round(op*30000)
+# rio: máscara (longe do mar) e correnteza (da nascente para o mar)
+from skimage.graph import MCP_Geometric
+wat=d<.4;seaw=(op>.45)&(d<0);ds_=distance_transform_edt(~seaw)*px;core=d<-7.5;rw=(d<0)&(distance_transform_edt(~core)*px>10.5);seaw=(d<0)&~rw;ds_=distance_transform_edt(~seaw)*px;river=ss(17,7,distance_transform_edt(~rw)*px)*ss(4,13,ds_)
+st=np.argwhere(seaw)[::7]
+D_,_=MCP_Geometric(np.where(wat,1.,60.)).find_costs(st.tolist());D_=gaussian_filter(np.minimum(D_,1e5),2.5);gy,gx=np.gradient(D_);gl=np.hypot(gx,gy)+1e-6;sp=ss(.5,-2.2,d)*river
+fx=gaussian_filter(-gx/gl*sp,2);fy=gaussian_filter(-gy/gl*sp,2);print('correnteza max',np.hypot(fx,fy).max(),'rio',river[wat&(op<.2)].mean())
+q=np.zeros((ny,nx,7),'<i2');q[...,4]=np.round(fx*200)*100;q[...,5]=np.round(fy*200)*100;q[...,6]=np.round(river*200)*100;q[...,0]=np.round(h*1000);q[...,1]=np.round(np.clip(d,-60,60)*500);q[...,2]=np.round(np.clip(grass,0,1)*30000);q[...,3]=np.round(op*30000)
 b=gzip.compress(q.transpose(2,0,1).tobytes(),9)
 # delta para comprimir melhor
-D=q.astype('i4').transpose(2,0,1);D=np.diff(D,axis=2,prepend=0);b2=gzip.compress(D.astype('<i2').tobytes(),9);print(len(b)//1024,len(b2)//1024,'KB')
+D=q.astype('i4').transpose(2,0,1).copy();D=np.diff(D,axis=2,prepend=0);b2=gzip.compress(D.astype('<i2').tobytes(),9);print(len(b)//1024,len(b2)//1024,'KB')
 open('a/terra.bin','wb').write(b2);json.dump({'nx':nx,'ny':ny,'px':px,'x0':-PAD*T,'z0':-PAD*T,'W':W*T,'H':H*T},open('a/terra.json','w'));print(open('a/terra.json').read())
 import cv2;cv2.imwrite('shots/terra.png',np.dstack([np.clip(h*30+100,0,255)]*3))
