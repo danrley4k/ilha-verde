@@ -1,16 +1,50 @@
 import * as THREE from 'three';
-/* Luz do sol: sombra perto (dinâmica) + sombra fixa da ilha inteira (assada uma vez) + sombra de nuvens passando */
+/* Luz do sol: sombra perto (dinâmica) + sombra fixa da ilha inteira (assada uma vez) + sombra de nuvens passando.
+   Nuvem é calculada por vértice (é bem larga); em folhas, capim e plantas (v:1) a sombra da ilha também é por vértice. */
 const C = THREE.ShaderChunk, L0 = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]';
-const ln = C.lights_fragment_begin.split('\n'), k = ln.findIndex(l => l.includes(L0)); if (k > 0) { ln.splice(k + 1, 0, '#ifdef LUZ', 'directLight.color *= luzExtra();', '#endif'); C.lights_fragment_begin = ln.join('\n'); }
+const ln = C.lights_fragment_begin.split('\n'), k = ln.findIndex(l => l.includes(L0)); if (k > 0) { ln.splice(k + 1, 0, '#ifdef LUZ', 'directLight.color *= luzExtra();', '#endif'); C.lights_fragment_begin = ln.join('\n'); } else console.error('luz: three mudou');
+{ /* filtro da sombra: 1 leitura nas plantas, 4 no resto (antes eram 5 com 10 senos por ponto) */
+  const s = C.shadowmap_pars_fragment, a = s.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'), b = s.indexOf(') * 0.2;', a); if (a > 0 && b > 0) C.shadowmap_pars_fragment = s.slice(0, a) + `
+#ifdef LUZV
+shadow=texture(shadowMap,shadowCoord.xyz);
+#else
+float phi=interleavedGradientNoise(gl_FragCoord.xy)*PI2; vec2 q=vec2(cos(phi),sin(phi))*radius,w=vec2(-q.y,q.x); shadow=(texture(shadowMap,vec3(shadowCoord.xy+q*.9,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy-q*.45,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy+w*.7,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy-w*.8,shadowCoord.z)))*.25;
+#endif
+` + s.slice(b + 8); else console.error('sombra: three mudou'); }
 export const LU = { tFS: { value: null }, mFS: { value: new THREE.Matrix4() }, uShC: { value: new THREE.Vector4(0, 0, 30, 0) }, tFN: { value: null }, uLT: { value: 0 }, uFS: { value: 0 }, uCloud: { value: 1 } };
-const G = `
+const FS = `uniform highp sampler2DShadow tFS; uniform mat4 mFS; uniform float uFS;
+float longe(vec3 wp){ vec4 c=mFS*vec4(wp+vec3(.18,.14,.13),1.); vec3 q=c.xyz/c.w; if(uFS<.5||q.x<0.||q.x>1.||q.y<0.||q.y>1.) return 1.; `;
+const VX = `
 #ifdef LUZ
-uniform highp sampler2DShadow tFS; uniform mat4 mFS; uniform vec4 uShC; uniform sampler2D tFN; uniform float uLT,uFS,uCloud;
-float nuvem(vec2 p){ vec2 q=p*.0030+uLT*vec2(.0022,.0013); float a=texture2D(tFN,q).r*.84+texture2D(tFN,q*3.7+.31).g*.16; return mix(1.,mix(1.,.42,smoothstep(.585,.70,a)),uCloud); }
-float luzExtra(){ vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix); float s=1.; if(uFS>.5){ vec4 c=mFS*vec4(wp+vec3(.18,.14,.13),1.); vec3 q=c.xyz/c.w; if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ vec2 e=vec2(.00022,0.); float f=texture(tFS,vec3(q.xy+e.xy,q.z))*.25+texture(tFS,vec3(q.xy-e.xy,q.z))*.25+texture(tFS,vec3(q.xy+e.yx,q.z))*.25+texture(tFS,vec3(q.xy-e.yx,q.z))*.25; float d=distance(wp.xz,uShC.xy)/uShC.z; s=mix(1.,f,smoothstep(.72,.96,d)); } } return s*nuvem(wp.xz); }
+uniform sampler2D tFN; uniform float uLT,uCloud; varying float vNu;
+#ifdef LUZV
+uniform vec4 uShC; varying float vFx; ${FS} return texture(tFS,q); }
+#endif
+#endif
+`, VM = `
+#ifdef LUZ
+{ vec3 wq=cameraPosition+mvPosition.xyz*mat3(viewMatrix); vec2 q=wq.xz*.0030+uLT*vec2(.0022,.0013); float a=textureLod(tFN,q,1.).r*.84+textureLod(tFN,q*3.7+.31,1.).g*.16; vNu=mix(1.,mix(1.,.42,smoothstep(.585,.70,a)),uCloud);
+#ifdef LUZV
+#ifdef LONGE
+vFx=longe(wq);
+#else
+float d=distance(wq.xz,uShC.xy)/uShC.z; vFx=d<.72?1.:mix(1.,longe(wq),smoothstep(.72,.96,d));
+#endif
+#endif
+}
+#endif
+#include <fog_vertex>`, FX = `
+#ifdef LUZ
+varying float vNu;
+#ifdef LUZV
+varying float vFx; float luzExtra(){ return vNu*vFx; }
+#else
+uniform vec4 uShC; ${FS} vec2 e=vec2(.00022,0.); return texture(tFS,vec3(q.xy+e.xy,q.z))*.25+texture(tFS,vec3(q.xy-e.xy,q.z))*.25+texture(tFS,vec3(q.xy+e.yx,q.z))*.25+texture(tFS,vec3(q.xy-e.yx,q.z))*.25; }
+float luzExtra(){ vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix); float d=distance(wp.xz,uShC.xy)/uShC.z; return d<.72?vNu:vNu*mix(1.,longe(wp),smoothstep(.72,.96,d)); }
+#endif
 #endif
 `;
-export function luz(m) { const f = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.defines = { ...(m.defines || {}), LUZ: '' }; m.onBeforeCompile = (s, r) => { if (f) f(s, r); Object.assign(s.uniforms, LU); s.fragmentShader = s.fragmentShader.replace('void main() {', G + '\nvoid main() {'); }; m.customProgramCacheKey = () => key + 'L' + m.uuid; return m; }
+export function luz(m, o = {}) { const f = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.defines = { ...(m.defines || {}), LUZ: '' }; if (o.v) m.defines.LUZV = ''; if (o.longe) m.defines.LONGE = ''; m.onBeforeCompile = (s, r) => { if (f) f(s, r); Object.assign(s.uniforms, LU); s.fragmentShader = s.fragmentShader.replace('void main() {', FX + '\nvoid main() {'); s.vertexShader = s.vertexShader.replace('void main() {', VX + '\nvoid main() {').replace('#include <fog_vertex>', VM); }; m.customProgramCacheKey = () => key + 'L' + (o.v || 0) + (o.longe || 0); return m; }
 /* assa a sombra da ilha toda: chamada uma vez, dentro do passo de sombra do three */
 export function assar(R, scene, sol, tam, prep) {
   const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; l.shadow.mapSize.set(tam, tam); const c = l.shadow.camera; Object.assign(c, { left: -150, right: 150, top: 112, bottom: -112, near: 1, far: 420 }); c.updateProjectionMatrix(); l.shadow.normalBias = 0; l.position.set(120, 0, 75).addScaledVector(sol, 210); l.target.position.set(120, 0, 75); l.updateMatrixWorld(); l.target.updateMatrixWorld();
