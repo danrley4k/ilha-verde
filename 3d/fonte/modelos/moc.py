@@ -34,8 +34,9 @@ def clipe(arq,sim=.6):
     return C2,h,v,per
 def solto(arq,fr0,fr1,NK,giro,dur=None,laco=True):   # parado e nado: trecho em laço, sem passada
     J,P,Q,dt=ler(f'/home/claude/w3d/moc/{arq}.bvh');n=len(P['Hips']);T={k:Ro.from_matrix(Q[v][0]) for k,v in MP.items()};leg=lambda p:np.linalg.norm(p('LeftLeg')-p('LeftUpLeg'))+np.linalg.norm(p('LeftFoot')-p('LeftLeg'));k=(np.linalg.norm(PO[ID['shinL']]-PO[ID['thighL']])+np.linalg.norm(PO[ID['footL']]-PO[ID['shinL']]))/leg(lambda j:P[j][0]);H=P['Hips'];A={}
-    f=(P['LeftUpLeg']-P['RightUpLeg'])[1:].mean(0) if giro=='frente' else None
-    yaw=np.arctan2(-f[2],f[0]) if giro=='frente' else (lambda d:np.arctan2(d[0],d[2]))((P['Neck1']-H)[1:].mean(0));R0=Ro.from_euler('y',-yaw)
+    if isinstance(giro,(int,float)):P2=(P['LeftUpLeg']-P['RightUpLeg'])[max(1,int(giro)-6):int(giro)+7].mean(0)
+    f=P2 if isinstance(giro,(int,float)) else (P['LeftUpLeg']-P['RightUpLeg'])[1:].mean(0) if giro=='frente' else None
+    yaw=np.arctan2(-f[2],f[0]) if f is not None else (lambda d:np.arctan2(d[0],d[2]))((P['Neck1']-H)[1:].mean(0));R0=Ro.from_euler('y',-yaw)
     for b in NM:
         A[b]=Ro.identity();sd=b[-1];base=b[:-1]
         if base in FIL:
@@ -124,4 +125,19 @@ def trecho(nome,arq,t0,t1,fps,anda=False):
     o['h']=h.round(4).tolist();o['q']=grava(C);out[nome]=o;print(nome,NK,'quadros',round(per,2),'s quadril y',h[:,1].min().round(2),h[:,1].max().round(2),o.get('vv',''),o.get('ap',''))
 trecho('freia','143_02',0.02,1.45,24,True);trecho('sai','143_03',.98,1.72,24,True)
 trecho('frio','79_68',.3,9.4,10);trecho('sopra','80_41',1.5,8.3,10);trecho('alonga','42_01',.7,4.9,10);trecho('espera','40_10',.2,7.0,8)
+# deitar, levantar, agachar e comer: o corpo todo pode tocar o chão; o avanço do quadril sai separado (dz, dx) para mover a pessoa no mundo
+RAIO={'hips':.105,'spine':.10,'chest':.11,'neck':.06,'head':.075,'foreL':.045,'foreR':.045,'handL':.028,'handR':.028,'shinL':.055,'shinR':.055,'armL':.06,'armR':.06}
+def chao(nome,arq,t0,t1,fps,ref,pes=False):
+    from scipy.ndimage import gaussian_filter1d as gf
+    J,P0,Q0,dt=ler(f'/home/claude/w3d/moc/{arq}.bvh');NK=int(round((t1-t0)*fps));C,h,per=solto(arq,t0/dt+1,t1/dt+1,NK,ref/dt+1,laco=False);P,Q=fk(C,h,0)
+    if pes:
+        for sd in 'RL':g=np.r_[0,1,NK-2,NK-1];z=C['foot'+sd][g].apply([0,0,1]).mean(0);fx=Ro.from_euler('x',np.arcsin(z[1]/np.linalg.norm(z)));C['foot'+sd]=C['foot'+sd]*fx;C['toe'+sd]=C['foot'+sd]
+        P,Q=fk(C,h,0)
+    L=[P[ID[b]][:,1]-r for b,r in RAIO.items()]+[sola(P,Q,s)[0].min(1) for s in 'RL'];lo=np.min(L,0);h[:,1]-=gf(lo,.8);dz=h[:,2]-h[0,2];dx=h[:,0]-h[0,0]
+    if pes:P,Q=fk(C,h,0);m=(P[ID['footL']]+P[ID['footR']])/2;e=h-m;h[:,0]=gf(e[:,0]-e[0,0],1.5);h[:,2]=gf(e[:,2]-e[0,2],1.5)
+    else:h[:,0]=0;h[:,2]=0
+    P,Q=fk(C,h,0);print(nome,NK,'q',round(per,2),'s quadril',h[::4,1].round(2),'dz',dz[-1].round(2),'dx',dx[-1].round(2),'cabeça-quadril z',(P[ID['head']]-P[ID['hips']])[::4,2].round(2),'mãos y',P[ID['handR']][::4,1].round(2));o={'v':0,'per':round(per,4),'c':[0,1],'h':h.round(4).tolist(),'q':grava(C)}
+    if not pes:o['dz']=dz.round(3).tolist();o['dx']=dx.round(3).tolist()
+    out[nome]=o
+chao('cai','90_18',.42,1.75,18,.2);chao('levanta','140_08',1.0,5.6,9,5.4);chao('agacha','69_70',1.95,4.25,14,4.2,True);chao('come','79_15',.35,6.9,9,.2,True)
 open('/home/claude/w3d/src/moc.js','w').write('/* Andar e correr gravados de uma pessoa real (captura de movimento). The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Gerado por build/moc.py */\nexport const N = %d, OSSOS = %s, CL = %s;\n'%(N,json.dumps(NM),json.dumps(out)))

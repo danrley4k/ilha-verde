@@ -1,4 +1,4 @@
-# Última Caçada 3D (teste 3D-13)
+# Última Caçada 3D (teste 3D-14)
 
 Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 
@@ -6,6 +6,9 @@ Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 - Movimento da pessoa: `fonte/anim.js` + `fonte/moc.js`, ciclos gravados de uma pessoa real (captura de movimento CMU: 16_47, 16_22, 16_36, 16_46; parado 139_02; nado 126_12 e 126_04; cortar lenha 79_01), convertidos por `fonte/modelos/moc.py`. O pé apoiado fica preso no chão..
 - Movimento do lobo: tabelas medidas nos quadros `wolf/walk`, `wolf/run`, `wolf_sit`, `wolf_howl` e `wolf_c/drink` (leste). O trote é criado.
 - Ferramentas: `fonte/ferr.js` (machado, picareta, lança e tocha feitos em código; golpes, corte de árvore com tombo e toco, pedra, caça). Botões Mão/Usar ou teclas Q/E.
+- Sobrevivência: `fonte/vida.js` (vida, fome, sede e calor; beber no rio e nas poças, comer, cair, morrer, renascer e a trouxa que fica onde a pessoa caiu). Tudo é salvo no aparelho (`ilha3d_vida`, `ilha3d_moc`, `ilha3d_fog`).
+- Fogueira: `fonte/fogueira.js` (5 madeiras; cada lenha dura 38 s, chuva gasta mais; a carne fica pronta em cerca de 22 s e queima em 75 s; fogo aceso afasta lobos e urso).
+- Perigo: `fonte/perigo.js` (cerco e mordida dos lobos; tocha, lança e fogo espantam) e fase `patada` do urso em `fonte/fauna.js`. Cair, levantar, agachar e comer: CMU 90_18, 140_08, 69_70 e 79_15.
 - Clima: `fonte/clima.js` (sol, nublado, chuva, tempestade, neblina, neve): muda sozinho ou pelo botão; `?cl=chuva` abre direto. Níveis das árvores (muda, jovem, adulta, antiga): `nivelInicial`, `tamanho` e `cresce` em `main.js`.
 - Árvores: uma malha só; `trees.py` ordena folhas e galhos para a árvore perder detalhe aos poucos com a distância (sem troca de modelo visível).
 - `fonte/pos.js`: imagem final (HDR, brilho, cor); `luz.js`: sombra da ilha inteira e das nuvens; `world.js`: chão, água e céu; `flora.js`: juncos, flores, gaivotas, respingos, pegadas.
