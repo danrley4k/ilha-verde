@@ -1,4 +1,4 @@
-# Última Caçada 3D (teste 3D-12)
+# Última Caçada 3D (teste 3D-13)
 
 Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 
@@ -16,6 +16,7 @@ Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 - Poças da chuva: `fonte/modelos/pocas.py` cava os buracos no terreno (o relevo original fica em `out/terra0.bin`) e grava até onde cada um enche; `fonte/pocas.js` desenha a água, que sobe com a chuva e seca depois. Os bichos bebem nelas.
 - Gestos, arrancada e freada: trechos de captura CMU 143_02, 143_03, 79_68, 80_41, 42_01 e 40_10 (`trecho` em `moc.py`).
 - Desempenho: `fonte/diag.js` (botão Log: registro, Medir o que pesa, Copiar). Qualidades: Mínimo, Leve, Médio e Alto. Malhas leves dos bichos: `lodmalha.mjs`. O personagem é o mesmo em todas as qualidades; o Mínimo desliga sombras, capim e enfeites (`minimo` em `main.js`).
+- Árvores distantes no Mínimo e no Leve: `fonte/placas.js` fotografa cada espécie de 6 lados ao abrir e desenha um retângulo no lugar da árvore longe (`imp` = distância da troca). No Leve a sombra das árvores é a assada, parada.
 - `fonte/`: código do jogo (three.js + esbuild). `fonte/modelos/`: scripts que geram modelos, relevo e texturas.
 - Ao mudar algo em `assets/`, subir o `AV` em `main.js` e o `?v=` do `index.html` (o cache do celular guarda os arquivos).
 
