@@ -1,0 +1,2 @@
+cd /home/claude/w3d; rm -rf site; mkdir -p site/assets; cp a/* out/mapa.json site/assets/; for f in arv_carvalho arv_olmo arv_freixo arv_alamo arv_betula arv_abeto arv_pinho arv_arb1 arv_arb2 arv_arb3 ph_fern_02 ph_nettle_plant ph_shrub_03 ph_rock_moss_set_01 ph_coast_rocks_05 ph_dead_tree_trunk ph_tree_stump_01 humano lobo; do gzip -9 -n -c out/$f.glb > site/assets/$f.glb.gz; done
+cp index.html site/; npx esbuild src/main.js --bundle --minify --outfile=site/jogo.js --log-level=warning; du -sh site | cut -f1
