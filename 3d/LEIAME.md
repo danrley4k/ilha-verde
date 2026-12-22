@@ -1,4 +1,4 @@
-# Última Caçada 3D (teste 3D-15)
+# Última Caçada 3D (teste 3D-16)
 
 Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 
@@ -11,6 +11,7 @@ Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 - Pés: `pes` em `anim.js`. Parado, cada pé dá o último passo até ficar embaixo do quadril. Agachado: CMU 136_10; ajoelhado é calculado.
 - Sobrevivência: `fonte/vida.js` (vida, fome, sede e calor; beber no rio e nas poças, comer, cair, morrer, renascer e a trouxa que fica onde a pessoa caiu). Tudo é salvo no aparelho (`ilha3d_vida`, `ilha3d_moc`, `ilha3d_fog`).
 - Fogueira: `fonte/fogueira.js` (5 madeiras e 2 pedras; cada lenha dura 38 s, chuva gasta mais; a carne fica pronta em cerca de 22 s e queima em 75 s; fogo aceso afasta lobos e urso).
+- Furtivo: `fonte/visao.js` (o que cada animal enxerga e escuta, em `SENT`). Pedra, tronco, moita e barranco tapam a visão; barulho só deixa desconfiado; quem viu lembra (`viu`) e sabe onde você se escondeu. `solids` guarda a altura no 4º número (sem altura = árvore) e `moitas` são as plantas que escondem.
 - Perigo: `fonte/perigo.js` (cerco e mordida dos lobos; tocha, lança e fogo espantam) e fase `patada` do urso em `fonte/fauna.js`. Cair, levantar, agachar e comer: CMU 90_18, 140_08, 69_70 e 79_15.
 - Clima: `fonte/clima.js` (sol, nublado, chuva, tempestade, neblina, neve): muda sozinho ou pelo botão; `?cl=chuva` abre direto. Níveis das árvores (muda, jovem, adulta, antiga): `nivelInicial`, `tamanho` e `cresce` em `main.js`.
 - Árvores: uma malha só; `trees.py` ordena folhas e galhos para a árvore perder detalhe aos poucos com a distância (sem troca de modelo visível).
