@@ -5,7 +5,7 @@ from scipy.interpolate import PchipInterpolator as P
 from scipy.ndimage import gaussian_filter
 from util3 import *
 from glb import write
-h=.0065
+h=.0050
 gx=np.arange(-.24,.24+h,h);gy=np.arange(-.03,1.17,h);gz=np.arange(-.98,1.0,h)
 X,Y,Z=np.meshgrid(gx,gy,gz,indexing='ij');X=X.astype('f');Y=Y.astype('f');Z=Z.astype('f');AX=np.abs(X)
 D=np.full(X.shape,9.,'f')
@@ -31,9 +31,11 @@ U(cap((0,.66,.30),(0,.885,.545),.135,.098),.07);U(cap((0,.60,.40),(0,.80,.55),.0
 # cabeça
 U(ell((0,.945,.625),(.076,.072,.108),rx=.18),.045);U(ell((.036,.905,.60),(.050,.058,.072)),.035)   # crânio, bochecha
 U(cap((0,.925,.69),(0,.893,.845),.049,.030),.030);U(cap((0,.885,.66),(0,.866,.815),.040,.021),.018)     # focinho, mandíbula
-U(ell((0,.902,.866),(.021,.017,.018)),.008)
+U(ell((0,.897,.838),(.0265,.0205,.034)),.012);U(ell((0,.9045,.868),(.0185,.0140,.0135),rx=.12),.005);U(ell((.0095,.9015,.876),(.0085,.0095,.0085)),.004)   # focinho e nariz
+U(ell((.021,.889,.815),(.0135,.0150,.040),rx=.10),.008);U(ell((0,.8665,.812),(.0205,.0110,.026)),.006)   # beiço e queixo
+U(ell((.046,.918,.665),(.020,.026,.048),rx=.25),.016)   # osso da face
 U(ell((.030,.968,.700),(.022,.013,.030)),.020)   # sobrancelha
-D=np.maximum(D,-(ell((.043,.945,.717),(.016,.012,.018))));
+D=np.maximum(D,-(ell((.043,.945,.717),(.016,.012,.018))));D=np.maximum(D,-ell((.0085,.9035,.8845),(.0042,.0050,.0090)));D=np.maximum(D,-ell((.0145,.9020,.878),(.0035,.0030,.0070)))
 # boca (sulco)
 m=np.sqrt(((Y-(.878-.10*(Z-.80)*0+(.80-Z)*.10))/.004)**2)-1;D=np.where((Z>.70)&(Z<.88)&(np.abs(m)<1),D+.0035,D)
 # orelhas
@@ -51,7 +53,7 @@ leg(hl,[.090,.060,.030,.025],[.06,.040,.014]);U(ell((.088,.585,-.335),(.062,.135
 # patas
 for zc in(.310,-.390):
     U(ell((.094,.034,zc),(.034,.028,.045)),.014)
-    for dx,dz,ry in((-.024,.026,0),(-.009,.040,0),(.009,.040,0),(.024,.026,0)):U(ell((.094+dx,.020,zc+dz),(.0125,.019,.024)),.006)
+    for dx,dz,ry in((-.024,.026,0),(-.009,.040,0),(.009,.040,0),(.024,.026,0)):U(ell((.094+dx,.020,zc+dz),(.0122,.0195,.0245)),.0035)
 # cauda
 tl=[(0,.735,-.50),(0,.655,-.625),(0,.525,-.700),(0,.395,-.735),(0,.30,-.745)];leg(tl,[.042,.050,.058,.048,.016],[.03,.03,.03,.02])
 D=gaussian_filter(D,.6)
@@ -62,8 +64,8 @@ if ((v-[0,.6,0])*n).sum()<0:f=f[:,::-1];n=-n
 import scipy.sparse.csgraph as cg,scipy.sparse as sp
 c,l=cg.connected_components(sp.csr_matrix((np.ones(len(f)*2),(np.r_[f[:,0],f[:,1]],np.r_[f[:,1],f[:,2]])),shape=(len(v),len(v))),directed=False);big=np.bincount(l).argmax();f=f[(l[f]==big).all(1)];v,f=compact(v,f)
 v=smooth(v,f,2,.5);v[:,1]-=v[:,1].min();print('bruto',len(v),len(f),v.min(0),v.max(0))
-keep=np.clip(ss(.55,.66,v[:,2])*ss(.80,.88,v[:,1])*.72+ss(.10,.03,v[:,1])*.35,0,1)
-v1,f1=decimate(v,f,6600,keep,sym=True);n1=normals(v1,f1);x,y,z=v1.T;ax=np.abs(x);s_=1+.10*ss(.50,.62,v1[:,2])*ss(.76,.84,v1[:,1]);v1=np.array([0,.915,.575])+(v1-np.array([0,.915,.575]))*s_[:,None];print('final',len(v1),len(f1))
+keep=np.clip(ss(.55,.66,v[:,2])*ss(.80,.88,v[:,1])*.70+ss(.10,.03,v[:,1])*.45+ss(1.0,1.02,v[:,1])*.22,0,1)
+v1,f1=decimate(v,f,8600,keep,sym=True);n1=normals(v1,f1);x,y,z=v1.T;ax=np.abs(x);s_=1+.10*ss(.50,.62,v1[:,2])*ss(.76,.84,v1[:,1]);v1=np.array([0,.915,.575])+(v1-np.array([0,.915,.575]))*s_[:,None];print('final',len(v1),len(f1))
 # ossos
 B=[('hips',-1,(0,.70,-.36)),('spine',0,(0,.70,-.16)),('chest',1,(0,.70,.08)),('neck',2,(0,.70,.33)),('head',3,(0,.915,.575)),('jaw',4,(0,.893,.655))]
 nmB=[b[0] for b in B]
@@ -113,29 +115,45 @@ ey=np.exp(-(((ax-.041)/.017)**2+((y-.949)/.0095)**2+((z-.716)/.026)**2))[:,None]
 eb=np.exp(-(((ax-.036)/.016)**2+((y-.974)/.009)**2+((z-.70)/.026)**2))[:,None]*.8;ch=ch*(1-eb)+light*eb
 ea=ss(1.0,1.03,y)[:,None];inn=(ss(.1,.6,n1[:,2]))[:,None];ch=ch*(1-ea)+(dark*1.6*(1-inn)+tan*.9*inn)*ea
 lip=((np.abs(y-(.878+(.80-z)*.10))<.007)&(z>.70)&(z<.862))[:,None]*.8;ch=ch*(1-lip)+.012*lip
-ns=(ss(.853,.858,z)*ss(.888,.894,y))[:,None];ch=ch*(1-ns)+np.array([.012,.011,.011])*ns
+ns=(ss(.886,.891,z)*ss(.888,.894,y))[:,None];ch=ch*(1-ns)+np.array([.012,.011,.011])*ns
 c=c*(1-hm)+ch*hm;c*=(1+nz*.22)[:,None]
 # ---- pelo: comprimento e direção
 L=np.full(len(v1),.030);L+=.020*ss(.3,.9,up)*ss(-.5,-.3,z)*ss(.5,.3,z)+.030*ss(.18,.42,z)*ss(.62,.50,z)*ss(.45,.6,y)+.016*ss(.10,.0,rel)*ss(-.3,0,z)*ss(.45,.3,z)
 L=np.where(z<-.50,.030+.030*ss(-.52,-.66,z),L);L*=ss(.16,.50,y)*.80+.20;L=np.where(y<.30,np.minimum(L,.010),L)
-hd=ss(.56,.66,z)*ss(.78,.86,y);L=L*(1-hd)+(.016*ss(.76,.62,z)+.0035+.012*ss(.03,.06,ax)*ss(.70,.60,z))*hd;L=np.where(y>1.0,.0055,L);L=np.where(z>.835,.0012,L);L=L*(1-ey[:,0]);L=np.where(y<.045,.003,L)
+hd=ss(.56,.66,z)*ss(.78,.86,y);L=L*(1-hd)+(.016*ss(.76,.62,z)+.0035+.012*ss(.03,.06,ax)*ss(.70,.60,z))*hd;L=np.where(y>1.0,.0055,L);L=np.where(z>.850,.0026,L);L=np.where((z>.884)&(y>.888),.0010,L);L=L*(1-ey[:,0]);L=np.where(y<.045,.003,L)
 t=np.tile([0,-.35,-1.],(len(v1),1));lg=ss(.55,.40,y);t=t*(1-lg[:,None])+np.array([0,-1,-.15])*lg[:,None];tm=tm[:,0];t=t*(1-tm[:,None])+np.array([0,-1,-.45])*tm[:,None];t+=np.c_[noise(v1,12),noise(v1+5,12),noise(v1+9,12)]*.35
 t-=n1*(t*n1).sum(1,keepdims=True)*.95;t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9
-M=[{'name':'corpo','attrs':{'POSITION':v1,'NORMAL':n1,'COLOR_0':np.clip(np.c_[c,np.ones(len(c))],0,1),'JOINTS_0':j,'WEIGHTS_0':ww,'_FUR':np.c_[t*1.0,L]},'idx':f1}]
-# olhos
+from sculpt import pinta,corpo2,eyes2,rigid,tube,bez,save,mix,gau
+from detalhe import palpebra,bigodes,seg
 import math
-def sph(cn,r,k=14):
-    vs=[];fs=[]
-    for a in range(k+1):
-        for b in range(2*k):th=math.pi*a/k;ph=math.pi*b/k;vs.append([math.sin(th)*math.cos(ph),math.sin(th)*math.sin(ph),math.cos(th)])
-    for a in range(k):
-        for b in range(2*k):p=a*2*k+b;q=a*2*k+(b+1)%(2*k);fs+=[[p,p+2*k,q],[q,p+2*k,q+2*k]]
-    return np.array(vs),np.array(fs)
-ev=[];ef=[];ec=[];off=0
-for s in(1,-1):
-    u,q=sph(0,1);dr=np.array([s*.62,.10,.78]);dr/=np.linalg.norm(dr);an=np.arccos(np.clip(u@dr,-1,1));col=np.where((an<.30)[:,None],[.004,.004,.004],np.where((an<.72)[:,None],[.36,.19,.035],[.015,.012,.01]))
-    ev.append(u*.0115+np.array([s*.0385,.9470,.7120]));ef.append(q+off);ec.append(col);off+=len(u)
-ev=np.concatenate(ev);we=np.zeros((len(ev),4));we[:,0]=1;je=np.zeros((len(ev),4),int);je[:,0]=4
-M.append({'name':'olhos','attrs':{'POSITION':ev,'NORMAL':normals(ev,np.concatenate(ef)),'COLOR_0':np.c_[np.concatenate(ec),np.ones(len(ev))],'JOINTS_0':je,'WEIGHTS_0':we},'idx':np.concatenate(ef)})
-write('/home/claude/w3d/out/lobo.glb',M,[{'name':a,'parent':b,'pos':p} for a,b,p in B])
-import os;print(os.path.getsize('/home/claude/w3d/out/lobo.glb')//1024,'KB')
+K=lambda q:(q[0]*1.1,.915+(q[1]-.915)*1.1,.575+(q[2]-.575)*1.1)
+def rosto(p,n,c,f1,f2,cur):
+    x,y,z=np.abs(p[:,0]),p[:,1],p[:,2];h=np.zeros(len(p));cab=ss(.60,.66,z)*ss(.80,.86,y);rel=(y-np.interp(z,pz,bot))/(np.interp(z,pz,top)-np.interp(z,pz,bot))
+    # sela: fios de ponta preta em cima, cinza-creme nos lados, castanho nas orelhas/patas
+    sela=ss(.52,.86,rel)*ss(.52,.40,z)*ss(-.62,-.48,z);fa=f1*.55+f2*.65;c=mix(c,[.040,.037,.035],np.clip(ss(.10,.55,fa)*sela*.75,0,1));c=mix(c,[.42,.37,.29],np.clip(ss(.12,.60,-fa)*sela*.45,0,1));me=ss(.18,.45,rel)*ss(.80,.55,rel)*(1-cab)*ss(.45,.55,y);c=c*(1+fa*.32*me)[:,None];c=mix(c,[.30,.205,.115],(ss(.46,.36,y)*ss(.12,.20,y)*ss(.2,.8,np.abs(n[:,0]))*.35))
+    ba=np.exp(-((z-.185+(y-.62)*.35)/.045)**2)*ss(.62,.74,y)*ss(.80,.76,y);c=mix(c,[.05,.046,.043],ba*.45)   # mancha escura da espádua
+    # cara
+    ey=(.0385,.9470,.712);c=mix(c,[.115,.100,.085],np.exp(-((x-.0)/.017)**2)*ss(.72,.80,z)*ss(.90,.915,y)*ss(.885,.87,z)*.45);li=seg(y,z,(.950,.700),(.925,.640),.0065)*ss(.030,.040,x);c=mix(c,[.07,.062,.055],li*.6)
+    c=mix(c,[.56,.51,.43],ss(.905,.890,y-(.80-z)*.10)*ss(.70,.77,z)*cab*.8);c=mix(c,[.56,.50,.41],gau(p,(.024,.9720,.735),(.012,.0075,.020))*.7)
+    pore=noise(p,520);nar=np.clip(np.maximum(gau(p,(.0098,.9025,.915),(.0050,.0055,.0140)),gau(p,(.0160,.9008,.907),(.0042,.0034,.0090)))*1.6,0,1);cou=ss(.8855,.8915,z)*ss(.8885,.8925,y);c=mix(c,np.array([.040,.036,.036])*(1+pore*.35)[:,None],cou);c=mix(c,[.003,.003,.003],nar*cou);h+=cou*pore*.0008-nar*.004*cou;fz=np.exp(-(x/.0014)**2)*cou*ss(.905,.900,y);c=mix(c,[.006,.005,.005],fz);h-=.0012*fz
+    yb=.8765+(.80-z)*.10;bo=np.exp(-((y-yb)/.0032)**2)*ss(.695,.715,z)*ss(.900,.890,z);c=mix(c,[.018,.015,.014],bo*.95);h-=.0030*bo;be=np.exp(-((y-yb+.0045)/.0035)**2)*ss(.70,.73,z)*ss(.885,.87,z);c=mix(c,[.045,.038,.036],be*.55)
+    for zz,yy in((.838,.902),(.826,.896),(.828,.909),(.814,.903),(.846,.893)):q=gau(p,(.0285,yy,zz),(.02,.0018,.0018));c=mix(c,[.05,.045,.04],q*.7);h+=.0006*q
+    h+=.0022*seg(y,z,(.936,.722),(.914,.800),.010)*ss(.015,.03,x);h-=.0022*seg(y,z,(.918,.735),(.900,.800),.008)*ss(.015,.03,x)
+    of=ss(1.005,1.02,y);ve=np.abs(noise(p,70));den=of*ss(.1,.5,n[:,2]);c=mix(c,[.36,.27,.20],den*.45);c=c*(1-.30*den*ss(.16,.02,ve))[:,None];bd=of*(1-ss(.1,.5,n[:,2]));c=mix(c,[.20,.150,.095],bd*.5)
+    pa=ss(.050,.034,y);zc=np.where(z>0,.310,-.390)
+    for dx in(-.0165,0,.0165):q=np.exp(-((x-(.094+dx))/.0022)**2)*ss(.012,.024,z-zc)*pa;c=c*(1-.55*q)[:,None];h-=.0035*q
+    so=ss(-.6,-.9,n[:,1])*ss(.022,.012,y);c=mix(c,[.030,.026,.025],so);h+=noise(p,300)*.0006*so;return c,h
+S=dict(pz=pz,top=top,bot=bot,fl=fl+[(.094,.02,.35)],hl=hl+[(.094,.02,-.345)],H=.78,g=.0085,w=.038,cab=(.60,.68,.82,1.),pata=.04,pesc=((.72,.33),(.86,.55)),fr=640,comp=.020,fa=.00055,lm=.030,rosto=rosto,mus=1.0,som=.75,cost=.30)
+cor=pinta('wolf.py','nz=noise(v1,9)','# ---- pelo',globals());ey=((.0385,.9470,.7120),.0118,(.66,.10,.74));rg=rigid('olhos',eyes2(*ey,[.44,.24,.040],[.62,.40,.10],.30,.86)+palpebra(*ey,[.10,.088,.076],(.50,.92),incl=.22)+bigodes(lambda r:(.026+.004*r.random(),.893+.016*r.random(),.812+.035*r.random()),(.9,-.15,.05),7,.075,.0004,[.03,.03,.03]),4)
+nm=[b[0] for b in B];GA=[]
+for nme,k,zc in(('garraFL',1,.310),('garraFR',-1,.310),('garraHL',1,-.390),('garraHR',-1,-.390)):
+    ps=[]
+    for dx,dz in((-.024,.026),(-.009,.040),(.009,.040),(.024,.026)):b_=np.array([(.094+dx)*k,.0225,zc+dz+.0195]);ps.append((*tube(bez([b_,b_+[0,.003,.007],b_+[0,-.002,.014],b_+[0,-.012,.0185]],5),[.0040,.0038,.0031,.0021,.0006],6),np.array([.030,.025,.022])))
+    GA.append(rigid(nme,ps,nm.index(('fpaw' if zc>0 else 'hpaw')+('L' if k>0 else 'R'))))
+def join(L_,name):
+    o=0;at={k:[] for k in L_[0]['attrs']};ix=[]
+    for m in L_:
+        for k in at:at[k].append(m['attrs'][k])
+        ix.append(m['idx']+o);o+=len(m['attrs']['POSITION'])
+    return {'name':name,'attrs':{k:np.concatenate(q) for k,q in at.items()},'idx':np.concatenate(ix)}
+save('lobo',[corpo2('lobo',v1,f1,W,t,L,cor,S),rg,join(GA,'garra')],B)

@@ -69,6 +69,12 @@ def eyes(c,r,d,iris,pup=.34,ir=.8,wide=1.):
     for s in(1,-1):
         D=np.array([s*d[0],d[1],d[2]],float);D/=np.linalg.norm(D);an=np.arccos(np.clip(u@D,-1,1));col=np.where((an<pup)[:,None],[.004,.004,.004],np.where((an<ir)[:,None],iris,[.012,.010,.009]));ps.append((u*r+np.array([s*c[0],c[1],c[2]]),q,col))
     return ps
+def eyes2(c,r,d,base,claro,pup,ir,fenda=1.):
+    from detalhe import iris
+    ps=[];u,q=sph(18)
+    for s in(1,-1):
+        D=np.array([s*d[0],d[1],d[2]],float);D/=np.linalg.norm(D);an=np.arccos(np.clip(u@D,-1,1));bo=1+.045*np.exp(-(an/.55)**2);ps.append((u*(r*bo)[:,None]+np.array([s*c[0],c[1],c[2]]),q,iris(u,D,an,base,claro,pup,ir,fenda)))
+    return ps
 def tube(pts,rs,k=7):
     pts=np.array(pts,float);n=len(pts);V=[];F=[];up=np.array([0.,0,1])
     for i in range(n):
@@ -85,6 +91,14 @@ def flow(v,n,t,k=.3,s=12):
     t=t+np.c_[noise(v,s),noise(v+5,s),noise(v+9,s)]*k;t=t-n*(t*n).sum(1,keepdims=True)*.95;return t/(np.linalg.norm(t,axis=1,keepdims=True)+1e-9)
 def body(v,f,n,c,W,t,L):
     j,w=top4(W);return {'name':'corpo','attrs':{'POSITION':v,'NORMAL':n,'COLOR_0':np.clip(np.c_[c,np.ones(len(c))],0,1),'JOINTS_0':j,'WEIGHTS_0':w,'_FUR':np.c_[t,L]},'idx':f}
+def pinta(arq,ini,fim,env):   # reaproveita as linhas de cor do próprio script para pintar cada ponto da textura
+    L=open(arq).read().split('\n');a=next(i for i,l in enumerate(L) if l.startswith(ini));b=next(i for i,l in enumerate(L) if i>a and l.startswith(fim));src='\n'.join(L[a:b])
+    def cor(p,n):
+        e=dict(env);x,y,z=p.T;e.update(v=p,n=n,x=x,y=y,z=z,ax=np.abs(x),v1=p,n1=n);exec(src,e);return e['c']
+    return cor
+def corpo2(nome,v,f,W,t,L,cor,S):
+    from detalhe import assa
+    mp,ix,uv=assa(nome,v,f,cor,t,L,S);n=normals(v,f);j,w=top4(W);return {'name':'corpo','attrs':{'POSITION':v[mp],'NORMAL':n[mp],'TEXCOORD_0':np.clip(uv,0,1),'JOINTS_0':j[mp],'WEIGHTS_0':w[mp],'_FUR':np.c_[t,L][mp]},'idx':ix}
 def save(name,M,B):
     p='/home/claude/w3d/out/'+name+'.glb';write(p,M,[{'name':a,'parent':b,'pos':q} for a,b,q in B]);print(name,os.path.getsize(p)//1024,'KB')
 mix=lambda a,b,t:a*(1-t[:,None])+np.asarray(b)*t[:,None]

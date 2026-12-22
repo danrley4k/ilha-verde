@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three'; import { PEGA } from './mao.js';
 /* Ferramentas de sobrevivência (madeira, pedra lascada e corda): modelos, como a mão segura, golpes, corte de árvore, pedra e caça */
 const V = (x, y, z) => new THREE.Vector3(x, y, z), M_ = THREE.MathUtils, cl = M_.clamp, ss = M_.smoothstep, Qt = THREE.Quaternion;
 let sd = 9; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -52,12 +52,16 @@ export class Ferramentas {
       const k = q.chao ? cl((q.t - q.chao - 9) / 3, 0, 1) : 0, R = new Qt().setFromAxisAngle(ax, q.a), P0 = V(e.x, this.c.ter.y(e.x, e.z) + q.h * (1 - k), e.z), T = new THREE.Matrix4().makeTranslation(P0.x, P0.y - k * .8, P0.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(R)).multiply(new THREE.Matrix4().makeScale(1 - k * .15, 1 - k * .15, 1 - k * .15)).multiply(new THREE.Matrix4().makeTranslation(-P0.x, -(this.c.ter.y(e.x, e.z) + q.h * .25), -P0.z)).multiply(q.m0); q.o.forEach(m => { m.setMatrixAt(0, T); m.instanceMatrix.needsUpdate = true; }); if (k >= 1) { q.o.forEach(m => { this.c.scene.remove(m); m.dispose(); }); q.fim = 1; } }
     this.queda = this.queda.filter(q => !q.fim); }
   /* depois da animação do corpo: põe a ferramenta na mão */
-  mao(dt, t) { const { me, P, cam } = this.c, h = P().an, r = h.r, f = this.mod[this.sel], u = this.uso; this.las.up(dt, this.c.ter); this.quedas(dt); this.treme *= Math.exp(-dt * 6); if (!f) return; f.m.visible = !P().swim; this.fogo.visible = this.sel === 'tocha' && f.m.visible; if (!f.m.visible) { this.c.U.uTo.value.w = 0; return; }
-    const palma = s => r.b['hand' + s].w.clone().add(V(s === 'R' ? -.035 : .035, -.055, .055).applyQuaternion(r.b['hand' + s].q)), R = palma('R'); let ax, lam, p, g;
-    if (this.fq === undefined) this.fq = {}; const rel = this.fq[this.sel] ||= (() => { const a = { machado: V(-.10, -.42, .90), picareta: V(-.10, -.42, .90), lanca: V(-.04, .97, .22), tocha: V(0, .9, .35) }[this.sel]; return a; })();
-    const hq = r.b.handR.q, hq0 = this.h0 ||= new Qt().copy(h.q0R || hq); const seg = hq.clone().multiply(hq0.clone().invert()); ax = rel.clone().applyQuaternion(seg); lam = V(0, -1, .1).applyQuaternion(seg); p = R; g = f.mao;
-    if (this.sel === 'tocha') { ax = V(-.05, 1, .20).normalize(); lam = V(0, 0, 1); g = f.peg; }
-    let k = u && u.tipo === 'golpe' ? h.uw : u && u.tipo === 'lanca' ? h.uw : 0; this.k = (this.k || 0) + ((k > .01 ? k : 0) - (this.k || 0)) * Math.min(1, dt * 16); k = this.k;
-    if (k > .01) { if (this.sel === 'lanca') { ax.lerp(V(.02, -.06, 1), k).normalize(); lam = V(0, -1, 0); p = R; g = M_.lerp(g, .55, k); } else { const L = palma('L'), a = eixoGolpe(Math.min(1, this.uu ?? 0)); if (this.sel === 'picareta') a.applyAxisAngle(V(1, 0, 0), .42); ax = ax.lerp(a, k).normalize(); lam = lam.lerp(V(1, 0, 0).cross(ax), k); p = R.clone().lerp(R.clone().add(L).multiplyScalar(.5), k); g = M_.lerp(g, f.peg, k); } } if (u && u.tipo === 'golpe') this.uu = u.u;
+  mao(dt, t) { const { me, P, cam } = this.c, h = P().an, r = h.r, f = this.mod[this.sel], u = this.uso; this.las.up(dt, this.c.ter); this.quedas(dt); this.treme *= Math.exp(-dt * 6); if (this.gr === undefined) { this.gr = null; me.traverse(o => { if (o.name === 'pele') this.gr = o.material.userData.g.uGr.value; }); } if (!f || P().swim) { if (this.gr) this.gr.multiplyScalar(Math.exp(-dt * 10)); } if (!f) { this.c.U.uTo.value.w = 0; return; } f.m.visible = !P().swim; this.fogo.visible = this.sel === 'tocha' && f.m.visible; if (!f.m.visible) { this.c.U.uTo.value.w = 0; return; }
+    /* mão de verdade: os dedos fecham em volta do cabo e o pulso vira o mínimo para alinhar */
+    const gc = s => V(...PEGA[s].c), ga = s => V(...PEGA[s].a), nat = s => r.b['fore' + s].q, alinha = (s, ax) => new Qt().setFromUnitVectors(ga(s).applyQuaternion(nat(s)), ax).multiply(nat(s)), poe = (s, q) => { r.put('hand' + s, q); return r.b['hand' + s].w.clone().add(gc(s).applyQuaternion(q)); };
+    let k = u && (u.tipo === 'golpe' || u.tipo === 'lanca') ? h.uw : 0; this.k = (this.k || 0) + ((k > .01 ? k : 0) - (this.k || 0)) * Math.min(1, dt * 16); k = this.k; if (u && u.tipo === 'golpe') this.uu = u.u;
+    let ax, lam, g = f.mao, p; const a0 = ga('R').applyQuaternion(nat('R'));
+    if (this.sel === 'tocha') { ax = V(-.04, 1, .22).normalize(); lam = V(0, 0, 1); g = f.peg; }
+    else if (this.sel === 'lanca') { const kc = h.kc || 0; ax = a0.lerp(V(-.03, .99, .10), kc).normalize(); lam = V(0, 0, 1); if (k > .01) { ax.lerp(V(.02, -.05, 1), k).normalize(); lam = V(0, -1, 0); g = M_.lerp(g, .52, k); } }
+    else { ax = a0.lerp(V(-.06, -.30, .95), .55).normalize(); lam = V(0, -1, .1); if (k > .01) { const a = eixoGolpe(Math.min(1, this.uu ?? 0)); if (this.sel === 'picareta') a.applyAxisAngle(V(1, 0, 0), .42); ax = ax.lerp(a, k).normalize(); lam = lam.lerp(V(1, 0, 0).cross(ax), k); g = M_.lerp(g, f.peg + .115, k); } }
+    p = poe('R', alinha('R', ax));
+    if (k > .02) { const pt = p.clone().addScaledVector(ax, this.sel === 'lanca' ? .44 : -.115); for (let i = 0; i < 2; i++) h.braco('L', pt.clone().sub(gc('L').applyQuaternion(alinha('L', ax))), Math.min(1, k * 1.05)); const q = nat('L').clone().slerp(alinha('L', ax), k); r.put('handL', q); }
+    if (this.gr) { this.gr.x += (1 - this.gr.x) * Math.min(1, dt * 10); this.gr.y += ((k > .3 ? 1 : 0) - this.gr.y) * Math.min(1, dt * 12); }
     f.m.quaternion.copy(base(ax, lam)); f.m.position.copy(p).addScaledVector(ax, -g); const U = this.c.U; if (this.sel === 'tocha') { const tp = p.clone().addScaledVector(ax, f.len - g - .02).applyMatrix4(me.matrixWorld.compose(me.position, me.quaternion, me.scale)), w = this.fogo.userData.u; w.uP.value.copy(tp); w.uT.value = t; w.uV.value.set(Math.sin(P().a) * P().v * .3, 0, Math.cos(P().a) * P().v * .3); U.uTo.value.set(tp.x, tp.y + .1, tp.z, (1.7 - 1.35 * U.uSol2.value.w) * (.85 + .10 * Math.sin(t * 17) + .08 * Math.sin(t * 29.3))); } else U.uTo.value.w = 0; }
 }
