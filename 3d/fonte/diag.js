@@ -1,0 +1,29 @@
+/* Registro de desempenho: mede onde o tempo de cada quadro é gasto, guarda avisos e faz o teste que desliga uma parte por vez */
+const nomes = { pessoa: 'personagem', lobos: 'lobos', bichos: 'animais', clima: 'clima', cena: 'escolher o que aparece', reflexo: 'reflexo na água', desenho: 'mandar desenhar', fim: 'acabamento da imagem', resto: 'resto' };
+export class Diag {
+  constructor(R, ver) {
+    this.R = R; this.ver = ver; this.gl = R.getContext(); this.c = {}; this.cur = null; this.t0 = 0; this.n = 0; this.L = []; try { this.L = JSON.parse(localStorage.getItem('ilha3d_log') || '[]').slice(-40); } catch (e) { }
+    const gl = this.gl, x = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).replace(/ANGLE \(|\)$/g, '').replace(/, OpenGL ES.*$/, ''); this.xt = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.fila = []; this.g = {}; this.lt = 0;
+    if (this.xt) { const o = R.shadowMap.render, d = this; R.shadowMap.render = function (...a) { const v = d.q; if (v && R.shadowMap.needsUpdate) { d.fimG(); d.iniG('sombra'); o.apply(R.shadowMap, a); d.fimG(); d.iniG(v); } else o.apply(R.shadowMap, a); }; }
+    addEventListener('error', e => this.nota('ERRO: ' + e.message + ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')')); addEventListener('unhandledrejection', e => this.nota('ERRO: ' + String(e.reason && e.reason.message || e.reason)));
+    const n = navigator; this.ap = this.gpu + ' · ' + (n.hardwareConcurrency || '?') + ' núcleos' + (n.deviceMemory ? ' · ' + n.deviceMemory + ' GB' : '') + ' · ' + ((/Android [\d.]+(?:; [^;)]+)?/.exec(n.userAgent) || [n.platform || ''])[0]);
+  }
+  /* processador: daqui até a próxima chamada o tempo vai para "n" */
+  z(n) { const t = performance.now(); if (this.cur) this.c[this.cur] = (this.c[this.cur] || 0) + t - this.t0; this.cur = n; this.t0 = t; if (n === null) this.n++; }
+  /* placa de vídeo, quando o navegador deixa medir */
+  iniG(n) { this.q = n; if (!this.xt || !this.medeG) return; const q = this.gl.createQuery(); this.gl.beginQuery(this.xt.TIME_ELAPSED_EXT, q); this.ab = [n, q]; }
+  fimG() { this.q = null; if (!this.ab) return; this.gl.endQuery(this.xt.TIME_ELAPSED_EXT); this.fila.push(this.ab); this.ab = null; }
+  quadro() { if (!this.xt) return; this.medeG = this.n % 6 < 2 && this.fila.length < 12; const gl = this.gl; while (this.fila.length) { const [n, q] = this.fila[0]; if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break; if (!gl.getParameter(this.xt.GPU_DISJOINT_EXT)) { const v = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6, g = this.g[n] ||= [0, 0]; g[0] += v; g[1]++; } gl.deleteQuery(q); this.fila.shift(); } }
+  pega() { const n = Math.max(1, this.n), c = {}; let js = 0; for (const k in this.c) { c[k] = this.c[k] / n; js += c[k]; } const g = {}; for (const k in this.g) if (this.g[k][1]) g[k] = this.g[k][0] / this.g[k][1]; this.c = {}; this.g = {}; this.n = 0; return { c, js, g }; }
+  nota(m) { const d = new Date(), h = [d.getHours(), d.getMinutes(), d.getSeconds()].map(v => String(v).padStart(2, '0')).join(':'); this.L.push(h + ' ' + m); if (this.L.length > 80) this.L.splice(0, this.L.length - 80); try { localStorage.setItem('ilha3d_log', JSON.stringify(this.L)); } catch (e) { } if (this.muda) this.muda(); }
+  /* chamado a cada janela de quadros: escreve no registro quando está lento */
+  janela(now, ms, cm, ctx) { (this.w ||= []).push([ms, cm]); if (now - this.lt < (ms > 20.5 ? 8000 : 45000)) return; this.lt = now; const w = this.w, m = w.reduce((s, x) => s + x[0], 0) / w.length, p = Math.max(...w.map(x => x[0])); this.w = []; const { c, js, g } = this.pega(), f = v => v.toFixed(1).replace('.', ','), top = Object.entries(c).sort((a, b) => b[1] - a[1]).filter(x => x[1] > .3).slice(0, 5).map(([k, v]) => (nomes[k] || k) + ' ' + f(v)).join(', '), gp = Object.entries(g).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + f(v)).join(', ');
+    this.ult = { ms: m, js, c, g }; const lento = m > 20.5; this.nota((lento ? 'LENTO ' : '') + Math.round(1000 / m) + ' qps (pior ' + Math.round(1000 / p) + ') · ' + ctx + (lento ? ' · causa: ' + (js > m * .6 ? 'PROCESSADOR' : js > m * .35 ? 'processador e placa de vídeo' : 'PLACA DE VÍDEO') : '') + ' · processador ' + f(js) + ' de ' + f(m) + ' ms (' + top + ')' + (gp ? ' · placa: ' + gp : '')); }
+  /* teste: desenha com a placa esperando terminar, desligando uma parte por vez */
+  async mede(J, diz) {
+    const px = new Uint8Array(4), gl = this.gl, um = () => { const t = performance.now(); J.quadro(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; }, meio = n => { um(); um(); const a = []; for (let i = 0; i < n; i++) a.push(um()); a.sort((x, y) => x - y); return a[a.length >> 1]; }, sol = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    J.ini(); const res = []; let base = 0, js = 0; try { diz('Medindo tudo ligado…'); await sol(); meio(4); this.pega(); base = meio(9); js = this.pega().js; for (const [n, liga, desl] of J.partes) { diz('Medindo sem ' + n + '…'); await sol(); desl(); const a = meio(6); liga(); const b = meio(3); base = base * .7 + b * .3; res.push([n, b - a]); } } finally { J.fim(); }
+    res.sort((a, b) => b[1] - a[1]); const f = v => v.toFixed(1).replace('.', ','), T = ['O QUE PESA · ' + J.ctx(), 'quadro completo ' + f(base) + ' ms (até ' + Math.round(1000 / base) + ' qps), processador ' + f(js) + ' ms']; for (const [n, v] of res) T.push('  ' + n + ': ' + f(Math.max(0, v)) + ' ms (' + Math.round(Math.max(0, v) / base * 100) + '%)'); this.nota(T.join('\n')); return { base, js, res };
+  }
+  texto() { return 'Última Caçada 3D ' + this.ver + '\n' + this.ap + '\ntela ' + innerWidth + '×' + innerHeight + ' ×' + (devicePixelRatio || 1).toFixed(2) + '\n\n' + this.L.slice().reverse().join('\n'); }
+}

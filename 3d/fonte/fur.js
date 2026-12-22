@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export function furGeometry(g, layers) {
   const n = g.attributes.position.count, idx = g.index.array, ni = idx.length, o = new THREE.BufferGeometry();
   for (const k in g.attributes) { let a = g.attributes[k]; if (a.isInterleavedBufferAttribute) { const q = new a.array.constructor(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) q[i * a.itemSize + c] = a.array[i * a.data.stride + a.offset + c]; if (a.itemSize === 3 && q.BYTES_PER_ELEMENT === 1) { const z = new q.constructor(a.count * 4); for (let i = 0; i < a.count; i++) for (let c = 0; c < 3; c++) z[i * 4 + c] = q[i * 3 + c]; a = { array: z, itemSize: 4, normalized: a.normalized }; } else a = { array: q, itemSize: a.itemSize, normalized: a.normalized }; } A = new a.array.constructor(a.array.length * layers); for (let l = 0; l < layers; l++) A.set(a.array, l * a.array.length); o.setAttribute(k, new THREE.BufferAttribute(A, a.itemSize, a.normalized)); }
-  const L = new Float32Array(n * layers); for (let l = 0; l < layers; l++) L.fill((l) / (layers - 1), l * n, (l + 1) * n); o.setAttribute('shell', new THREE.BufferAttribute(L, 1));
+  const L = new Float32Array(n * layers); for (let l = 0; l < layers; l++) L.fill(layers > 1 ? l / (layers - 1) : 0, l * n, (l + 1) * n); o.setAttribute('shell', new THREE.BufferAttribute(L, 1));
   const I = new Uint32Array(ni * layers); for (let l = 0; l < layers; l++) for (let i = 0; i < ni; i++) I[l * ni + i] = idx[i] + l * n; o.setIndex(new THREE.BufferAttribute(I, 1));
   o.userData.perLayer = ni; o.userData.layers = layers; return o;
 }

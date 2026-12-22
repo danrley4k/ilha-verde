@@ -71,7 +71,7 @@ def eyes(c,r,d,iris,pup=.34,ir=.8,wide=1.):
     return ps
 def eyes2(c,r,d,base,claro,pup,ir,fenda=1.):
     from detalhe import iris
-    ps=[];u,q=sph(18)
+    ps=[];u,q=sph(11)
     for s in(1,-1):
         D=np.array([s*d[0],d[1],d[2]],float);D/=np.linalg.norm(D);an=np.arccos(np.clip(u@D,-1,1));bo=1+.045*np.exp(-(an/.55)**2);ps.append((u*(r*bo)[:,None]+np.array([s*c[0],c[1],c[2]]),q,iris(u,D,an,base,claro,pup,ir,fenda)))
     return ps

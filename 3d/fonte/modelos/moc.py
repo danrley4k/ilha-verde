@@ -50,6 +50,10 @@ def solto(arq,fr0,fr1,NK,giro,dur=None,laco=True):   # parado e nado: trecho em 
                 d=np.arccos(np.clip(np.abs((q[a]*q[a+L]).sum(1)),0,1)).sum()+np.arccos(np.clip(np.abs((q[a+4]*q[a+L+4]).sum(1)),0,1)).sum();bs=min(bs,(d,a,L))
         fr0,fr1=bs[1],bs[1]+bs[2];print(arq,'laço',bs)
     t=np.linspace(fr0,fr1,NK+1);per=(fr1-fr0)*dt;fr=np.arange(n);C={};u=np.linspace(-.5,.5,NK+1)[:,None]
+    if not laco:
+        t=np.linspace(fr0,fr1,NK)
+        for b in NM:C[b]=Slerp(fr,W[b])(t)
+        h=np.stack([np.interp(t,fr,c) for c in (R0.apply(H)*k).T],1);return C,h,per
     for b in NM:q=Slerp(fr,W[b])(t);dl=(q[0]*q[-1].inv()).as_rotvec();C[b]=(Ro.from_rotvec(dl*u)*q)[:-1]
     h=np.stack([np.interp(t,fr,c) for c in (R0.apply(H)*k).T],1);h-=np.linspace(0,1,NK+1)[:,None]*(h[-1]-h[0]);h=h[:-1];h-=h.mean(0);return C,h,per
 def grava(C):
@@ -102,4 +106,22 @@ C,h,per=solto('79_01',CORTE[0],CORTE[1],56,'frente') if (CORTE:=(150,364)) else 
 P,Q=fk(C,h,0);lo=np.minimum(sola(P,Q,'R')[0].min(1),sola(P,Q,'L')[0].min(1));h[:,1]-=lo;P,Q=fk(C,h,0);R=P[ID['handR']]+Q[ID['handR']].apply([-.03,-.05,.05]);L=P[ID['handL']]+Q[ID['handL']].apply([.03,-.05,.05]);d=R-L;print('corta',round(per,2),'quadril y',h[:,1].min().round(2),h[:,1].max().round(2),'pés',[P[ID['foot'+s_]].mean(0).round(2).tolist() for s_ in 'LR'],[np.ptp(P[ID['foot'+s_]],axis=0).round(2).tolist() for s_ in 'LR'])
 for j in range(0,56,4):print('  ',j,'R',R[j].round(2),'L',L[j].round(2),'eixo',(d[j]/np.linalg.norm(d[j])).round(2),round(float(np.linalg.norm(d[j])),2))
 out['corta']={'v':0,'per':per,'h':h.round(4).tolist(),'c':[0,1],'q':grava(C)}
+# trechos sem laço: gestos parados (gestos) e arrancada/freada da corrida, com a distância percorrida
+def trecho(nome,arq,t0,t1,fps,anda=False):
+    J,P0,Q0,dt=ler(f'/home/claude/w3d/moc/{arq}.bvh');NK=int(round((t1-t0)*fps));C,h,per=solto(arq,t0/dt+1,t1/dt+1,NK,'frente',laco=False);P,Q=fk(C,h,0)
+    for sd in 'RL':
+        y=P[ID['foot'+sd]][:,1];g=np.argsort(y)[:max(3,NK//4)];z=C['foot'+sd][g].apply([0,0,1]).mean(0);fx=Ro.from_euler('x',np.arcsin(z[1]/np.linalg.norm(z)));C['foot'+sd]=C['foot'+sd]*fx;C['toe'+sd]=C['toe'+sd]*fx if anda else C['foot'+sd]
+    P,Q=fk(C,h,0);SR=sola(P,Q,'R')[0].min(1);SL=sola(P,Q,'L')[0].min(1);lo=np.minimum(SR,SL)
+    from scipy.ndimage import gaussian_filter1d as gf
+    if anda:h[:,1]-=np.percentile(lo,20)
+    else:h[:,1]-=gf(lo,1.)
+    d=h[:,2]-h[0,2];o={'v':0,'per':round(per,4),'c':[0,1]}
+    if anda:
+        P,Q=fk(C,h,0);ap=[]
+        for sd in 'RL':b=P[ID['toe'+sd]];v=np.linalg.norm(np.gradient(b[:,[0,2]],axis=0),axis=1)*fps;ap.append(((v<1.3)&(sola(P,Q,sd)[0].min(1)<.05)).astype(int).tolist())
+        o['ap']=ap;sm=gf(np.gradient(d)*fps,1.2);o['vv']=np.maximum(sm,0).round(3).tolist();h[:,2]=0;h[:,0]-=np.linspace(h[0,0],h[-1,0],NK)
+    else:h[:,0]-=h[:,0].mean();h[:,2]-=h[:,2].mean()
+    o['h']=h.round(4).tolist();o['q']=grava(C);out[nome]=o;print(nome,NK,'quadros',round(per,2),'s quadril y',h[:,1].min().round(2),h[:,1].max().round(2),o.get('vv',''),o.get('ap',''))
+trecho('freia','143_02',0.02,1.45,24,True);trecho('sai','143_03',.98,1.72,24,True)
+trecho('frio','79_68',.3,9.4,10);trecho('sopra','80_41',1.5,8.3,10);trecho('alonga','42_01',.7,4.9,10);trecho('espera','40_10',.2,7.0,8)
 open('/home/claude/w3d/src/moc.js','w').write('/* Andar e correr gravados de uma pessoa real (captura de movimento). The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Gerado por build/moc.py */\nexport const N = %d, OSSOS = %s, CL = %s;\n'%(N,json.dumps(NM),json.dumps(out)))

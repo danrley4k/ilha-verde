@@ -1,4 +1,4 @@
-# Última Caçada 3D (teste 3D-10)
+# Última Caçada 3D (teste 3D-11)
 
 Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 
@@ -13,6 +13,9 @@ Página: `/3d/`. O jogo 2D (`/novo/`) não usa nada daqui.
 - Textura e relevo dos bichos (músculos, costelas, focinho, fios): `fonte/modelos/detalhe.py` grava `pel_<bicho>.webp` e `_n.webp`.
 - Ondas: `fonte/modelos/ondas.py` calcula o tempo que a onda leva do mar aberto até cada ponto (`onda.bin`); só existe onda onde o mar alcança.
 - Pele, cabelo em mechas e dedos que fecham no cabo: `fonte/pessoa.js`, `fonte/mao.js` e `fonte/modelos/human*.py`.
+- Poças da chuva: `fonte/modelos/pocas.py` cava os buracos no terreno (o relevo original fica em `out/terra0.bin`) e grava até onde cada um enche; `fonte/pocas.js` desenha a água, que sobe com a chuva e seca depois. Os bichos bebem nelas.
+- Gestos, arrancada e freada: trechos de captura CMU 143_02, 143_03, 79_68, 80_41, 42_01 e 40_10 (`trecho` em `moc.py`).
+- Desempenho: `fonte/diag.js` (botão Log: registro, Medir o que pesa, Copiar). Qualidades: Mínimo, Leve, Médio e Alto. Malhas leves dos bichos e da pessoa: `lodmalha.mjs`.
 - `fonte/`: código do jogo (three.js + esbuild). `fonte/modelos/`: scripts que geram modelos, relevo e texturas.
 - Ao mudar algo em `assets/`, subir o `AV` em `main.js` e o `?v=` do `index.html` (o cache do celular guarda os arquivos).
 

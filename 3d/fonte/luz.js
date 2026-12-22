@@ -11,6 +11,14 @@ shadow=texture(shadowMap,shadowCoord.xyz);
 float phi=interleavedGradientNoise(gl_FragCoord.xy)*PI2; vec2 q=vec2(cos(phi),sin(phi))*radius,w=vec2(-q.y,q.x); shadow=(texture(shadowMap,vec3(shadowCoord.xy+q*.9,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy-q*.45,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy+w*.7,shadowCoord.z))+texture(shadowMap,vec3(shadowCoord.xy-w*.8,shadowCoord.z)))*.25;
 #endif
 ` + s.slice(b + 8); else console.error('sombra: three mudou'); }
+{ /* luz do céu nas superfícies foscas: 9 contas no lugar de várias leituras do mapa do céu por ponto (mesma cor, bem mais leve) */
+  const s = C.lights_fragment_maps, t = 'irradiance += getIBLIrradiance( geometryNormal );'; if (s.includes(t)) C.lights_fragment_maps = s.replace(t, `
+#ifdef LUZ
+{ vec3 n=normalize(geometryNormal*mat3(viewMatrix)); irradiance+=max(vec3(0.),vec3(0.6312,0.8960,1.4430)+vec3(0.4594,0.5510,0.6665)*n.x+vec3(0.0954,0.1509,0.3049)*n.y+vec3(0.3036,0.3740,0.4754)*n.z+vec3(0.0786,0.0986,0.1372)*(n.x*n.y)+vec3(0.0504,0.0645,0.0920)*(n.y*n.z)+vec3(0.3273,0.3939,0.4913)*(n.x*n.z)+vec3(-0.2926,-0.3911,-0.5353)*(n.y*n.y)+vec3(0.0648,0.0778,0.0938)*(n.x*n.x-n.z*n.z))*PI*envMapIntensity; }
+#else
+irradiance += getIBLIrradiance( geometryNormal );
+#endif
+`).replace('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )', '#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular ) && !defined( MIN )'); else console.error('luz do céu: three mudou'); }
 export const LU = { tFS: { value: null }, mFS: { value: new THREE.Matrix4() }, uShC: { value: new THREE.Vector4(0, 0, 30, 0) }, tFN: { value: null }, uLT: { value: 0 }, uFS: { value: 0 }, uCloud: { value: 1 }, uTo: { value: new THREE.Vector4(0, 0, 0, 0) } };
 const FS = `uniform highp sampler2DShadow tFS; uniform mat4 mFS; uniform float uFS;
 float longe(vec3 wp){ vec4 c=mFS*vec4(wp+vec3(.18,.14,.13),1.); vec3 q=c.xyz/c.w; if(uFS<.5||q.x<0.||q.x>1.||q.y<0.||q.y>1.) return 1.; `;
